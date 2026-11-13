@@ -1,11 +1,5 @@
-# VeloRix V1-0.0-Dev `Latest`
-
-**VX-ANANT** released this • `V1-0.0-Dev` • `com.tournaments.velorix` • [`Download APK`](../APK_DOWNLOAD/velorix.apk)
-
----
-
 <p align="center">
-  <img src="./velorix_release_banner.png" width="100%" alt="VeloRix V1-0.0-Dev Initial Android Release" />
+  <img src="https://github.com/VX-ANANT/Velorix-Esports/blob/main/Releases/velorix_release_banner.png?raw=true" width="100%" alt="VeloRix V1-0.0-Dev Initial Android Release" />
 </p>
 
 ## Initial Android Release (`// public preview`)
@@ -26,7 +20,7 @@ Initial public preview build (`V1-0.0-Dev`) of **VeloRix Esports Championship Pl
 
 ## Install
 
-**Android (7.0 / API 24 – Android 15 / API 35):** Initial public preview release (`V1-0.0-Dev`) signed with VeloRix's deterministic release key (`com.tournaments.velorix`). Download the ProGuard/R8-optimized [`velorix.apk`](../APK_DOWNLOAD/velorix.apk) built for `arm64-v8a` (64-bit Android smartphones, gaming phones, and foldables).
+**Android (7.0 / API 24 – Android 15 / API 35):** Initial public preview release (`V1-0.0-Dev`) signed with VeloRix's deterministic release key (`com.tournaments.velorix`). Download the ProGuard/R8-optimized [`velorix.apk`](https://github.com/VX-ANANT/Velorix-Esports/raw/main/APK_DOWNLOAD/velorix.apk) built for `arm64-v8a` (64-bit Android smartphones, gaming phones, and foldables).
 
 **Future Updates:** Subsequent builds share the same signing certificate and in-app OTA update pipeline, installing directly over `V1-0.0-Dev` while preserving local match history and session data.
 
@@ -38,4 +32,4 @@ Initial public preview build (`V1-0.0-Dev`) of **VeloRix Esports Championship Pl
 https://discord.gg/ghxrpQAAC2
 
 **Official Links**  
-[Download `velorix.apk` (`V1-0.0-Dev`)](../APK_DOWNLOAD/velorix.apk) • [Patreon (`@Anant_sgh`)](https://patreon.com/Anant_sgh) • [Instagram (`@anant_sgh`)](https://instagram.com/anant_sgh) • [X (`@Anant__sgh`)](https://x.com/Anant__sgh)
+[Download `velorix.apk` (`V1-0.0-Dev`)](https://github.com/VX-ANANT/Velorix-Esports/raw/main/APK_DOWNLOAD/velorix.apk) • [Patreon (`@Anant_sgh`)](https://patreon.com/Anant_sgh) • [Instagram (`@anant_sgh`)](https://instagram.com/anant_sgh) • [X (`@Anant__sgh`)](https://x.com/Anant__sgh)

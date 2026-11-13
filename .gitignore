@@ -11,8 +11,9 @@
 /*
 .*
 
-# 2. Allow .gitignore and GitHub CODEOWNERS security protection
+# 2. Allow .gitignore, .gitattributes (Release zip protection), and GitHub CODEOWNERS
 !/.gitignore
+!/.gitattributes
 !/.github
 !/.github/
 !/.github/CODEOWNERS

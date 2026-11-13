@@ -1,0 +1,56 @@
+# ============================================================================
+# VELORIX GITHUB RELEASE ARCHIVE PROTECTION (.gitattributes)
+# ============================================================================
+# GitHub's automatic "Source code (zip)" and "Source code (tar.gz)" buttons on
+# Releases use `git archive`. Every path marked `export-ignore` below is
+# permanently stripped from GitHub's generated Release zip/tar.gz archives.
+# ============================================================================
+
+# 1. Strip 100% of Android source code, Gradle scripts, and backend bots from Release archives
+/app export-ignore
+/app/** export-ignore
+/gradle export-ignore
+/gradle/** export-ignore
+/velorix-watchdog-bot export-ignore
+/velorix-watchdog-bot/** export-ignore
+/public export-ignore
+/public/** export-ignore
+/neat-icons-free export-ignore
+/neat-icons-free/** export-ignore
+/graphify-8 export-ignore
+/graphify-8/** export-ignore
+
+# 2. Strip all build configs, Firebase rules, secrets, keystores, and internal prompts
+/*.kts export-ignore
+/*.properties export-ignore
+/*.json export-ignore
+/*.rules export-ignore
+/*.keystore export-ignore
+/*.jks export-ignore
+/*.base64 export-ignore
+/.env* export-ignore
+/CLAUDE.md export-ignore
+/GEMINI.md export-ignore
+/PRODUCT.md export-ignore
+/ADMIN_PANEL_MASTER_PROMPT.md export-ignore
+/.agent export-ignore
+/.agent/** export-ignore
+/.agents export-ignore
+/.agents/** export-ignore
+/.claude export-ignore
+/.claude/** export-ignore
+/.impeccable export-ignore
+/.impeccable/** export-ignore
+/.vscode export-ignore
+/.vscode/** export-ignore
+/.github export-ignore
+/.github/** export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+
+# 3. Also strip the APK folder and Releases banner from the auto-generated zip
+#    (since velorix.apk is already attached directly as a Release Asset)
+/APK_DOWNLOAD export-ignore
+/APK_DOWNLOAD/** export-ignore
+/Releases export-ignore
+/Releases/** export-ignore
