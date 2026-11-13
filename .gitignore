@@ -1,0 +1,20 @@
+# ============================================================================
+# VELORIX PUBLIC APK-ONLY REPOSITORY MODE (ZERO SOURCE CODE LEAKAGE)
+# ============================================================================
+# Ignores 100% of source code, Gradle build scripts, Firebase configs,
+# security rules, Admin Panel prompts, and hidden files so the repository
+# can be made PUBLIC on GitHub while exposing ONLY the release APK.
+# ============================================================================
+
+# 1. Ignore all files and directories at the root level (including dotfiles)
+/*
+.*
+
+# 2. Un-ignore ONLY .gitignore and the /APK_DOWNLOAD/ folder
+!/.gitignore
+!/APK_DOWNLOAD/
+
+# 3. Inside /APK_DOWNLOAD/, ignore everything except the release APK file(s)
+/APK_DOWNLOAD/*
+!/APK_DOWNLOAD/*.apk
+!/APK_DOWNLOAD/velorix.apk
