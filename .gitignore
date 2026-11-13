@@ -13,15 +13,26 @@
 
 # 2. Allow .gitignore and GitHub CODEOWNERS security protection
 !/.gitignore
+!/.github
 !/.github/
-/.github/*
 !/.github/CODEOWNERS
+!CODEOWNERS
 
-# 3. Allow the Public Release APK directory and APK binary
+# 3. Allow the Public Release APK directory and Releases changelog folder
+!/APK_DOWNLOAD
 !/APK_DOWNLOAD/
-/APK_DOWNLOAD/*
+!/APK_DOWNLOAD/**
 !/APK_DOWNLOAD/*.apk
 !/APK_DOWNLOAD/velorix.apk
+!velorix.apk
+!/Releases
+!/Releases/
+!/Releases/**
+!/Releases/README.md
+!/Releases/V1-0.0-Dev.md
+!/Releases/velorix_release_banner.png
+!V1-0.0-Dev.md
+!velorix_release_banner.png
 
 # 4. Allow Public README, Legal Policies & System Documentation kept for public view
 !/README.md

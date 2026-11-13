@@ -105,6 +105,7 @@ Comprehensive deep-dive architecture, design systems, synchronization pipelines,
 
 | DOCUMENTATION MODULE | DESCRIPTION & SCOPE | KEY TECH & INVARIANTS | DIRECT LINK |
 | :--- | :--- | :--- | :---: |
+| **🚀 V1-0.0-Dev Release Notes** | Initial Android release (`// public preview`) changelog, architecture highlights, and APK installation guide. | `V1-0.0-Dev`, `arm64-v8a`, Android 15 Predictive Back, Liquid Glass | [`Releases/V1-0.0-Dev.md`](./Releases/V1-0.0-Dev.md) |
 | **🏆 Tournament Lifecycle Specification** | Complete 6-state FSM (Draft → Upcoming → Lobby Locked → Live Scrim → Verification → Completed/Cancelled), slot allocation mutex, quorum triggers, and T-15 gate. | Finite State Machine, Atomic Mutex, RTDB Delta, Quorum Engine | [`TOURNAMENT_LIFECYCLE.md`](./TOURNAMENT_LIFECYCLE.md) |
 | **💰 Wallet Escrow & Economy Spec** | Dual-token model (VT & Combat Tokens), atomic escrow vault, UPI UTR rate-limiting, and tiered referral commission engine. | Double-Entry Ledger, UPI Intent API, Escrow Mutex, Anti-Replay Guard | [`WALLET_ESCROW_AND_ECONOMY.md`](./WALLET_ESCROW_AND_ECONOMY.md) |
 | **🛡️ Anti-Cheat, Hardware & VPN Policy** | Strict VPN/proxy prohibition, emulator vs mobile segregation, root/hook detection, and Gemini 3.6 Flash neural OCR scoreboard analysis. | Hardware Fingerprinting, Network Transport Audit, Gemini Multimodal Sentry | [`ANTI_CHEAT_AND_VPN_POLICY.md`](./ANTI_CHEAT_AND_VPN_POLICY.md) |
