@@ -1,20 +1,67 @@
 # ============================================================================
-# VELORIX PUBLIC APK-ONLY REPOSITORY MODE (ZERO SOURCE CODE LEAKAGE)
+# VELORIX PUBLIC SHOWCASE & APK REPOSITORY (.gitignore)
 # ============================================================================
-# Ignores 100% of source code, Gradle build scripts, Firebase configs,
-# security rules, Admin Panel prompts, and hidden files so the repository
-# can be made PUBLIC on GitHub while exposing ONLY the release APK.
+# Keeps ONLY the Release APK (/APK_DOWNLOAD/velorix.apk), README.md, and
+# Public Documentation/Legal Policy (.md) files visible on GitHub.
+# Strictly blocks 100% of Android source code, Gradle scripts, Firebase
+# configs, rules, keystores, and secrets from ever being leaked publicly.
 # ============================================================================
 
-# 1. Ignore all files and directories at the root level (including dotfiles)
+# 1. Default-ignore everything at the root level and hidden dotfiles
 /*
 .*
 
-# 2. Un-ignore ONLY .gitignore and the /APK_DOWNLOAD/ folder
+# 2. Allow .gitignore and GitHub CODEOWNERS security protection
 !/.gitignore
-!/APK_DOWNLOAD/
+!/.github/
+/.github/*
+!/.github/CODEOWNERS
 
-# 3. Inside /APK_DOWNLOAD/, ignore everything except the release APK file(s)
+# 3. Allow the Public Release APK directory and APK binary
+!/APK_DOWNLOAD/
 /APK_DOWNLOAD/*
 !/APK_DOWNLOAD/*.apk
 !/APK_DOWNLOAD/velorix.apk
+
+# 4. Allow Public README, Legal Policies & System Documentation kept for public view
+!/README.md
+!/PRIVACY_POLICY.md
+!/TERMS_OF_SERVICE.md
+!/FAIR_PLAY_POLICY.md
+!/REFUND_AND_CANCELLATION.md
+!/RESPONSIBLE_GAMING.md
+!/GOVERNMENT_COMPLIANCE.md
+!/ANTI_CHEAT_AND_VPN_POLICY.md
+!/TOURNAMENT_LIFECYCLE.md
+!/WALLET_ESCROW_AND_ECONOMY.md
+!/GAME_LIFECYCLE_AND_MATCH_HANDLING.md
+!/DESIGN.md
+!/WORKFLOW.md
+!/SYNC_ARCHITECTURE.md
+!/ARCHITECTURE.md
+
+# 5. Explicitly keep internal AI agent configs, Admin Panel prompts & source code private
+/CLAUDE.md
+/GEMINI.md
+/PRODUCT.md
+/ADMIN_PANEL_MASTER_PROMPT.md
+/.agent/
+/.agents/
+/.claude/
+/.impeccable/
+/.vscode/
+/app/
+/gradle/
+/velorix-watchdog-bot/
+/public/
+/neat-icons-free/
+/graphify-8/
+/firestore.rules
+/database.rules.json
+/metadata.json
+/build.gradle.kts
+/settings.gradle.kts
+/gradle.properties
+*.keystore
+*.jks
+.env*

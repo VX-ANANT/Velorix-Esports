@@ -1,0 +1,12 @@
+# ============================================================================
+# VeloRix Esports Engine — GitHub Security & Workflow Protection (Step 19)
+# Protects CI workflows, Firebase Security Rules, and Gradle build scripts
+# from unauthorized PR/branch modifications (Nov 2026 GitHub Token Attack).
+# ============================================================================
+/.github/
+/.github/workflows/
+/firestore.rules
+/database.rules.json
+/app/build.gradle.kts
+/build.gradle.kts
+/settings.gradle.kts
