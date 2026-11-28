@@ -1,0 +1,91 @@
+name: Deploy VeloRix Firebase Backend (Rules + Functions)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "database.rules.json"
+      - "firestore.rules"
+      - "firestore.indexes.json"
+      - "firebase.json"
+      - ".firebaserc"
+      - "functions/**"
+      - ".github/workflows/deploy-firebase.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to deploy to velorix-tournaments"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - rules_only
+          - functions_only
+
+concurrency:
+  group: firebase-deploy-velorix-tournaments
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Validate & Deploy to Firebase (velorix-tournaments)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify FIREBASE_SERVICE_ACCOUNT secret is configured
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA_JSON" ]; then
+            echo "::error::Missing repository secret FIREBASE_SERVICE_ACCOUNT."
+            exit 1
+          fi
+
+      - name: Validate database.rules.json and Cloud Functions syntax
+        run: |
+          node -e 'JSON.parse(require("fs").readFileSync("database.rules.json", "utf8")); console.log("database.rules.json is valid JSON");'
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run check
+
+      - name: Deploy to Firebase (velorix-tournaments)
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          INPUT_TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          SA_PATH="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$SA_JSON" > "$SA_PATH"
+          chmod 600 "$SA_PATH"
+          export GOOGLE_APPLICATION_CREDENTIALS="$SA_PATH"
+
+          case "$INPUT_TARGET" in
+            rules_only)
+              DEPLOY_TARGETS="database,firestore"
+              ;;
+            functions_only)
+              DEPLOY_TARGETS="functions"
+              ;;
+            *)
+              DEPLOY_TARGETS="database,firestore,functions"
+              ;;
+          esac
+
+          npx --yes firebase-tools deploy \
+            --only "$DEPLOY_TARGETS" \
+            --project velorix-tournaments \
+            --non-interactive \
+            --force
+
+      - name: Clean up temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
