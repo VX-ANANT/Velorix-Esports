@@ -24,37 +24,54 @@ A traditional REST API architecture creates severe synchronization issues:
 - **Delayed Credentials**: Room ID and Password posted by Admin take too long to reach the user, causing match disqualifications.
 - **Desynchronized Maintenance**: Admin enters emergency maintenance, but user clients keep sending registration requests.
 
-To solve this permanently, VeloRix establishes **Firebase Realtime Database as the Single Source of Truth (SSOT)** coupled with an **Offline-First Android Room Cache** and an **Auto-Refreshing Coroutine Lifecycle Scheduler**.
+To solve this permanently, VeloRix establishes **Cloud Firestore as the #1 Primary Single Source of Truth (SSOT)** (with optional RTDB mirror for legacy/widget nodes) coupled with an **Offline-First Android Room Cache** and an **Auto-Refreshing Coroutine Lifecycle Scheduler**.
 
 ---
 
-## 2. REAL-TIME DATA TOPOLOGY & NODE SCHEMAS
+## 2. CLOUD FIRESTORE PRIMARY COLLECTIONS & REAL-TIME SCHEMAS
 
 ```
-                                  FIREBASE REALTIME DATABASE (ROOT)
-                                                  │
-         ┌──────────────────┬─────────────────────┼────────────────────┬─────────────────┐
-         │                  │                     │                    │                 │
-         ▼                  ▼                     ▼                    ▼                 ▼
- ┌───────────────┐  ┌───────────────┐     ┌───────────────┐    ┌───────────────┐ ┌───────────────┐
- │global_app_state│  │  tournaments  │     │     users     │    │   deposits    │ │ system_config │
- └───────────────┘  └───────────────┘     └───────────────┘    └───────────────┘ └───────────────┘
+                                    CLOUD FIRESTORE (PRIMARY SSOT)
+                                                   │
+         ┌───────────────────┬─────────────────────┼────────────────────┬──────────────────┐
+         │                   │                     │                    │                  │
+         ▼                   ▼                     ▼                    ▼                  ▼
+ ┌──────────────────┐ ┌──────────────┐ ┌─────────────────────┐ ┌────────────────┐ ┌───────────────┐
+ │global_app_state/ │ │ tournaments  │ │ admin_match_rosters │ │     users      │ │ system_config │
+ │     latest       │ │ + history    │ │   /{id}/players     │ │ + transactions │ │  + banners    │
+ └──────────────────┘ └──────────────┘ └─────────────────────┘ └────────────────┘ └───────────────┘
 ```
 
-### 2.1 `/global_app_state` (High-Speed Global Pulse)
-A ultra-lightweight node monitored continuously by all connected clients:
+### 2.1 `global_app_state/latest` (High-Speed Cloud Firestore Pulse)
+A lightweight Cloud Firestore document monitored continuously via `addSnapshotListener` by all connected clients (`SyncManager.kt`):
 ```json
 {
-  "last_updated_timestamp": 1727099400000,
-  "active_tournament_count": 8,
-  "system_status": "OPERATIONAL",
-  "active_announcement_id": "ann_2026_fall_01",
-  "min_app_version": "1.4.2",
-  "force_client_resync_flag": false
+  "eventId": "evt_1732500000000_ab12c",
+  "eventType": "TOURNAMENT_JOINED",
+  "source": "USER_PANEL",
+  "tournamentId": "VLX-01",
+  "affectedUserId": "uid_abc123",
+  "lastUpdatedAt": 1732500000000,
+  "version": 42,
+  "payload": {
+    "slotNumber": 1,
+    "inGameName": "VLX•SHADOW",
+    "characterId": "592019481",
+    "filledSlots": 12
+  }
 }
 ```
 
-### 2.2 `/tournaments/{tournament_id}` & `/completed_tournaments/{tournament_id}` (Live & Settled Match Metadata)
+### 2.2 `tournaments/{tournament_id}`, `admin_match_rosters/{tournament_id}` & `tournament_history/{tournament_id}` (Live Roster & Settled Match Metadata)
+Whenever a player joins a tournament, their complete profile (`userId`, `username`, `inGameName`, `characterId` / `gameId`, `slotNumber`, `teamName`, `ticketCode`) is automatically written **first to Cloud Firestore** across:
+- `admin_match_rosters/{tournament_id}` (root doc with match metadata + inline `players.{uid}` map)
+- `admin_match_rosters/{tournament_id}/players/{uid}` (subcollection)
+- `tournaments/{tournament_id}/participants/{uid}` (subcollection)
+- `tournaments/{tournament_id}` (inline `joinedPlayersMap.{uid}` + `filledSlots`)
+- `tournament_registrations/{tournament_id}_{uid}` (flat queryable collection)
+- `global_app_state/latest` (`eventType: "TOURNAMENT_JOINED"`)
+
+The Admin Panel subscribes live via Cloud Firestore `onSnapshot` so admins never type player names manually and can select `1st`, `2nd`, `3rd`, etc. directly—including assigning the **same shared/tied position** to 1, 2, or more players:
 ```json
 {
   "id": "tourney_ff_101",
@@ -66,18 +83,36 @@ A ultra-lightweight node monitored continuously by all connected clients:
   "maxSlots": 48,
   "registeredPlayers": 34,
   "status": "COMPLETED",
+  "tieBreakMode": "SPLIT_TIED_POOL",
   "roomId": "8941029",
   "roomPass": "VELO99",
   "standings": [
     {
       "rank": 1,
+      "isTiedPosition": true,
+      "tiedCount": 2,
       "userId": "uid_1",
       "userName": "VeloKiller",
       "gameId": "59201948",
+      "slotNumber": 1,
       "kills": 8,
-      "rankPrize": 500.0,
+      "rankPrize": 400.0,
       "killPrize": 120.0,
-      "prizeWon": 620.0,
+      "prizeWon": 520.0,
+      "wonAnything": true
+    },
+    {
+      "rank": 1,
+      "isTiedPosition": true,
+      "tiedCount": 2,
+      "userId": "uid_2",
+      "userName": "ApexSniper",
+      "gameId": "59201999",
+      "slotNumber": 2,
+      "kills": 6,
+      "rankPrize": 400.0,
+      "killPrize": 90.0,
+      "prizeWon": 490.0,
       "wonAnything": true
     },
     {
@@ -85,6 +120,7 @@ A ultra-lightweight node monitored continuously by all connected clients:
       "userId": "uid_14",
       "userName": "ShadowX",
       "gameId": "66102931",
+      "slotNumber": 14,
       "kills": 0,
       "rankPrize": 0.0,
       "killPrize": 0.0,
