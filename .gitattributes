@@ -11,6 +11,8 @@
 /app/** export-ignore
 /gradle export-ignore
 /gradle/** export-ignore
+/functions export-ignore
+/functions/** export-ignore
 /velorix-watchdog-bot export-ignore
 /velorix-watchdog-bot/** export-ignore
 /public export-ignore
@@ -25,6 +27,7 @@
 /*.properties export-ignore
 /*.json export-ignore
 /*.rules export-ignore
+/.firebaserc export-ignore
 /*.keystore export-ignore
 /*.jks export-ignore
 /*.base64 export-ignore

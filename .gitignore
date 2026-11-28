@@ -4,7 +4,8 @@
 # Keeps ONLY the Release APK (/APK_DOWNLOAD/velorix.apk), README.md, and
 # Public Documentation/Legal Policy (.md) files visible on GitHub.
 # Strictly blocks 100% of Android source code, Gradle scripts, Firebase
-# configs, rules, keystores, and secrets from ever being leaked publicly.
+# configs, rules, Cloud Functions, keystores, and secrets from ever being
+# leaked publicly.
 # ============================================================================
 
 # 1. Default-ignore everything at the root level and hidden dotfiles
@@ -52,7 +53,7 @@
 !/SYNC_ARCHITECTURE.md
 !/ARCHITECTURE.md
 
-# 5. Explicitly keep internal AI agent configs, Admin Panel prompts & source code private
+# 5. Explicitly keep internal AI agent configs, Admin Panel prompts, Firebase backend & source code private
 /CLAUDE.md
 /GEMINI.md
 /PRODUCT.md
@@ -62,13 +63,18 @@
 /.claude/
 /.impeccable/
 /.vscode/
+/.github/workflows/
 /app/
 /gradle/
+/functions/
 /velorix-watchdog-bot/
 /public/
 /neat-icons-free/
 /graphify-8/
+/firebase.json
+/.firebaserc
 /firestore.rules
+/firestore.indexes.json
 /database.rules.json
 /metadata.json
 /build.gradle.kts
