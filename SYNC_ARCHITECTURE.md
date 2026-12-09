@@ -147,6 +147,26 @@ The Admin Panel subscribes live via Cloud Firestore `onSnapshot` so admins never
 - **`/account_deletion_requests/{uid}`**: Real-time queue written when a player confirms permanent account deletion (`userId`, `userName`, `email`, `phone`, `reason`, `status: "PENDING"`, `requestedAt`). Also flags `/users/{uid}/deletionRequested = true`.
 - **`/data_export_logs/{exportId}`**: Audit record written whenever a player exports their portable JSON archive via the native Android Share Sheet.
 
+### 2.5 `/banners/{bannerId}` & `/notifications/{notifId}` (Live Board UI Announcement Card)
+The Android Home screen renders a compact, dismissible **Board UI Announcement Card** with blur/scale/fade entrance & exit animations and Light/Dark theme adaptation. It displays **only real Firebase data** (zero fallback/mock items) whenever an Admin publishes either:
+- A `/banners/{bannerId}` document with `active: true` and `category` (or `badgeText`) containing `"ANNOUNCEMENT"`, `"BROADCAST"`, `"ALERT"`, or `"NOTICE"`:
+```json
+{
+  "id": "ann_20261209_01",
+  "title": "Season 4 Squad Scrims Open",
+  "subtitle": "Register before 8 PM IST to lock your slot and earn bonus tokens.",
+  "ctaText": "View Tournament",
+  "category": "ANNOUNCEMENT",
+  "badgeText": "ANNOUNCEMENT",
+  "actionType": "TOURNAMENT",
+  "targetId": "tourney_ff_101",
+  "active": true,
+  "order": 1
+}
+```
+- Or an unread `/notifications/{notifId}` broadcast with `type` in `["ANNOUNCEMENT", "BROADCAST", "SYSTEM", "UPDATE"]`.
+- Dismissals are stored per unique `id` on-device, so generating a new `id` cleanly surfaces the next announcement to all players. See [`ADMIN_PROMPT.md`](./ADMIN_PROMPT.md) for the complete Admin Panel prompt specification.
+
 ---
 
 ## 3. THREE-TIER SYNCHRONIZATION PIPELINE

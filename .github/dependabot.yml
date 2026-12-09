@@ -1,0 +1,107 @@
+# ============================================================================
+# VeloRix Esports Engine — Dependabot Configuration
+# Automated dependency & security updates for Android (Gradle) & GitHub Actions
+# ============================================================================
+version: 2
+
+updates:
+  # 1. Android / Gradle dependencies (Kotlin, Jetpack Compose, AndroidX, Firebase)
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "VX-ANANT"
+    assignees:
+      - "VX-ANANT"
+    labels:
+      - "dependencies"
+      - "android"
+      - "security"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      androidx-compose:
+        applies-to: version-updates
+        patterns:
+          - "androidx.compose.*"
+      androidx-core:
+        applies-to: version-updates
+        patterns:
+          - "androidx.*"
+        exclude-patterns:
+          - "androidx.compose.*"
+      firebase-google:
+        applies-to: version-updates
+        patterns:
+          - "com.google.firebase:*"
+          - "com.google.android.gms:*"
+          - "com.google.android.libraries.*"
+      kotlin-coroutines:
+        applies-to: version-updates
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx:*"
+      networking-media:
+        applies-to: version-updates
+        patterns:
+          - "io.coil-kt*"
+          - "com.squareup.*"
+          - "io.ktor:*"
+      testing:
+        applies-to: version-updates
+        dependency-type: "development"
+        patterns:
+          - "junit:*"
+          - "org.robolectric:*"
+          - "org.mockito*"
+          - "androidx.test.*"
+
+  # 2. GitHub Actions CI/CD workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "VX-ANANT"
+    assignees:
+      - "VX-ANANT"
+    labels:
+      - "dependencies"
+      - "ci"
+      - "security"
+    commit-message:
+      prefix: "chore(ci)"
+      include: "scope"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # 3. Firebase Cloud Functions (uncomment once /functions/package.json is committed)
+  # - package-ecosystem: "npm"
+  #   directory: "/functions"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #     time: "09:00"
+  #     timezone: "Asia/Kolkata"
+  #   open-pull-requests-limit: 5
+  #   reviewers:
+  #     - "VX-ANANT"
+  #   labels:
+  #     - "dependencies"
+  #     - "functions"
+  #     - "security"
+  #   commit-message:
+  #     prefix: "chore(functions)"
+  #     include: "scope"
