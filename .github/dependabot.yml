@@ -5,7 +5,6 @@
 version: 2
 
 updates:
-  # 1. Android / Gradle dependencies (Kotlin, Jetpack Compose, AndroidX, Firebase)
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
@@ -62,7 +61,6 @@ updates:
           - "org.mockito*"
           - "androidx.test.*"
 
-  # 2. GitHub Actions CI/CD workflows
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -86,22 +84,3 @@ updates:
       github-actions:
         patterns:
           - "*"
-
-  # 3. Firebase Cloud Functions (uncomment once /functions/package.json is committed)
-  # - package-ecosystem: "npm"
-  #   directory: "/functions"
-  #   schedule:
-  #     interval: "weekly"
-  #     day: "monday"
-  #     time: "09:00"
-  #     timezone: "Asia/Kolkata"
-  #   open-pull-requests-limit: 5
-  #   reviewers:
-  #     - "VX-ANANT"
-  #   labels:
-  #     - "dependencies"
-  #     - "functions"
-  #     - "security"
-  #   commit-message:
-  #     prefix: "chore(functions)"
-  #     include: "scope"

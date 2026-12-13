@@ -1,54 +1,30 @@
 # ============================================================================
-# VELORIX PUBLIC SHOWCASE & APK REPOSITORY (.gitignore)
+# VELORIX ANDROID PROJECT (.gitignore)
 # ============================================================================
-# Keeps ONLY the Release APK (/APK_DOWNLOAD/velorix.apk), README.md, and
-# Public Documentation/Legal Policy (.md) files visible on GitHub.
-# Strictly blocks 100% of Android source code, Gradle scripts, Firebase
-# configs, rules, Cloud Functions, keystores, and secrets from ever being
-# leaked publicly.
+# Standard Android / Gradle / Firebase ignore rules.
+# Keeps all app/src/, functions/, docs, and signing wrapper files safe in
+# AI Studio snapshots while ignoring build caches and local secret files.
 # ============================================================================
 
-# 1. Default-ignore everything at the root level and hidden dotfiles
-/*
-.*
+# Build outputs & Gradle caches
+/.gradle/
+/build/
+/app/build/
+*.iml
+*.hprof
 
-# 2. Allow .gitignore, .gitattributes (Release zip protection), and GitHub CODEOWNERS
-!/.gitignore
-!/.gitattributes
-!/.github
-!/.github/
-!/.github/CODEOWNERS
-!CODEOWNERS
+# Local secrets & environment files (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+/functions/.env
+/app/google-services.json
+local.properties
 
-# 3. Allow the Public Release APK directory and Releases changelog folder
-!/APK_DOWNLOAD
-!/APK_DOWNLOAD/
-!/APK_DOWNLOAD/**
-!/APK_DOWNLOAD/*.apk
-!/APK_DOWNLOAD/velorix.apk
-!velorix.apk
-!/Releases
-!/Releases/
-!/Releases/**
-!/Releases/README.md
-!/Releases/V1-0.0-Dev.md
-!/Releases/velorix_release_banner.png
-!V1-0.0-Dev.md
-!velorix_release_banner.png
+# Node / Cloud Functions dependencies
+node_modules/
 
-# 4. Allow Public README, Legal Policies & System Documentation kept for public view
-!/README.md
-!/PRIVACY_POLICY.md
-!/TERMS_OF_SERVICE.md
-!/FAIR_PLAY_POLICY.md
-!/REFUND_AND_CANCELLATION.md
-!/RESPONSIBLE_GAMING.md
-!/GOVERNMENT_COMPLIANCE.md
-!/ANTI_CHEAT_AND_VPN_POLICY.md
-!/TOURNAMENT_LIFECYCLE.md
-!/WALLET_ESCROW_AND_ECONOMY.md
-!/GAME_LIFECYCLE_AND_MATCH_HANDLING.md
-!/DESIGN.md
-!/WORKFLOW.md
-!/SYNC_ARCHITECTURE.md
-!/ARCHITECTURE.md
+# IDE & OS files
+.idea/
+.DS_Store
+Thumbs.db

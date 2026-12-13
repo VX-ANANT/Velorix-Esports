@@ -1,0 +1,8 @@
+{
+  "name": "Velorix",
+  "description": "VeloRix Esports — Competitive Android tournament platform with live match sync, wallet escrow, liquid glass UI, and real-time admin announcements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
