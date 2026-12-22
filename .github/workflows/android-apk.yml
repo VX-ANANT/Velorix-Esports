@@ -36,14 +36,44 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36"
-          sdkmanager "platforms;android-37" || echo "::warning::android-37 platform not yet available in SDK repo; verify compileSdk."
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          CMDLINE=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            CMDLINE="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            CMDLINE="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 4 -name sdkmanager \( -type f -o -type l \) 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$CMDLINE" ] && command -v sdkmanager >/dev/null 2>&1; then
+            CMDLINE="$(command -v sdkmanager)"
+          fi
+          if [ -z "$CMDLINE" ]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools or PATH"
+            ls -la "$SDK_ROOT" "$SDK_ROOT/cmdline-tools" 2>&1 || true
+            exit 1
+          fi
+          echo "Using sdkmanager: $CMDLINE"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$CMDLINE")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$CMDLINE" --licenses > /dev/null || true
+          "$CMDLINE" "platform-tools" "build-tools;36.0.0" "platforms;android-36"
+          if ! "$CMDLINE" "platforms;android-37"; then
+            ALT_37="$("$CMDLINE" --list 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37(\.[0-9]+)?$' | sort -V | tail -n 1)"
+            if [ -n "$ALT_37" ]; then
+              echo "Installing alternate API 37 platform: $ALT_37"
+              "$CMDLINE" "$ALT_37"
+            else
+              echo "::warning::No android-37 platform found in SDK repo; verify compileSdk."
+            fi
+          fi
+          ALT_BT37="$("$CMDLINE" --list 2>/dev/null | awk '{print $1}' | grep -E '^build-tools;37\.' | sort -V | tail -n 1)"
+          if [ -n "$ALT_BT37" ]; then
+            echo "Installing build tools: $ALT_BT37"
+            "$CMDLINE" "$ALT_BT37" || true
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
