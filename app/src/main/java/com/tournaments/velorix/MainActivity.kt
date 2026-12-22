@@ -160,8 +160,8 @@ class MainActivity : ComponentActivity() {
         configureAppCheck(this, intent)
 
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK)
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
 
         setContent {
@@ -513,7 +513,8 @@ private fun VelorixAuthenticatedShell(
     var onboardingDismissed by remember(uid) {
         mutableStateOf(prefs.getBoolean("onboarding_done_$uid", false))
     }
-    var showDailyFirstOpenPopup by remember { mutableStateOf(shouldShowDailyPopup(context)) }
+    // Keep developer info reachable from Settings -> About instead of interrupting every daily launch
+    var showDailyFirstOpenPopup by remember { mutableStateOf(false) }
 
     val openGeminiSentinel: () -> Unit = {
         if (prefs.getBoolean("gemini_fresh_chat_on_reopen", false)) {
@@ -749,11 +750,29 @@ private fun VelorixAuthenticatedShell(
     val liveMiniMatch: Tournament? = remember(effectiveTournaments) {
         effectiveTournaments.firstOrNull { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" }
     }
-    val unreadBadgeCount = remember(notifications, effectiveTournaments, banners, tickets, adminPushState.broadcasts, adminPushState.seenBroadcastIds) {
-        notifications.size +
-            adminPushState.broadcasts.count { it.id !in adminPushState.seenBroadcastIds } +
-            effectiveTournaments.count { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" } +
-            tickets.count { it.adminReply.isNotBlank() }
+    val readInboxPrefKey = "read_inbox_keys_$uid"
+    var readInboxKeys by remember(uid) {
+        mutableStateOf(prefs.getStringSet(readInboxPrefKey, emptySet())?.toSet().orEmpty())
+    }
+    val currentInboxKeys = remember(notifications, effectiveTournaments, tickets) {
+        buildSet {
+            notifications.forEach { add("n:${it.id}") }
+            effectiveTournaments
+                .filter { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" }
+                .forEach { add("r:${it.id}") }
+            tickets
+                .filter { it.adminReply.isNotBlank() }
+                .forEach { add("t:${it.id}:${it.adminReply.hashCode()}") }
+        }
+    }
+    val markInboxRead: () -> Unit = {
+        val merged = (readInboxKeys + currentInboxKeys).toList().takeLast(200).toSet()
+        readInboxKeys = merged
+        prefs.edit().putStringSet(readInboxPrefKey, merged).apply()
+    }
+    val unreadBadgeCount = remember(currentInboxKeys, readInboxKeys, adminPushState.broadcasts, adminPushState.seenBroadcastIds) {
+        currentInboxKeys.count { it !in readInboxKeys } +
+            adminPushState.broadcasts.count { it.id !in adminPushState.seenBroadcastIds }
     }
 
     val hazeState = remember { HazeState() }
@@ -967,6 +986,8 @@ private fun VelorixAuthenticatedShell(
                                                     VelorixTab.HOME -> HomeScreen(
                                                         profile = profile,
                                                         photoUrl = photoUrl,
+                                                        avatarSelection = avatarSelection,
+                                                        hasLiveMatchBar = liveMiniMatch != null,
                                                         tournaments = effectiveTournaments,
                                                         hasLoadedTournaments = hasLoadedTournaments,
                                                         myParticipations = myParticipations,
@@ -1285,7 +1306,11 @@ private fun VelorixAuthenticatedShell(
                 onMarkAllBroadcastsSeen = { adminPushController.markAllBroadcastsSeen() },
                 onNavigate = handleRouteNavigation,
                 onToast = showUiToast,
-                onDismiss = { showNotificationCenter = false }
+                onDismiss = {
+                    markInboxRead()
+                    adminPushController.markAllBroadcastsSeen()
+                    showNotificationCenter = false
+                }
             )
         }
 

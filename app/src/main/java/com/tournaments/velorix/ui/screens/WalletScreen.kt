@@ -248,16 +248,20 @@ fun WalletScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "wallet & cards,",
+                            text = displayName,
                             color = VelorixTextSecondary,
-                            fontSize = 14.sp
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(1.dp))
                         Text(
-                            text = displayName.lowercase(),
+                            text = "Wallet",
                             color = Color.White,
-                            fontSize = 25.sp,
+                            fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.41).sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -974,10 +978,9 @@ private fun WalletTopCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(42.dp)
             .clip(CircleShape)
-            .background(Color(0xFF14161D))
-            .border(1.dp, Color(0xFF232630), CircleShape)
+            .background(Color.White.copy(alpha = 0.09f))
             .clickable(onClick = onClick)
             .testTag(tag),
         contentAlignment = Alignment.Center

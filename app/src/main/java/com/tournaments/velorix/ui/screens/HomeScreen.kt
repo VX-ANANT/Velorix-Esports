@@ -31,10 +31,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -131,6 +134,8 @@ import com.tournaments.velorix.ui.theme.VelorixTextSecondary
 fun HomeScreen(
     profile: UserProfile?,
     photoUrl: String? = null,
+    avatarSelection: String? = null,
+    hasLiveMatchBar: Boolean = false,
     tournaments: List<Tournament>,
     hasLoadedTournaments: Boolean = true,
     myParticipations: Map<String, TournamentParticipant> = emptyMap(),
@@ -234,6 +239,8 @@ fun HomeScreen(
     val claimableCount = if (isDailyClaimable) 1 else 0
 
     val statusBarTop = velorixStatusBarTopPadding()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val feedBottomPadding = navBarBottom + if (hasLiveMatchBar) 204.dp else 132.dp
 
     BoxWithConstraints(
         modifier = Modifier
@@ -247,7 +254,7 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = statusBarTop + 12.dp, bottom = 124.dp),
+            contentPadding = PaddingValues(top = statusBarTop + 12.dp, bottom = feedBottomPadding),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             // 1. Top Header Bar (Avatar + Username + Verified + Cloud Online | Gemini | Bell + Badge | VT Pill)
@@ -273,31 +280,12 @@ fun HomeScreen(
                             .padding(end = 6.dp, top = 2.dp, bottom = 2.dp)
                             .testTag("home_account_switcher_trigger")
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(metrics.headerAvatarSize)
-                                .clip(CircleShape)
-                                .border(1.5.dp, Color(0xFF4A6FA5), CircleShape)
-                                .background(Color(0xFF13161F))
-                        ) {
-                            if (!photoUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = photoUrl,
-                                    contentDescription = "Player Avatar",
-                                    placeholder = painterResource(R.drawable.developer_pfp),
-                                    error = painterResource(R.drawable.developer_pfp),
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(R.drawable.developer_pfp),
-                                    contentDescription = "Player Avatar",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
+                        ProfileAvatarImage(
+                            avatarSelection = avatarSelection,
+                            fallbackPhotoUrl = photoUrl,
+                            size = metrics.headerAvatarSize,
+                            borderColor = Color.White.copy(alpha = 0.16f)
+                        )
 
                         Spacer(Modifier.width(9.dp))
 
@@ -331,16 +319,22 @@ fun HomeScreen(
                             Spacer(Modifier.height(1.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        VelorixUtils.performTactileTick(view)
+                                        onOpenSyncStatus()
+                                    }
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(VelorixMint)
+                                        .background(if (isOffline) VelorixAmber else VelorixMint)
                                 )
                                 Text(
-                                    text = "Cloud Online",
+                                    text = if (isOffline) "Offline • Cached" else "Online",
                                     color = Color(0xFFD0D5DD),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium
@@ -355,83 +349,85 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(if (metrics.isCompactPhone) 6.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Gemini AI Squircle Button
+                        // Support AI circular glass button (calm monochrome tint, no loud rainbow stroke)
                         val geminiPress = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .velorixPressSpringScale(geminiPress, 0.92f)
                                 .size(metrics.headerIconSize)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFF11131A))
-                                .border(
-                                    width = 1.dp,
-                                    brush = Brush.linearGradient(
-                                        listOf(VelorixRoyalBlueBright, Color(0xFFE53935), VelorixRoyalBlue)
-                                    ),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f))
                                 .clickable(interactionSource = geminiPress, indication = null) { onOpenSupport() }
                                 .testTag("home_ai_support_button"),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.ic_gemini_brand),
-                                contentDescription = "24x7 Gemini Support",
-                                modifier = Modifier.size(if (metrics.isCompactPhone) 20.dp else 22.dp)
+                                contentDescription = "24x7 Support",
+                                modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 20.dp)
                             )
                         }
 
-                        // Notification Bell Squircle with Numeric Red Badge
+                        // Notification Bell with ring-cutout corner badge
                         val bellPress = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .velorixPressSpringScale(bellPress, 0.92f)
                                 .size(metrics.headerIconSize)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFF11131A))
-                                .border(1.dp, Color(0xFF232630), RoundedCornerShape(14.dp))
                                 .clickable(interactionSource = bellPress, indication = null) { onOpenNotifications() }
                                 .testTag("home_notifications_button"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_untitledui_bell),
-                                contentDescription = "Notifications",
-                                tint = Color.White,
-                                modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 20.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.08f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_untitledui_bell),
+                                    contentDescription = "Notifications",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 19.dp)
+                                )
+                            }
                             VelorixNotificationBadge(
                                 visible = unreadNotificationsCount > 0,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = (-4).dp, y = 4.dp)
+                                    .offset(x = 3.dp, y = (-3).dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(CircleShape)
+                                        .background(VelorixBlack)
+                                        .padding(1.5.dp)
+                                        .clip(CircleShape)
                                         .background(VelorixCoral)
-                                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                                        .heightIn(min = 16.dp)
+                                        .widthIn(min = 16.dp)
+                                        .padding(horizontal = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     VelorixNumberPopIn(
                                         text = unreadNotificationsCount.coerceAtMost(99).toString(),
                                         color = Color.White,
-                                        fontSize = 10.sp,
+                                        fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
                         }
 
-                        // Wallet VT Pill Button -> Opens Quick Balance Modal
+                        // Wallet Balance Pill -> Opens Quick Balance Modal
                         val walletPress = remember { MutableInteractionSource() }
                         val walletShape = remember { ContinuousCornerShape(percent = 50) }
                         Surface(
-                            color = Color(0xFF11131A),
+                            color = Color.White.copy(alpha = 0.08f),
                             shape = walletShape,
-                            border = BorderStroke(1.dp, Color(0xFF232630)),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .velorixPressSpringScale(walletPress, 0.95f)
@@ -443,7 +439,7 @@ fun HomeScreen(
                                 .testTag("home_wallet_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = if (metrics.isCompactPhone) 8.dp else 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = if (metrics.isCompactPhone) 9.dp else 11.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -457,7 +453,7 @@ fun HomeScreen(
                                     text = VelorixUtils.formatVt(totalBalance),
                                     color = Color.White,
                                     fontSize = if (metrics.isCompactPhone) 11.5.sp else 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -475,9 +471,12 @@ fun HomeScreen(
                 }
             }
 
-            // 2. DAILY MISSIONS & STREAK Header + Full-Bleed Horizontal Mission Carousel
+            // 2. Daily Rewards Header + Full-Bleed Horizontal Carousel
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Column(
+                    modifier = Modifier.padding(top = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -487,15 +486,15 @@ fun HomeScreen(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = "DAILY MISSIONS & STREAK",
+                                text = "Daily Rewards",
                                 color = Color.White,
-                                fontSize = 11.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp,
+                                letterSpacing = (-0.25).sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -509,22 +508,15 @@ fun HomeScreen(
                             ) {
                                 Surface(
                                     color = Color.White,
-                                    shape = ContinuousCornerShape(percent = 50),
-                                    modifier = Modifier.velorixAmbientPulse(
-                                        minAlpha = 0.88f,
-                                        maxAlpha = 1f,
-                                        minScale = 1f,
-                                        maxScale = 1.05f,
-                                        durationMs = 1500
-                                    )
+                                    shape = CircleShape
                                 ) {
                                     Text(
-                                        text = "$claimableCount CLAIMABLE",
+                                        text = "$claimableCount Ready",
                                         color = Color.Black,
-                                        fontSize = 8.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
                                     )
                                 }
                             }
@@ -534,14 +526,13 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Streak Flame Badge
+                            // Streak Flame Badge (calm tonal amber)
                             Surface(
-                                color = Color(0xFF24160A),
-                                shape = RoundedCornerShape(percent = 50),
-                                border = BorderStroke(1.dp, Color(0xFF6B3E16))
+                                color = VelorixAmber.copy(alpha = 0.14f),
+                                shape = CircleShape
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.5.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
@@ -549,32 +540,22 @@ fun HomeScreen(
                                         imageVector = Icons.Rounded.LocalFireDepartment,
                                         contentDescription = "Streak",
                                         tint = VelorixAmber,
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .velorixAmbientPulse(
-                                                enabled = streakDays > 0,
-                                                minAlpha = 0.78f,
-                                                maxAlpha = 1f,
-                                                minScale = 0.96f,
-                                                maxScale = 1.14f,
-                                                durationMs = 1200
-                                            )
+                                        modifier = Modifier.size(12.dp)
                                     )
                                     VelorixNumberPopIn(
                                         text = "${streakDays.coerceAtLeast(1)}d",
                                         color = VelorixAmber,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
 
-                            // View All Pill -> Opens MISSIONS DIRECTIVE Modal
+                            // View All Pill -> Opens Missions Sheet
                             val viewAllPress = remember { MutableInteractionSource() }
                             Surface(
-                                color = Color(0xFF14171F),
-                                shape = RoundedCornerShape(percent = 50),
-                                border = BorderStroke(1.dp, Color(0xFF262A34)),
+                                color = Color.White.copy(alpha = 0.08f),
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .velorixPressSpringScale(viewAllPress, 0.94f)
@@ -585,40 +566,40 @@ fun HomeScreen(
                                     .testTag("home_genesis_vault_card")
                             ) {
                                 Text(
-                                    text = "View All →",
-                                    color = Color.White,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    text = "See all",
+                                    color = Color.White.copy(alpha = 0.90f),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                                 )
                             }
                         }
                     }
 
-                    // Full-Bleed Horizontal Mission Cards Carousel (BitChord compact density)
+                    // Full-Bleed Horizontal Rewards Carousel (BitChord borderless tonal hierarchy)
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = gutter),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Mission 1: Daily Check-In Streak
+                        // Reward 1: Daily Check-In
                         item {
-                            val missionShape = remember { RoundedCornerShape(18.dp) }
+                            val missionShape = remember { ContinuousCornerShape(22.dp) }
                             Surface(
-                                color = Color(0xFF0E1015),
+                                color = Color(0xFF1C1C1E),
                                 shape = missionShape,
                                 border = BorderStroke(
-                                    width = if (isDailyClaimable) 1.2.dp else 1.dp,
-                                    color = if (isDailyClaimable) Color.White.copy(alpha = 0.85f) else Color(0xFF232630)
+                                    width = 0.5.dp,
+                                    color = if (isDailyClaimable) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.07f)
                                 ),
                                 modifier = Modifier
                                     .width(metrics.missionCardWidth)
                                     .testTag("mission_card_daily_checkin")
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -626,73 +607,65 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Daily Check-In Streak",
+                                            text = "Daily Check-In",
                                             color = Color.White,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
-                                        Spacer(Modifier.width(6.dp))
+                                        Spacer(Modifier.width(8.dp))
                                         Surface(
-                                            color = VelorixRoyalBlue.copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(8.dp),
-                                            border = BorderStroke(1.dp, VelorixRoyalBlueBright.copy(alpha = 0.42f))
+                                            color = VelorixRoyalBlueBright.copy(alpha = 0.14f),
+                                            shape = CircleShape
                                         ) {
                                             Text(
                                                 text = "+10 Tokens",
                                                 color = VelorixRoyalBlueBright,
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
                                     }
 
                                     Text(
-                                        text = "Open Velorix daily to maintain your operational streak and receive bonus combat tokens.",
+                                        text = "Check in once a day to keep your streak alive.",
                                         color = VelorixTextSecondary,
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.5.sp,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 15.sp,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
 
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text("Progress", color = VelorixTextSecondary, fontSize = 9.5.sp)
-                                            Text("1/1", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                            Text("Today", color = VelorixTextSecondary, fontSize = 10.sp)
+                                            Text("1 / 1", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(3.5.dp)
+                                                .height(4.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isDailyClaimable) VelorixMint else Color.White)
+                                                .background(if (isDailyClaimable) VelorixMint else Color.White.copy(alpha = 0.85f))
                                         )
                                     }
 
                                     if (isDailyClaimable) {
-                                        val claimShape = remember { RoundedCornerShape(10.dp) }
                                         val claimPress = remember { MutableInteractionSource() }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(32.dp)
-                                                .velorixPressSpringScale(claimPress, 0.955f)
-                                                .clip(claimShape)
+                                                .height(36.dp)
+                                                .velorixPressSpringScale(claimPress, 0.96f)
+                                                .clip(CircleShape)
                                                 .background(Color.White)
-                                                .velorixShimmerSweep(
-                                                    enabled = !isBusy,
-                                                    sweepColor = VelorixRoyalBlueBright.copy(alpha = 0.28f),
-                                                    durationMs = 2200,
-                                                    pauseMs = 1200
-                                                )
                                                 .clickable(
                                                     enabled = !isBusy,
                                                     interactionSource = claimPress,
@@ -702,21 +675,19 @@ fun HomeScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "CLAIM 10 TOKENS",
+                                                text = "Claim 10 Tokens",
                                                 color = Color(0xFF09090B),
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                letterSpacing = 0.5.sp
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                     } else {
                                         Surface(
-                                            color = Color(0xFF14171F),
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = BorderStroke(1.dp, Color(0xFF262A34)),
+                                            color = Color.White.copy(alpha = 0.06f),
+                                            shape = CircleShape,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(32.dp)
+                                                .height(36.dp)
                                                 .testTag("claim_daily_streak_button")
                                         ) {
                                             Row(
@@ -726,18 +697,17 @@ fun HomeScreen(
                                             ) {
                                                 VelorixSuccessCheck(
                                                     visible = true,
-                                                    size = 12.dp,
-                                                    color = Color(0xFF64748B),
+                                                    size = 13.dp,
+                                                    color = VelorixTextSecondary,
                                                     strokeWidth = 2.dp,
                                                     travelY = 10.dp
                                                 )
                                                 Spacer(Modifier.width(5.dp))
                                                 Text(
-                                                    text = "CLAIMED",
-                                                    color = Color(0xFF64748B),
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    letterSpacing = 0.5.sp
+                                                    text = "Claimed",
+                                                    color = VelorixTextSecondary,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Medium
                                                 )
                                             }
                                         }
@@ -746,19 +716,19 @@ fun HomeScreen(
                             }
                         }
 
-                        // Mission 2: Combat Deployment
+                        // Reward 2: Play a Match
                         item {
-                            val missionShape = remember { RoundedCornerShape(18.dp) }
+                            val missionShape = remember { ContinuousCornerShape(22.dp) }
                             val deployPress = remember { MutableInteractionSource() }
                             Surface(
-                                color = Color(0xFF0E1015),
+                                color = Color(0xFF1C1C1E),
                                 shape = missionShape,
-                                border = BorderStroke(1.dp, Color(0xFF232630)),
+                                border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.07f)),
                                 modifier = Modifier.width(metrics.secondaryCardWidth)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -766,61 +736,60 @@ fun HomeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Combat Deployment",
+                                            text = "Play a Match",
                                             color = Color.White,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
-                                        Spacer(Modifier.width(6.dp))
+                                        Spacer(Modifier.width(8.dp))
                                         Surface(
-                                            color = Color(0xFF181C24),
-                                            shape = RoundedCornerShape(8.dp),
-                                            border = BorderStroke(1.dp, Color(0xFF2A2E38))
+                                            color = Color.White.copy(alpha = 0.08f),
+                                            shape = CircleShape
                                         ) {
                                             Text(
                                                 text = "+25 Tokens",
                                                 color = Color(0xFFD0D5DD),
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
                                     }
 
                                     Text(
-                                        text = "Join and deploy in 1 verified tournament today.",
+                                        text = "Join any tournament lobby today.",
                                         color = VelorixTextSecondary,
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.5.sp,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 15.sp,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
 
                                     val joinedToday = (profile?.matchesPlayed ?: 0) > 0
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text("Progress", color = VelorixTextSecondary, fontSize = 9.5.sp)
-                                            Text(if (joinedToday) "1/1" else "0/1", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                            Text("Today", color = VelorixTextSecondary, fontSize = 10.sp)
+                                            Text(if (joinedToday) "1 / 1" else "0 / 1", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(3.5.dp)
+                                                .height(4.dp)
                                                 .clip(CircleShape)
-                                                .background(Color(0xFF1D202A))
+                                                .background(Color.White.copy(alpha = 0.10f))
                                         ) {
                                             if (joinedToday) {
                                                 Box(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .height(3.5.dp)
+                                                        .height(4.dp)
                                                         .clip(CircleShape)
                                                         .background(VelorixMint)
                                                 )
@@ -829,22 +798,20 @@ fun HomeScreen(
                                     }
 
                                     Surface(
-                                        color = Color(0xFF181C24),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Color(0xFF282C36)),
+                                        color = Color.White.copy(alpha = 0.08f),
+                                        shape = CircleShape,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(32.dp)
+                                            .height(36.dp)
                                             .velorixPressSpringScale(deployPress, 0.96f)
                                             .clickable(interactionSource = deployPress, indication = null) { onOpenMatches() }
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text(
-                                                text = "BROWSE MATCHES",
+                                                text = "Browse Matches",
                                                 color = Color.White,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 0.5.sp
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium
                                             )
                                         }
                                     }
@@ -855,88 +822,70 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Slim Dark Emerald LIVE CLOUD SYNC Strip (clear breathing room below Daily Missions)
-            item {
-                val stripBg = if (isOffline) Color(0xFF1A1208) else Color(0xFF061912)
-                val stripBorder = if (isOffline) Color(0xFF5A3912) else Color(0xFF154730)
-                val stripTint = if (isOffline) Color(0xFFF59E0B) else VelorixMint
-                val stripPress = remember { MutableInteractionSource() }
-                Surface(
-                    color = stripBg,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, stripBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = gutter, end = gutter, top = 12.dp, bottom = 2.dp)
-                        .minimumInteractiveComponentSize()
-                        .velorixPressSpringScale(stripPress, 0.98f)
-                        .clickable(interactionSource = stripPress, indication = null) {
-                            VelorixUtils.performTactileTick(view)
-                            onOpenSyncStatus()
-                        }
-                        .testTag("home_cloud_sync_strip")
-                ) {
-                    Row(
+            // 3. Offline-only connectivity banner (online state lives calmly in the header dot)
+            if (isOffline) {
+                item(key = "home_offline_strip") {
+                    val stripBg = Color(0xFF1A1208)
+                    val stripBorder = Color(0xFF5A3912)
+                    val stripTint = Color(0xFFF59E0B)
+                    val stripPress = remember { MutableInteractionSource() }
+                    Surface(
+                        color = stripBg,
+                        shape = ContinuousCornerShape(14.dp),
+                        border = BorderStroke(0.5.dp, stripBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 11.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(start = gutter, end = gutter, top = 12.dp, bottom = 2.dp)
+                            .minimumInteractiveComponentSize()
+                            .velorixPressSpringScale(stripPress, 0.98f)
+                            .clickable(interactionSource = stripPress, indication = null) {
+                                VelorixUtils.performTactileTick(view)
+                                onOpenSyncStatus()
+                            }
+                            .testTag("home_cloud_sync_strip")
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            VelorixIconSwap(
-                                showSecond = isOffline,
-                                modifier = Modifier.size(14.dp),
-                                iconA = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_cloud_ok),
-                                        contentDescription = "Live Cloud Synced",
-                                        tint = stripTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                },
-                                iconB = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CloudOff,
-                                        contentDescription = "Offline Mode",
-                                        tint = stripTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                VelorixTextStateSwap(
-                                    text = if (isOffline) "OFFLINE" else "LIVE CLOUD SYNC",
-                                    color = stripTint,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.55.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudOff,
+                                    contentDescription = "Offline Mode",
+                                    tint = stripTint,
+                                    modifier = Modifier.size(15.dp)
                                 )
-                                VelorixTextStateSwap(
-                                    text = if (isOffline) " • Cached" else " • Live Synced",
-                                    color = VelorixTextSecondary,
-                                    fontSize = 10.sp
+                                Text(
+                                    text = "You're offline — showing cached matches",
+                                    color = stripTint,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = "Sync status details",
+                                tint = VelorixTextSecondary,
+                                modifier = Modifier.size(15.dp)
+                            )
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = "Sync status details",
-                            tint = VelorixTextSecondary,
-                            modifier = Modifier.size(15.dp)
-                        )
                     }
                 }
             }
 
-            // 4. BROWSE MATCHES Header + Expandable Filter/Sort Bar + Category Pills + Search Bar
+            // 4. Tournaments Header + Expandable Filter/Sort Bar + Category Pills + Search Bar
             item {
                 Column(
-                    modifier = Modifier.velorixCardResize(),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                    modifier = Modifier
+                        .padding(top = 20.dp)
+                        .velorixCardResize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -946,11 +895,11 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "BROWSE MATCHES",
+                            text = "Tournaments",
                             color = Color.White,
-                            fontSize = 11.5.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
+                            letterSpacing = (-0.25).sp
                         )
 
                         // Unified filter trigger pill (matches Open Slots ≡ in orig_home_filter.jpg)
@@ -1107,36 +1056,38 @@ fun HomeScreen(
                         }
                     }
 
-                    // Clean Matte Category Pills (matching BitChord calm surface hierarchy)
+                    // Clean Matte Category Pills (BitChord borderless tonal hierarchy)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = gutter),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         categories.forEach { cat ->
                             val selected = selectedCategory == cat
+                            val displayLabel = when (cat) {
+                                "ALL" -> "All"
+                                "SURVIVAL MODE" -> "Survival"
+                                "CLASH SQUAD" -> "Clash Squad"
+                                "LONE WOLF" -> "Lone Wolf"
+                                "FREE FIRE" -> "Free Fire"
+                                else -> cat
+                            }
                             val pillPress = remember { MutableInteractionSource() }
                             val pillBg by animateColorAsState(
-                                targetValue = if (selected) Color.White else Color(0xFF151821),
+                                targetValue = if (selected) Color.White else Color(0xFF1C1C1E),
                                 animationSpec = tween(durationMillis = 180),
                                 label = "cat_bg_$cat"
                             )
-                            val pillBorder by animateColorAsState(
-                                targetValue = if (selected) Color.White else Color(0xFF242833),
-                                animationSpec = tween(durationMillis = 180),
-                                label = "cat_border_$cat"
-                            )
                             val pillText by animateColorAsState(
-                                targetValue = if (selected) Color.Black else Color(0xFFD0D5DD),
+                                targetValue = if (selected) Color.Black else Color.White.copy(alpha = 0.86f),
                                 animationSpec = tween(durationMillis = 180),
                                 label = "cat_text_$cat"
                             )
                             Surface(
                                 color = pillBg,
-                                shape = RoundedCornerShape(percent = 50),
-                                border = BorderStroke(1.dp, pillBorder),
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .velorixPressSpringScale(pillPress, 0.94f)
@@ -1147,23 +1098,22 @@ fun HomeScreen(
                                     .testTag("game_filter_${cat.lowercase().replace(" ", "_")}")
                             ) {
                                 Text(
-                                    text = cat,
+                                    text = displayLabel,
                                     color = pillText,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.45.sp,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.5.dp)
+                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)
                                 )
                             }
                         }
                     }
 
-                    // Clean Matte Search Bar ("Search by title..." + Clear + Voice Mic)
-                    // Decoupled 38.dp visual pill inside a 48.dp touch-target container so
+                    // Clean Tonal Search Bar ("Search by title..." + Clear + Voice Mic)
+                    // Decoupled 40.dp visual pill inside a 48.dp touch-target container so
                     // the visible bar stays crisp and compact while preserving 48.dp mic accessibility.
                     val searchBorderColor by animateColorAsState(
-                        targetValue = if (searchQuery.isNotBlank()) VelorixRoyalBlueBright.copy(alpha = 0.55f) else Color(0xFF242833),
+                        targetValue = if (searchQuery.isNotBlank()) VelorixRoyalBlueBright.copy(alpha = 0.50f) else Color.Transparent,
                         animationSpec = tween(180),
                         label = "search_border_tint"
                     )
@@ -1175,12 +1125,12 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            color = Color(0xFF13161E),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, searchBorderColor),
+                            color = Color(0xFF1C1C1E),
+                            shape = ContinuousCornerShape(14.dp),
+                            border = if (searchQuery.isNotBlank()) BorderStroke(1.dp, searchBorderColor) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(38.dp)
+                                .height(40.dp)
                         ) {}
                         Row(
                             modifier = Modifier

@@ -89,16 +89,16 @@ import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
 
 private enum class MyMatchesTab(val label: String) {
-    UPCOMING("UPCOMING"),
-    COMPLETED("COMPLETED")
+    UPCOMING("Upcoming"),
+    COMPLETED("Completed")
 }
 
-private val MatchesHistoryBlue = Color(0xFF2563EB)
-private val MatchesFeeBlue = Color(0xFF0088FF)
-private val MatchesMuted = Color(0xFF71717A)
-private val MatchesFilterInactiveBg = Color(0xFF0D0E12)
-private val MatchesFilterInactiveText = Color(0xFFE4E4E7)
-private val MatchesEmptySurface = Color(0xFF0B0C0F)
+private val MatchesHistoryBlue = Color(0xFF0A84FF)
+private val MatchesFeeBlue = Color(0xFF0A84FF)
+private val MatchesMuted = Color(0xFF8E8E93)
+private val MatchesFilterInactiveBg = Color(0xFF1C1C1E)
+private val MatchesFilterInactiveText = Color(0xFFEBEBF5)
+private val MatchesEmptySurface = Color(0xFF1C1C1E)
 
 @Composable
 fun TournamentsScreen(
@@ -184,10 +184,10 @@ fun TournamentsScreen(
     }
 
     val gameChips = remember {
-        listOf("ALL" to "ALL GAMES", "BGMI" to "BGMI", "FREE_FIRE" to "FREE FIRE")
+        listOf("ALL" to "All Games", "BGMI" to "BGMI", "FREE_FIRE" to "Free Fire")
     }
     val feeChips = remember {
-        listOf("ANY" to "ANY FEE", "FREE" to "FREE")
+        listOf("ANY" to "Any Fee", "FREE" to "Free")
     }
 
     val metrics = rememberVelorixDisplayMetrics()
@@ -215,30 +215,29 @@ fun TournamentsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         VelorixTextsRevealLine(shown = true, lineIndex = 0) {
                             Text(
-                                text = "MY ESPORTS CAMPAIGN",
+                                text = "Your Schedule",
                                 color = MatchesMuted,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         VelorixTextsRevealLine(shown = true, lineIndex = 1) {
                             Text(
-                                text = "MY MATCHES",
+                                text = "Matches",
                                 color = Color.White,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.4).sp
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.5).sp
                             )
                         }
                     }
 
                     Surface(
-                        color = MatchesHistoryBlue,
-                        shape = RoundedCornerShape(14.dp),
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(999.dp))
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
                                 showHistoryScreen = true
@@ -246,9 +245,9 @@ fun TournamentsScreen(
                             .testTag("matches_history_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.EmojiEvents,
@@ -257,11 +256,10 @@ fun TournamentsScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "HISTORY",
+                                text = "History",
                                 color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -289,15 +287,9 @@ fun TournamentsScreen(
                             animationSpec = tween(180),
                             label = "game_filter_text"
                         )
-                        val borderColor by animateColorAsState(
-                            targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.12f),
-                            animationSpec = tween(180),
-                            label = "game_filter_border"
-                        )
                         Surface(
                             color = bgColor,
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .height(36.dp)
@@ -315,9 +307,8 @@ fun TournamentsScreen(
                                 Text(
                                     text = label,
                                     color = textColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                    letterSpacing = 0.4.sp,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     maxLines = 1
                                 )
                             }
@@ -336,15 +327,9 @@ fun TournamentsScreen(
                             animationSpec = tween(180),
                             label = "fee_filter_text"
                         )
-                        val borderColor by animateColorAsState(
-                            targetValue = if (selected) MatchesFeeBlue else Color.White.copy(alpha = 0.12f),
-                            animationSpec = tween(180),
-                            label = "fee_filter_border"
-                        )
                         Surface(
                             color = bgColor,
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, borderColor),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .height(36.dp)
@@ -362,9 +347,8 @@ fun TournamentsScreen(
                                 Text(
                                     text = label,
                                     color = textColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                    letterSpacing = 0.4.sp,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     maxLines = 1
                                 )
                             }

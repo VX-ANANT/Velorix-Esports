@@ -33,20 +33,20 @@ private val VelorixDarkColorScheme = darkColorScheme(
     onSurfaceVariant = VelorixTextSecondary,
     outline = VelorixCardBorder,
     outlineVariant = VelorixHighlightBorder,
-    error = Color(0xFFEF4444),
+    error = Color(0xFFFF453A),
     onError = Color.White
 )
 
 private val VelorixLightColorScheme = lightColorScheme(
-    primary = VelorixIndigo,
+    primary = VelorixSapphire,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E7FF),
-    onPrimaryContainer = VelorixIndigoDeep,
+    primaryContainer = Color(0xFFDCEBFF),
+    onPrimaryContainer = Color(0xFF003A80),
     secondary = VelorixSapphire,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0F2FE),
+    secondaryContainer = Color(0xFFE5F2FF),
     onSecondaryContainer = VelorixSapphire,
-    tertiary = VelorixEmerald,
+    tertiary = Color(0xFF34C759),
     onTertiary = Color.White,
     background = VelorixLightBg,
     onBackground = VelorixLightTextPrimary,
@@ -55,13 +55,13 @@ private val VelorixLightColorScheme = lightColorScheme(
     surfaceVariant = VelorixLightSurfaceElevated,
     onSurfaceVariant = VelorixLightTextSecondary,
     outline = VelorixLightBorder,
-    outlineVariant = Color(0xFFD0D5DD),
-    error = Color(0xFFDC2626),
+    outlineVariant = Color(0xFFD1D1D6),
+    error = Color(0xFFFF3B30),
     onError = Color.White
 )
 
 val VelorixShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
