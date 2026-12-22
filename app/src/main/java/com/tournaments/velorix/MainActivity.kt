@@ -986,6 +986,8 @@ private fun VelorixAuthenticatedShell(
                                                     VelorixTab.HOME -> HomeScreen(
                                                         profile = profile,
                                                         photoUrl = photoUrl,
+                                                        avatarSelection = avatarSelection,
+                                                        hasLiveMatchBar = liveMiniMatch != null,
                                                         tournaments = effectiveTournaments,
                                                         hasLoadedTournaments = hasLoadedTournaments,
                                                         myParticipations = myParticipations,

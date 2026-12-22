@@ -31,10 +31,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -131,6 +134,8 @@ import com.tournaments.velorix.ui.theme.VelorixTextSecondary
 fun HomeScreen(
     profile: UserProfile?,
     photoUrl: String? = null,
+    avatarSelection: String? = null,
+    hasLiveMatchBar: Boolean = false,
     tournaments: List<Tournament>,
     hasLoadedTournaments: Boolean = true,
     myParticipations: Map<String, TournamentParticipant> = emptyMap(),
@@ -234,6 +239,8 @@ fun HomeScreen(
     val claimableCount = if (isDailyClaimable) 1 else 0
 
     val statusBarTop = velorixStatusBarTopPadding()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val feedBottomPadding = navBarBottom + if (hasLiveMatchBar) 204.dp else 132.dp
 
     BoxWithConstraints(
         modifier = Modifier
@@ -247,7 +254,7 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = statusBarTop + 12.dp, bottom = 124.dp),
+            contentPadding = PaddingValues(top = statusBarTop + 12.dp, bottom = feedBottomPadding),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             // 1. Top Header Bar (Avatar + Username + Verified + Cloud Online | Gemini | Bell + Badge | VT Pill)
@@ -273,31 +280,12 @@ fun HomeScreen(
                             .padding(end = 6.dp, top = 2.dp, bottom = 2.dp)
                             .testTag("home_account_switcher_trigger")
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(metrics.headerAvatarSize)
-                                .clip(CircleShape)
-                                .border(1.5.dp, Color(0xFF4A6FA5), CircleShape)
-                                .background(Color(0xFF13161F))
-                        ) {
-                            if (!photoUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = photoUrl,
-                                    contentDescription = "Player Avatar",
-                                    placeholder = painterResource(R.drawable.developer_pfp),
-                                    error = painterResource(R.drawable.developer_pfp),
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(R.drawable.developer_pfp),
-                                    contentDescription = "Player Avatar",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
+                        ProfileAvatarImage(
+                            avatarSelection = avatarSelection,
+                            fallbackPhotoUrl = photoUrl,
+                            size = metrics.headerAvatarSize,
+                            borderColor = Color.White.copy(alpha = 0.16f)
+                        )
 
                         Spacer(Modifier.width(9.dp))
 
@@ -331,16 +319,22 @@ fun HomeScreen(
                             Spacer(Modifier.height(1.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        VelorixUtils.performTactileTick(view)
+                                        onOpenSyncStatus()
+                                    }
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(VelorixMint)
+                                        .background(if (isOffline) VelorixAmber else VelorixMint)
                                 )
                                 Text(
-                                    text = "Cloud Online",
+                                    text = if (isOffline) "Offline • Cached" else "Online",
                                     color = Color(0xFFD0D5DD),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium
@@ -855,79 +849,59 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Slim Dark Emerald LIVE CLOUD SYNC Strip (clear breathing room below Daily Missions)
-            item {
-                val stripBg = if (isOffline) Color(0xFF1A1208) else Color(0xFF061912)
-                val stripBorder = if (isOffline) Color(0xFF5A3912) else Color(0xFF154730)
-                val stripTint = if (isOffline) Color(0xFFF59E0B) else VelorixMint
-                val stripPress = remember { MutableInteractionSource() }
-                Surface(
-                    color = stripBg,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, stripBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = gutter, end = gutter, top = 12.dp, bottom = 2.dp)
-                        .minimumInteractiveComponentSize()
-                        .velorixPressSpringScale(stripPress, 0.98f)
-                        .clickable(interactionSource = stripPress, indication = null) {
-                            VelorixUtils.performTactileTick(view)
-                            onOpenSyncStatus()
-                        }
-                        .testTag("home_cloud_sync_strip")
-                ) {
-                    Row(
+            // 3. Offline-only connectivity banner (online state lives calmly in the header dot)
+            if (isOffline) {
+                item(key = "home_offline_strip") {
+                    val stripBg = Color(0xFF1A1208)
+                    val stripBorder = Color(0xFF5A3912)
+                    val stripTint = Color(0xFFF59E0B)
+                    val stripPress = remember { MutableInteractionSource() }
+                    Surface(
+                        color = stripBg,
+                        shape = ContinuousCornerShape(14.dp),
+                        border = BorderStroke(0.5.dp, stripBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 11.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(start = gutter, end = gutter, top = 12.dp, bottom = 2.dp)
+                            .minimumInteractiveComponentSize()
+                            .velorixPressSpringScale(stripPress, 0.98f)
+                            .clickable(interactionSource = stripPress, indication = null) {
+                                VelorixUtils.performTactileTick(view)
+                                onOpenSyncStatus()
+                            }
+                            .testTag("home_cloud_sync_strip")
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            VelorixIconSwap(
-                                showSecond = isOffline,
-                                modifier = Modifier.size(14.dp),
-                                iconA = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_cloud_ok),
-                                        contentDescription = "Live Cloud Synced",
-                                        tint = stripTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                },
-                                iconB = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CloudOff,
-                                        contentDescription = "Offline Mode",
-                                        tint = stripTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                VelorixTextStateSwap(
-                                    text = if (isOffline) "OFFLINE" else "LIVE CLOUD SYNC",
-                                    color = stripTint,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.55.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudOff,
+                                    contentDescription = "Offline Mode",
+                                    tint = stripTint,
+                                    modifier = Modifier.size(15.dp)
                                 )
-                                VelorixTextStateSwap(
-                                    text = if (isOffline) " • Cached" else " • Live Synced",
-                                    color = VelorixTextSecondary,
-                                    fontSize = 10.sp
+                                Text(
+                                    text = "You're offline — showing cached matches",
+                                    color = stripTint,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = "Sync status details",
+                                tint = VelorixTextSecondary,
+                                modifier = Modifier.size(15.dp)
+                            )
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = "Sync status details",
-                            tint = VelorixTextSecondary,
-                            modifier = Modifier.size(15.dp)
-                        )
                     }
                 }
             }
