@@ -39,9 +39,18 @@ jobs:
       - name: Install Android SDK packages
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          CMDLINE="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 2 -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          CMDLINE=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            CMDLINE="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            CMDLINE="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 4 -name sdkmanager \( -type f -o -type l \) 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$CMDLINE" ] && command -v sdkmanager >/dev/null 2>&1; then
+            CMDLINE="$(command -v sdkmanager)"
+          fi
           if [ -z "$CMDLINE" ]; then
-            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools or PATH"
+            ls -la "$SDK_ROOT" "$SDK_ROOT/cmdline-tools" 2>&1 || true
             exit 1
           fi
           echo "Using sdkmanager: $CMDLINE"
