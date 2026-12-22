@@ -27,7 +27,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -781,17 +780,27 @@ private fun AnimatedProfileOrbContent(
     val midPeak = (clamped * (1f - clamped) * 4f).coerceIn(0f, 1f)
     val ringColor = lerp(inactiveBorder, essence.avatarRing, clamped)
 
-    BoxWithConstraints(
+    val localDensity = LocalDensity.current
+    var orbSize by remember { mutableStateOf(IntSize.Zero) }
+    val available = if (orbSize.width > 0 && orbSize.height > 0) {
+        with(localDensity) { minOf(orbSize.width, orbSize.height).toDp() }
+    } else if (compact) {
+        42.dp
+    } else {
+        54.dp
+    }
+    val baseSize = (available - (if (compact) 4.dp else 6.dp)).coerceIn(32.dp, 46.dp)
+    val avatarScale = 1f - 0.24f * p
+    val avatarOffsetY = (-7.5f * clamped) * density
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 4.dp, vertical = 5.dp)
+            .onSizeChanged { orbSize = it }
             .testTag(VelorixTab.PROFILE.tag),
         contentAlignment = Alignment.Center
     ) {
-        val available = minOf(maxWidth, maxHeight)
-        val baseSize = (available - (if (compact) 4.dp else 6.dp)).coerceIn(32.dp, 46.dp)
-        val avatarScale = 1f - 0.24f * p
-        val avatarOffsetY = (-7.5f * clamped) * density
 
         com.tournaments.velorix.ui.screens.ProfileAvatarImage(
             avatarSelection = avatarSelection,
