@@ -99,7 +99,6 @@ import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixFeatureFlags
 import com.tournaments.velorix.data.VelorixUtils
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.tournaments.velorix.ui.components.CompactTournamentRow
 import com.tournaments.velorix.ui.components.ContinuousCornerShape
 import com.tournaments.velorix.ui.components.FeaturedTournamentPeekCard
 import com.tournaments.velorix.ui.components.TournamentArenaCard
@@ -625,7 +624,12 @@ fun HomeScreen(
                                     tournament = match,
                                     isJoined = myParticipations.containsKey(match.id),
                                     onClick = { onSelectTournament(match) },
-                                    modifier = Modifier.velorixPressSpringScale(featPress, 0.97f)
+                                    modifier = Modifier
+                                        .then(
+                                            if (featuredList.size == 1) Modifier.fillParentMaxWidth()
+                                            else Modifier
+                                        )
+                                        .velorixPressSpringScale(featPress, 0.97f)
                                 )
                             }
                         }
@@ -1069,12 +1073,13 @@ fun HomeScreen(
                                 }
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                filteredTournaments.take(4).forEachIndexed { idx, tournament ->
-                                    CompactTournamentRow(
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                filteredTournaments.take(4).forEach { tournament ->
+                                    TournamentArenaCard(
                                         tournament = tournament,
                                         isJoined = myParticipations.containsKey(tournament.id),
-                                        showDivider = idx < minOf(4, filteredTournaments.size) - 1,
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
                                         onClick = { onSelectTournament(tournament) }
                                     )
                                 }
@@ -1101,17 +1106,18 @@ fun HomeScreen(
                             .padding(
                                 start = gutter,
                                 end = gutter,
-                                top = if (idx == 0) 4.dp else 0.dp
+                                top = if (idx == 0) 6.dp else 14.dp
                             )
                             .let { mod ->
                                 if (metrics.isWideScreen) mod.widthIn(max = metrics.maxContentWidth) else mod
                             }
                             .velorixPressSpringScale(cardPress, 0.985f)
                     ) {
-                        CompactTournamentRow(
+                        TournamentArenaCard(
                             tournament = tournament,
                             isJoined = myParticipations.containsKey(tournament.id),
-                            showDivider = idx < filteredTournaments.lastIndex,
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
                             onClick = { onSelectTournament(tournament) }
                         )
                     }
