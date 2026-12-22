@@ -22,110 +22,120 @@ val GffDevanagariFont = FontFamily(
     Font(R.font.gff_devanagari_bold, FontWeight.Black)
 )
 
-// Unified semantic aliases so every display, headline, telemetry, and body style
-// across the entire Velorix app renders consistently in GFF Devanagari.
-val OrbitronFont: FontFamily = GffDevanagariFont
-val PlusJakartaSansFont: FontFamily = GffDevanagariFont
-val InterFont: FontFamily = GffDevanagariFont
+/**
+ * iOS SF-style primary UI typography using Android's crisp geometric sans-serif
+ * with full native script coverage across all 8 supported Indian locales.
+ * GffDevanagariFont remains defined below so legacy brand styling can be restored anytime.
+ */
+val IosSystemSansFont: FontFamily = FontFamily.SansSerif
 
+val OrbitronFont: FontFamily = IosSystemSansFont
+val PlusJakartaSansFont: FontFamily = IosSystemSansFont
+val InterFont: FontFamily = IosSystemSansFont
+
+// Apple HIG-matched typography ramp (San Francisco sizing, weights & tight display tracking).
 val VelorixTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 44.sp,
-        lineHeight = 50.sp,
+        fontSize = 40.sp,
+        lineHeight = 46.sp,
         letterSpacing = (-0.5).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.4).sp
+        lineHeight = 41.sp,
+        letterSpacing = (-0.41).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.36).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 25.sp,
-        lineHeight = 31.sp,
-        letterSpacing = (-0.25).sp
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.30).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.26).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = GffDevanagariFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.15).sp
+        fontFamily = IosSystemSansFont,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.20).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = GffDevanagariFont,
-        fontWeight = FontWeight.Bold,
+        fontFamily = IosSystemSansFont,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
-        lineHeight = 22.sp
+        lineHeight = 22.sp,
+        letterSpacing = (-0.41).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 20.sp
+        lineHeight = 20.sp,
+        letterSpacing = (-0.24).sp
     ),
     titleSmall = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
-        lineHeight = 18.sp
+        lineHeight = 18.sp,
+        letterSpacing = (-0.08).sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
-        lineHeight = 22.sp
+        lineHeight = 21.sp,
+        letterSpacing = (-0.24).sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Normal,
         fontSize = 13.5.sp,
-        lineHeight = 19.sp
+        lineHeight = 18.5.sp,
+        letterSpacing = (-0.08).sp
     ),
     bodySmall = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        lineHeight = 18.sp,
+        letterSpacing = (-0.08).sp
     ),
     labelMedium = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.3.sp
+        fontSize = 12.sp,
+        lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = GffDevanagariFont,
+        fontFamily = IosSystemSansFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         lineHeight = 13.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.06.sp
     )
 )
