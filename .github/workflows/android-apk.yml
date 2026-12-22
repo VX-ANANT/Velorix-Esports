@@ -108,6 +108,13 @@ jobs:
               -dname "CN=Velorix Debug,O=Velorix Esports,C=IN"
             echo "HAS_CUSTOM_KEYSTORE=false" >> "$GITHUB_ENV"
           fi
+          CERT_INFO="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null || true)"
+          SIGNING_SHA1="$(echo "$CERT_INFO" | awk -F'SHA1: ' '/SHA1:/{print $2; exit}' | tr -d '\r')"
+          SIGNING_SHA256="$(echo "$CERT_INFO" | awk -F'SHA256: ' '/SHA256:/{print $2; exit}' | tr -d '\r')"
+          echo "SIGNING_SHA1=${SIGNING_SHA1:-unavailable}" >> "$GITHUB_ENV"
+          echo "SIGNING_SHA256=${SIGNING_SHA256:-unavailable}" >> "$GITHUB_ENV"
+          echo "APK signing SHA-1: ${SIGNING_SHA1:-unavailable}"
+          echo "APK signing SHA-256: ${SIGNING_SHA256:-unavailable}"
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -150,5 +157,7 @@ jobs:
 
             **Download & Test:** Install the attached `.apk` on your Android device (enable *Install unknown apps* if prompted).
             Custom keystore used: `${{ env.HAS_CUSTOM_KEYSTORE }}`.
+            Signing SHA-1: `${{ env.SIGNING_SHA1 }}`
+            Signing SHA-256: `${{ env.SIGNING_SHA256 }}`
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
