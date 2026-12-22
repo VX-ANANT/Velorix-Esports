@@ -60,6 +60,7 @@ suspend fun interactiveGoogleSignIn(context: Context): Result<Unit> {
     if (webClientId.isBlank()) {
         return Result.failure(IllegalStateException("Google Sign-In client ID is missing."))
     }
+    val startedAt = System.currentTimeMillis()
     return try {
         // Exactly one credential option per request for API 36 responsiveness
         val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
@@ -71,13 +72,28 @@ suspend fun interactiveGoogleSignIn(context: Context): Result<Unit> {
         if (ok) Result.success(Unit)
         else Result.failure(IllegalStateException("Unsupported Google credential type."))
     } catch (e: GetCredentialCancellationException) {
-        Log.w(TAG, "Google Sign-In cancelled by user or play services config.", e)
-        Result.failure(e)
+        val elapsedMs = System.currentTimeMillis() - startedAt
+        val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() }
+            ?: e.localizedMessage?.takeIf { it.isNotBlank() }
+        Log.w(TAG, "Google Sign-In cancelled (${elapsedMs}ms): $detail", e)
+        if (elapsedMs < 1500L || !detail.isNullOrBlank()) {
+            val hint = buildString {
+                append("Google Sign-In was rejected by Play Services")
+                if (!detail.isNullOrBlank()) append(" ($detail)")
+                append(". Verify this APK's SHA-1 is registered in Firebase Console, or sign in with Email.")
+            }
+            Result.failure(IllegalStateException(hint, e))
+        } else {
+            Result.failure(e)
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: GetCredentialException) {
-        Log.e(TAG, "Credential Manager sign-in failed", e)
-        Result.failure(e)
+        val detail = e.errorMessage?.toString()?.takeIf { it.isNotBlank() }
+            ?: e.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: e.type
+        Log.e(TAG, "Credential Manager sign-in failed: $detail", e)
+        Result.failure(IllegalStateException("Google Sign-In failed ($detail).", e))
     } catch (e: Exception) {
         Log.e(TAG, "Firebase Google sign-in failed", e)
         Result.failure(e)
