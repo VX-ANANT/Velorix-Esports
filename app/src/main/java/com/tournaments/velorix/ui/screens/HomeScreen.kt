@@ -587,7 +587,7 @@ fun HomeScreen(
                         item {
                             val missionShape = remember { ContinuousCornerShape(22.dp) }
                             Surface(
-                                color = Color(0xFF141416),
+                                color = Color(0xFF1C1C1E),
                                 shape = missionShape,
                                 border = BorderStroke(
                                     width = 0.5.dp,
@@ -721,7 +721,7 @@ fun HomeScreen(
                             val missionShape = remember { ContinuousCornerShape(22.dp) }
                             val deployPress = remember { MutableInteractionSource() }
                             Surface(
-                                color = Color(0xFF141416),
+                                color = Color(0xFF1C1C1E),
                                 shape = missionShape,
                                 border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.07f)),
                                 modifier = Modifier.width(metrics.secondaryCardWidth)
@@ -1076,7 +1076,7 @@ fun HomeScreen(
                             }
                             val pillPress = remember { MutableInteractionSource() }
                             val pillBg by animateColorAsState(
-                                targetValue = if (selected) Color.White else Color(0xFF161618),
+                                targetValue = if (selected) Color.White else Color(0xFF1C1C1E),
                                 animationSpec = tween(durationMillis = 180),
                                 label = "cat_bg_$cat"
                             )
@@ -1125,7 +1125,7 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            color = Color(0xFF161618),
+                            color = Color(0xFF1C1C1E),
                             shape = ContinuousCornerShape(14.dp),
                             border = if (searchQuery.isNotBlank()) BorderStroke(1.dp, searchBorderColor) else null,
                             modifier = Modifier
