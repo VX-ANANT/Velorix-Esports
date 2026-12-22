@@ -165,7 +165,7 @@ object VelorixUtils {
 
     fun tournamentShortCode(tournamentId: String): String {
         val n = (abs(tournamentId.hashCode()) % 89) + 10
-        return "#VLX (-$n)"
+        return "#VLX-$n"
     }
 
     fun addMatchToCalendar(
