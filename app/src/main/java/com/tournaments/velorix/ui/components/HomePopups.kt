@@ -603,60 +603,60 @@ fun MissionsDirectiveModal(
                 tag = "STREAK",
                 tagColor = VelorixAmber,
                 rewardTokens = 10,
-                title = "Daily Check-In Streak",
-                description = "Open VeloRix daily to maintain your operational streak and receive bonus tokens.",
+                title = "Daily Check-In",
+                description = "Open Velorix once a day to keep your streak alive and earn bonus tokens.",
                 current = 1,
                 target = 1,
                 action = MissionDirectiveAction.CLAIM_DAILY,
-                actionLabel = if (isDailyClaimable) "CLAIM +10 TOKENS →" else "✓ COMPLETED & CLAIMED"
+                actionLabel = if (isDailyClaimable) "Claim +10 Tokens" else "Claimed"
             ),
             DirectiveMissionSpec(
                 id = "d_deploy",
-                tag = "COMBAT",
+                tag = "MATCH",
                 tagColor = Color(0xFFE25D5D),
                 rewardTokens = 25,
-                title = "Combat Deployment",
-                description = "Join and deploy into a verified VeloRix tournament lobby.",
+                title = "Play a Match",
+                description = "Join any tournament lobby today.",
                 current = minOf(matchesPlayed, 1),
                 target = 1,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "d_kills",
-                tag = "COMBAT",
+                tag = "SKILL",
                 tagColor = Color(0xFFE25D5D),
                 rewardTokens = 20,
-                title = "Elimination Vanguard",
-                description = "Log 3 verified eliminations inside official room lobbies.",
+                title = "First 3 Eliminations",
+                description = "Score 3 verified eliminations in official matches.",
                 current = minOf(totalKills, 3),
                 target = 3,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "d_ref",
-                tag = "COMMUNITY",
+                tag = "FRIENDS",
                 tagColor = VelorixEmerald,
                 rewardTokens = 15,
-                title = "Squad Wingman Invite",
-                description = "Share referral code $referralCode so teammates can enlist.",
+                title = "Invite a Teammate",
+                description = "Share your code $referralCode with your squad.",
                 current = minOf(referralCount, 1),
                 target = 1,
                 action = MissionDirectiveAction.SHARE_REFERRAL,
-                actionLabel = "SHARE REFERRAL CODE →"
+                actionLabel = "Share Code"
             ),
             DirectiveMissionSpec(
                 id = "d_conv",
-                tag = "CHALLENGE",
+                tag = "WALLET",
                 tagColor = VelorixCyan,
                 rewardTokens = 10,
-                title = "Token Vault Exchange",
-                description = "Convert 10 Combat Tokens into 1 VT Bonus Balance inside Wallet.",
+                title = "Convert Tokens",
+                description = "Swap 10 tokens for 1 VT bonus balance in your Wallet.",
                 current = minOf(tokensBalance / 10, 1),
                 target = 1,
                 action = MissionDirectiveAction.OPEN_WALLET,
-                actionLabel = "GO TO TOKEN CONVERTER →"
+                actionLabel = "Open Wallet"
             )
         )
     }
@@ -665,63 +665,63 @@ fun MissionsDirectiveModal(
         listOf(
             DirectiveMissionSpec(
                 id = "w_matches",
-                tag = "SURVIVAL",
+                tag = "MATCHES",
                 tagColor = VelorixRoyalBlueBright,
                 rewardTokens = 40,
-                title = "Weekly Campaign Veteran",
-                description = "Complete 5 tournament deployments across any arena mode.",
+                title = "5 Matches This Week",
+                description = "Complete 5 tournament matches in any game mode.",
                 current = minOf(matchesPlayed, 5),
                 target = 5,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "w_kills",
-                tag = "COMBAT",
+                tag = "SKILL",
                 tagColor = Color(0xFFE25D5D),
                 rewardTokens = 50,
-                title = "Reaper Protocol",
+                title = "15 Eliminations",
                 description = "Reach 15 confirmed eliminations across verified matches.",
                 current = minOf(totalKills, 15),
                 target = 15,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "w_wins",
-                tag = "PLACEMENT",
+                tag = "WINS",
                 tagColor = VelorixGold,
                 rewardTokens = 60,
-                title = "Podium Finish Streak",
-                description = "Secure 2 #1 Booyah or Winner Chicken Dinner finishes.",
+                title = "2 First-Place Finishes",
+                description = "Win 2 matches with a #1 finish.",
                 current = minOf(totalWins, 2),
                 target = 2,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "w_ref",
-                tag = "COMMUNITY",
+                tag = "FRIENDS",
                 tagColor = VelorixEmerald,
                 rewardTokens = 35,
-                title = "Recruit 2 Operators",
-                description = "Invite 2 active players using your VeloRix referral tag.",
+                title = "Invite 2 Friends",
+                description = "Bring 2 teammates onto Velorix with your invite code.",
                 current = minOf(referralCount, 2),
                 target = 2,
                 action = MissionDirectiveAction.SHARE_REFERRAL,
-                actionLabel = "SHARE REFERRAL CODE →"
+                actionLabel = "Share Code"
             ),
             DirectiveMissionSpec(
                 id = "w_streak",
                 tag = "STREAK",
                 tagColor = VelorixAmber,
                 rewardTokens = 30,
-                title = "5-Day Active Login",
-                description = "Reach a 5-day consecutive check-in streak.",
+                title = "5-Day Streak",
+                description = "Check in 5 days in a row.",
                 current = minOf(streakDays, 5),
                 target = 5,
                 action = MissionDirectiveAction.CLAIM_DAILY,
-                actionLabel = if (isDailyClaimable) "CHECK IN NOW →" else "PROCEED →"
+                actionLabel = if (isDailyClaimable) "Check In" else "View"
             )
         )
     }
@@ -730,63 +730,63 @@ fun MissionsDirectiveModal(
         listOf(
             DirectiveMissionSpec(
                 id = "m_matches",
-                tag = "SURVIVAL",
+                tag = "MATCHES",
                 tagColor = VelorixRoyalBlueBright,
                 rewardTokens = 100,
-                title = "Season Grind: 15 Lobbies",
-                description = "Complete 15 verified VeloRix tournament lobbies.",
+                title = "15 Season Matches",
+                description = "Complete 15 verified tournament matches.",
                 current = minOf(matchesPlayed, 15),
                 target = 15,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "m_kills",
-                tag = "COMBAT",
+                tag = "SKILL",
                 tagColor = Color(0xFFE25D5D),
                 rewardTokens = 120,
-                title = "Sharpshooter Milestone",
-                description = "Accumulate 50 verified career eliminations.",
+                title = "50 Career Eliminations",
+                description = "Reach 50 verified eliminations across your matches.",
                 current = minOf(totalKills, 50),
                 target = 50,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "m_wins",
-                tag = "PLACEMENT",
+                tag = "WINS",
                 tagColor = VelorixGold,
                 rewardTokens = 150,
-                title = "Hall of Champions Contender",
-                description = "Win 5 official VeloRix prize tournaments.",
+                title = "5 Tournament Wins",
+                description = "Win 5 official Velorix tournaments.",
                 current = minOf(totalWins, 5),
                 target = 5,
                 action = MissionDirectiveAction.OPEN_MATCHES,
-                actionLabel = "DEPLOY IN TOURNAMENT →"
+                actionLabel = "Browse Matches"
             ),
             DirectiveMissionSpec(
                 id = "m_ref",
-                tag = "COMMUNITY",
+                tag = "FRIENDS",
                 tagColor = VelorixEmerald,
                 rewardTokens = 80,
-                title = "Division Ambassador",
-                description = "Refer 5 competitive squadmates to VeloRix.",
+                title = "Invite 5 Players",
+                description = "Refer 5 teammates to join Velorix.",
                 current = minOf(referralCount, 5),
                 target = 5,
                 action = MissionDirectiveAction.SHARE_REFERRAL,
-                actionLabel = "SHARE REFERRAL CODE →"
+                actionLabel = "Share Code"
             ),
             DirectiveMissionSpec(
                 id = "m_streak",
                 tag = "STREAK",
                 tagColor = VelorixAmber,
                 rewardTokens = 75,
-                title = "14-Day Iron Discipline",
-                description = "Maintain a 14-day check-in operational streak.",
+                title = "14-Day Streak",
+                description = "Check in 14 days in a row.",
                 current = minOf(streakDays, 14),
                 target = 14,
                 action = MissionDirectiveAction.CLAIM_DAILY,
-                actionLabel = if (isDailyClaimable) "CHECK IN NOW →" else "PROCEED →"
+                actionLabel = if (isDailyClaimable) "Check In" else "View"
             )
         )
     }
