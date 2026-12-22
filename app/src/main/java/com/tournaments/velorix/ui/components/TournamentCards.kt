@@ -845,3 +845,351 @@ fun StatusChip(
         )
     }
 }
+
+/**
+ * Native iOS / BitChord peeking artwork card for the Home "Featured" horizontal carousel.
+ * Keeps scrim typography always white-on-dark over artwork regardless of app Light/Dark mode.
+ */
+@Composable
+fun FeaturedTournamentPeekCard(
+    tournament: Tournament,
+    isJoined: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val artworkModel = remember(tournament.bannerUrl) {
+        TournamentArtworkResolver.toCoilImageModel(tournament.bannerUrl)
+    }
+    val shortCode = remember(tournament.id) {
+        val n = (abs(tournament.id.hashCode()) % 89) + 10
+        "VLX-$n"
+    }
+    val isLive = tournament.status.equals("LIVE", ignoreCase = true) ||
+        tournament.status.equals("LIVE_SCRIM", ignoreCase = true)
+    val isCompleted = tournament.status.equals("COMPLETED", ignoreCase = true)
+    val remaining = (tournament.maxSlots - tournament.filledSlots).coerceAtLeast(0)
+    val badgeText = when {
+        isJoined -> "JOINED"
+        isLive -> "LIVE"
+        isCompleted -> "ENDED"
+        remaining == 0 -> "FULL"
+        else -> "OPEN"
+    }
+    val badgeColor = when {
+        isJoined -> Color(0xFF30D158)
+        isLive -> Color(0xFFFF453A)
+        isCompleted || remaining == 0 -> Color(0xFF98989F)
+        else -> Color(0xFF0A84FF)
+    }
+    val feeLabel = if (tournament.entryFee <= 0.0) "Free" else VelorixUtils.formatVt(tournament.entryFee)
+    val cardShape = remember { ContinuousCornerShape(22.dp) }
+
+    Box(
+        modifier = modifier
+            .width(268.dp)
+            .height(172.dp)
+            .clip(cardShape)
+            .background(Color(0xFF1C1C1E))
+            .clickable(onClick = onClick)
+            .testTag("featured_tournament_card_${tournament.id}")
+    ) {
+        if (artworkModel != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(artworkModel)
+                    .crossfade(220)
+                    .allowHardware(true)
+                    .build(),
+                contentDescription = tournament.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF1C2B4A), Color(0xFF0B111E))
+                        )
+                    )
+            )
+        }
+
+        // Clean bottom scrim for crisp artwork contrast (no nested boxes)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = 0.20f),
+                        0.45f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.86f)
+                    )
+                )
+        )
+
+        // Subtle inner hairline to frame edge-to-edge art
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(0.5.dp, Color.White.copy(alpha = 0.14f), cardShape)
+        )
+
+        // Top badges
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.48f),
+                shape = CircleShape,
+                border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.20f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(badgeColor)
+                    )
+                    Text(
+                        text = badgeText,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.3.sp
+                    )
+                }
+            }
+
+            Surface(
+                color = Color.Black.copy(alpha = 0.44f),
+                shape = CircleShape
+            ) {
+                Text(
+                    text = shortCode,
+                    color = Color.White.copy(alpha = 0.90f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        // Bottom artwork typography
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = tournament.title,
+                color = Color.White,
+                fontSize = 16.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.25).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${VelorixUtils.formatVt(tournament.prizePool)} Prize · $feeLabel Entry · $remaining left",
+                color = Color.White.copy(alpha = 0.80f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Borderless compact row modeled after BitChord "Recents" and iOS Settings/Music rows.
+ * Square 56.dp art + crisp title + single muted metadata line + compact trailing action pill.
+ */
+@Composable
+fun CompactTournamentRow(
+    tournament: Tournament,
+    isJoined: Boolean = false,
+    showDivider: Boolean = true,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) Color(0xFF98989F) else Color(0xFF6E6E73)
+    val surfaceMuted = if (isDark) Color(0xFF1C1C1E) else Color(0xFFE5E5EA)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f)
+    val artBorder = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val blueTint = if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val blueText = if (isDark) Color(0xFF409CFF) else Color(0xFF007AFF)
+    val greenTint = if (isDark) Color(0xFF30D158) else Color(0xFF248A3D)
+
+    val artworkModel = remember(tournament.bannerUrl) {
+        TournamentArtworkResolver.toCoilImageModel(tournament.bannerUrl)
+    }
+    val remaining = (tournament.maxSlots - tournament.filledSlots).coerceAtLeast(0)
+    val isCompleted = tournament.status.equals("COMPLETED", ignoreCase = true)
+    val formatLabel = remember(tournament.format, tournament.game) {
+        tournament.format.replace('_', ' ').trim()
+            .ifBlank { tournament.game.trim() }
+            .ifBlank { "Tournament" }
+            .lowercase()
+            .replaceFirstChar { it.uppercase() }
+    }
+    val feeLabel = if (tournament.entryFee <= 0.0) "Free" else VelorixUtils.formatVt(tournament.entryFee)
+    val metaLine = remember(formatLabel, tournament.prizePool, remaining, isCompleted) {
+        if (isCompleted) {
+            "$formatLabel · ${VelorixUtils.formatVt(tournament.prizePool)} · Ended"
+        } else {
+            "$formatLabel · ${VelorixUtils.formatVt(tournament.prizePool)} · $remaining left"
+        }
+    }
+    val artShape = remember { ContinuousCornerShape(13.dp) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("tournament_card_${tournament.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(artShape)
+                    .background(surfaceMuted)
+                    .border(0.5.dp, artBorder, artShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (artworkModel != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(artworkModel)
+                            .crossfade(180)
+                            .allowHardware(true)
+                            .build(),
+                        contentDescription = tournament.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = tournament.game.take(2).uppercase().ifBlank { "VX" },
+                        color = textPrimary.copy(alpha = 0.72f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = tournament.title,
+                    color = textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = metaLine,
+                    color = textSecondary,
+                    fontSize = 12.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            when {
+                isJoined -> {
+                    Surface(
+                        color = greenTint.copy(alpha = 0.14f),
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Joined",
+                            color = greenTint,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                isCompleted -> {
+                    Surface(
+                        color = surfaceMuted,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Results",
+                            color = textSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                remaining == 0 -> {
+                    Surface(
+                        color = surfaceMuted,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Full",
+                            color = textSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                else -> {
+                    Surface(
+                        color = blueTint.copy(alpha = if (isDark) 0.16f else 0.12f),
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = feeLabel,
+                            color = blueText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 69.dp),
+                thickness = 0.5.dp,
+                color = dividerColor
+            )
+        }
+    }
+}

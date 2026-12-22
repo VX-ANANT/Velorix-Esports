@@ -1,5 +1,6 @@
 package com.tournaments.velorix
 
+import android.Manifest
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -8,8 +9,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import com.tournaments.velorix.data.VelorixNotificationHelper
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -158,6 +162,7 @@ class MainActivity : ComponentActivity() {
 
         // Configure Firebase App Check with launch intent BEFORE any UI or Firebase calls
         configureAppCheck(this, intent)
+        VelorixNotificationHelper.ensureChannels(this)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -459,31 +464,63 @@ private fun VelorixAuthenticatedShell(
         adminPushController.updateIsAdmin(isCurrentUserAdmin)
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     LaunchedEffect(joinedMatchIds) {
         adminPushController.syncJoinedMatches(joinedMatchIds)
+        if (
+            joinedMatchIds.isNotEmpty() &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !VelorixNotificationHelper.hasNotificationPermission(context) &&
+            !prefs.getBoolean("notif_perm_prompted_$uid", false)
+        ) {
+            prefs.edit().putBoolean("notif_perm_prompted_$uid", true).apply()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     LaunchedEffect(tournaments, joinedMatchIds) {
         adminPushController.syncFallbackTournamentRoomFields(tournaments, joinedMatchIds)
     }
 
-    // Play room-unlock SFX whenever live room_credentials arrive from Admin Panel
+    // Play room-unlock SFX and post native Android tray notification strictly for joined matches
     LaunchedEffect(adminPushController) {
-        adminPushController.roomUnlockEvents.collect {
+        adminPushController.roomUnlockEvents.collect { creds ->
             if (prefs.getBoolean("room_alerts_enabled", true)) {
                 VelorixSoundEngine.play(context, VelorixSfx.ROOM_STAB)
+                val matchTitle = tournaments.firstOrNull { it.id == creds.matchId }?.title
+                    ?.ifBlank { "Tournament Match" } ?: "Tournament Match"
+                VelorixNotificationHelper.postJoinedRoomUnlocked(
+                    context = context,
+                    tournamentId = creds.matchId,
+                    title = matchTitle,
+                    roomId = creds.roomId,
+                    roomPassword = creds.roomPassword
+                )
             }
         }
     }
 
-    // Merge real-time `tournaments/{matchId}/room_credentials` directly into tournament list
-    val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch) {
-        if (adminPushState.roomCredentialsByMatch.isEmpty()) tournaments
-        else tournaments.map { t ->
-            val live = adminPushState.roomCredentialsByMatch[t.id]
-            if (live != null && live.roomId.isNotBlank()) {
-                t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
-            } else t
+    // STRICT JOINED-ONLY GATE: strip Room ID & Password for any match the player has not joined (unless admin).
+    val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch, joinedMatchIds, isCurrentUserAdmin) {
+        tournaments.map { t ->
+            val canSeeRoom = isCurrentUserAdmin || t.id in joinedMatchIds
+            if (!canSeeRoom) {
+                if (t.roomId.isNotBlank() || t.roomPassword.isNotBlank()) {
+                    t.copy(roomId = "", roomPassword = "")
+                } else {
+                    t
+                }
+            } else {
+                val live = adminPushState.roomCredentialsByMatch[t.id]
+                if (live != null && live.roomId.isNotBlank()) {
+                    t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
+                } else {
+                    t
+                }
+            }
         }
     }
     val isAccountSuspended = adminPushState.isAccountSuspended || profile?.suspended == true

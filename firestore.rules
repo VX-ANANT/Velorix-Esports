@@ -50,31 +50,25 @@ service cloud.firestore {
 
     function isValidOwnerUserUpdate(existing, incoming) {
       let changed = incoming.diff(existing).affectedKeys();
+      // Economy, tokens, streaks, and match stats are server-authoritative via Cloud Functions ONLY.
       let allowedKeys = [
         'username', 'freeFireId', 'inGameName', 'bio', 'upiId', 'state',
-        'ageVerified', 'legalConsentAccepted', 'coolingOffUntil',
-        'loginStreak', 'lastLoginClaimDate', 'tokens', 'bonusBalance',
-        'balance', 'winningBalance', 'matchesPlayed', 'updatedAt'
+        'ageVerified', 'legalConsentAccepted', 'coolingOffUntil', 'updatedAt'
       ];
       let immutablePreserved =
         incoming.role == existing.role &&
         incoming.banned == existing.banned &&
         incoming.suspended == existing.suspended &&
+        incoming.balance == existing.balance &&
+        incoming.winningBalance == existing.winningBalance &&
+        incoming.bonusBalance == existing.bonusBalance &&
+        incoming.tokens == existing.tokens &&
+        incoming.loginStreak == existing.loginStreak &&
+        incoming.matchesPlayed == existing.matchesPlayed &&
         incoming.createdAt == existing.createdAt &&
         (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
-      let safeBalances =
-        incoming.balance is number && incoming.balance >= 0 && incoming.balance <= existing.balance &&
-        incoming.winningBalance is number && incoming.winningBalance >= 0 && incoming.winningBalance <= existing.winningBalance &&
-        incoming.bonusBalance is number && incoming.bonusBalance >= 0 &&
-        incoming.tokens is int && incoming.tokens >= 0 &&
-        // Bonus balance can only increase when exchanging at least 10 tokens per 1 VT bonus
-        (incoming.bonusBalance <= existing.bonusBalance ||
-          (existing.tokens - incoming.tokens) + 0.01 >= (incoming.bonusBalance - existing.bonusBalance) * 10) &&
-        // Tokens can increase by at most 50 per daily streak claim
-        (incoming.tokens - existing.tokens) <= 50;
       return changed.hasOnly(allowedKeys) &&
         immutablePreserved &&
-        safeBalances &&
         isNonEmptyString(incoming.username, 60) &&
         isOptionalString(incoming, 'freeFireId', 32) &&
         isOptionalString(incoming, 'inGameName', 40) &&
@@ -164,28 +158,22 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidUserCreate(request.resource.data);
       allow update: if isAdmin() || (isOwner(userId) && isValidOwnerUserUpdate(resource.data, request.resource.data));
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+
+      // Private device-token & sensitive per-user docs (no cross-user reads)
+      match /private/{docId} {
+        allow get, list, create, update, delete: if isOwner(userId) || isAdmin();
+      }
     }
 
     match /tournaments/{tournamentId} {
       allow read: if isSignedIn();
       allow create: if isAdmin() && isValidTournament(request.resource.data);
-      allow delete: if isAdmin();
-      allow update: if isAdmin() || (
-        isSignedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSlots', 'updatedAt']) &&
-        request.resource.data.filledSlots is int &&
-        request.resource.data.filledSlots == resource.data.filledSlots + 1 &&
-        request.resource.data.filledSlots <= resource.data.maxSlots &&
-        isValidTimestamp(request.resource.data.updatedAt)
-      );
+      allow update, delete: if isAdmin();
 
       match /participants/{participantId} {
         allow read: if isSignedIn();
-        allow create: if isSignedIn() &&
-          participantId == request.auth.uid &&
-          request.resource.data.userId == request.auth.uid &&
-          isValidParticipant(request.resource.data);
+        allow create, delete: if isAdmin();
         allow update: if isAdmin() || (
           isSignedIn() &&
           participantId == request.auth.uid &&
@@ -193,7 +181,6 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn']) &&
           request.resource.data.checkedIn is bool
         );
-        allow delete: if isAdmin();
       }
 
       match /lobby_messages/{msgId} {
@@ -254,13 +241,7 @@ service cloud.firestore {
 
     match /transactions/{txId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
-        isValidTransaction(request.resource.data) &&
-        (isAdmin() || (
-          request.resource.data.userId == request.auth.uid &&
-          request.resource.data.type in ['ENTRY_FEE', 'WITHDRAWAL', 'TOKEN_CONVERSION', 'DAILY_REWARD']
-        ));
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /deposit_orders/{orderId} {
@@ -292,11 +273,7 @@ service cloud.firestore {
 
     match /withdrawal_requests/{reqId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.status == 'PENDING' &&
-        isValidWithdrawal(request.resource.data);
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /support_tickets/{ticketId} {

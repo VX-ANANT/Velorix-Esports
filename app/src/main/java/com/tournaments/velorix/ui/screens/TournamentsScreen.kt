@@ -83,6 +83,7 @@ import com.tournaments.velorix.ui.components.VelorixSlidingTabs
 import com.tournaments.velorix.ui.components.VelorixTextsRevealLine
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixMint
@@ -192,11 +193,21 @@ fun TournamentsScreen(
 
     val metrics = rememberVelorixDisplayMetrics()
     val statusBarTop = velorixStatusBarTopPadding()
+    val isDark = LocalVelorixDarkTheme.current
+    val bgCanvas = if (isDark) VelorixBlack else Color(0xFFF2F2F7)
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) MatchesMuted else Color(0xFF6E6E73)
+    val surfacePill = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE5E5EA)
+    val chipInactiveBg = if (isDark) MatchesFilterInactiveBg else Color(0xFFE5E5EA)
+    val chipInactiveText = if (isDark) MatchesFilterInactiveText else Color(0xFF000000)
+    val chipSelectedBg = if (isDark) Color.White else Color(0xFF000000)
+    val chipSelectedText = if (isDark) Color(0xFF09090B) else Color.White
+    val feeActiveBg = if (isDark) MatchesFeeBlue else Color(0xFF007AFF)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VelorixBlack)
+            .background(bgCanvas)
             .testTag("tournaments_screen")
     ) {
         LazyColumn(
@@ -216,7 +227,7 @@ fun TournamentsScreen(
                         VelorixTextsRevealLine(shown = true, lineIndex = 0) {
                             Text(
                                 text = "Your Schedule",
-                                color = MatchesMuted,
+                                color = textSecondary,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -224,16 +235,16 @@ fun TournamentsScreen(
                         VelorixTextsRevealLine(shown = true, lineIndex = 1) {
                             Text(
                                 text = "Matches",
-                                color = Color.White,
-                                fontSize = 30.sp,
+                                color = textPrimary,
+                                fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.5).sp
+                                letterSpacing = (-0.41).sp
                             )
                         }
                     }
 
                     Surface(
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = surfacePill,
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
@@ -252,12 +263,12 @@ fun TournamentsScreen(
                             Icon(
                                 imageVector = Icons.Default.EmojiEvents,
                                 contentDescription = "Tournament History",
-                                tint = Color.White,
+                                tint = textPrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "History",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -278,12 +289,12 @@ fun TournamentsScreen(
                     items(gameChips, key = { "game_${it.first}" }) { (key, label) ->
                         val selected = gameFilter == key
                         val bgColor by animateColorAsState(
-                            targetValue = if (selected) Color.White else MatchesFilterInactiveBg,
+                            targetValue = if (selected) chipSelectedBg else chipInactiveBg,
                             animationSpec = tween(180),
                             label = "game_filter_bg"
                         )
                         val textColor by animateColorAsState(
-                            targetValue = if (selected) Color(0xFF09090B) else MatchesFilterInactiveText,
+                            targetValue = if (selected) chipSelectedText else chipInactiveText,
                             animationSpec = tween(180),
                             label = "game_filter_text"
                         )
@@ -318,12 +329,12 @@ fun TournamentsScreen(
                     items(feeChips, key = { "fee_${it.first}" }) { (key, label) ->
                         val selected = feeFilter == key
                         val bgColor by animateColorAsState(
-                            targetValue = if (selected) MatchesFeeBlue else MatchesFilterInactiveBg,
+                            targetValue = if (selected) feeActiveBg else chipInactiveBg,
                             animationSpec = tween(180),
                             label = "fee_filter_bg"
                         )
                         val textColor by animateColorAsState(
-                            targetValue = if (selected) Color.White else MatchesFilterInactiveText,
+                            targetValue = if (selected) Color.White else chipInactiveText,
                             animationSpec = tween(180),
                             label = "fee_filter_text"
                         )
@@ -563,6 +574,19 @@ private fun EnrolledMatchCampaignCard(
     onCopyCredentials: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalVelorixDarkTheme.current
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val cardBorder = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73)
+    val btnSecondaryBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    val btnSecondaryBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val blueChipBg = if (isDark) Color(0xFF142442) else Color(0xFFDCEBFF)
+    val blueChipText = if (isDark) Color(0xFF66A3FF) else Color(0xFF007AFF)
+    val mintColor = if (isDark) VelorixMint else Color(0xFF248A3D)
+    val mintBg = if (isDark) Color(0xFF0C2A1E) else Color(0xFFDDF5E4)
+
     val shortCode = remember(tournament.id) { tournamentArchiveShortCode(tournament.id) }
     val shortGameLabel = remember(tournament.game) {
         when {
@@ -588,26 +612,26 @@ private fun EnrolledMatchCampaignCard(
     }
 
     val checkInBg by animateColorAsState(
-        targetValue = if (participant.checkedIn) Color(0xFF0A241A) else Color(0xFF0E1017),
+        targetValue = if (participant.checkedIn) mintBg else btnSecondaryBg,
         animationSpec = tween(220),
         label = "checkin_bg"
     )
     val checkInBorder by animateColorAsState(
-        targetValue = if (participant.checkedIn) Color(0xFF2F9461) else Color.White.copy(alpha = 0.16f),
+        targetValue = if (participant.checkedIn) mintColor.copy(alpha = 0.55f) else btnSecondaryBorder,
         animationSpec = tween(220),
         label = "checkin_border"
     )
     val checkInTextColor by animateColorAsState(
-        targetValue = if (participant.checkedIn) VelorixMint else Color.White,
+        targetValue = if (participant.checkedIn) mintColor else textPrimary,
         animationSpec = tween(220),
         label = "checkin_text"
     )
 
     val shape = RoundedCornerShape(22.dp)
     Surface(
-        color = Color(0xFF0B0D10),
+        color = cardBg,
         shape = shape,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+        border = BorderStroke(0.5.dp, cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
@@ -628,44 +652,44 @@ private fun EnrolledMatchCampaignCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        color = Color(0xFF142442),
+                        color = blueChipBg,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             text = shortCode,
-                            color = Color(0xFF66A3FF),
+                            color = blueChipText,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
 
                     Surface(
-                        color = Color.White,
+                        color = if (isDark) Color.White else Color(0xFF000000),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             text = shortGameLabel,
-                            color = Color(0xFF090B10),
+                            color = if (isDark) Color(0xFF090B10) else Color.White,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
 
                     Text(
                         text = statusText,
-                        color = if (isLive) VelorixMint else Color(0xFF60A5FA),
+                        color = if (isLive) mintColor else blueChipText,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp
                     )
                 }
 
                 Surface(
-                    color = Color(0xFF0C2A1E),
+                    color = mintBg,
                     shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(0.9.dp, VelorixMint.copy(alpha = 0.45f)),
+                    border = BorderStroke(0.5.dp, mintColor.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(8.dp))
@@ -674,9 +698,9 @@ private fun EnrolledMatchCampaignCard(
                 ) {
                     Text(
                         text = "PASS #${participant.slotNumber}",
-                        color = VelorixMint,
+                        color = mintColor,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -691,8 +715,8 @@ private fun EnrolledMatchCampaignCard(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF161925))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                        .background(btnSecondaryBg)
+                        .border(0.5.dp, cardBorder, RoundedCornerShape(14.dp))
                 ) {
                     val thumbContext = LocalContext.current
                     val artworkModel = remember(tournament.bannerUrl) {
@@ -729,7 +753,7 @@ private fun EnrolledMatchCampaignCard(
                 ) {
                     Text(
                         text = tournament.title,
-                        color = Color.White,
+                        color = textPrimary,
                         fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -737,7 +761,7 @@ private fun EnrolledMatchCampaignCard(
                     )
                     Text(
                         text = "${tournament.mapType} • ${tournament.perspective} • $scheduleText",
-                        color = VelorixTextSecondary,
+                        color = textSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -745,7 +769,7 @@ private fun EnrolledMatchCampaignCard(
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = dividerColor)
 
             val unlocked = tournament.roomId.isNotBlank()
             Row(
@@ -761,7 +785,7 @@ private fun EnrolledMatchCampaignCard(
                     Icon(
                         imageVector = if (unlocked) Icons.Default.Key else Icons.Default.Lock,
                         contentDescription = null,
-                        tint = if (unlocked) VelorixMint else VelorixTextSecondary,
+                        tint = if (unlocked) mintColor else textSecondary,
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
@@ -770,7 +794,7 @@ private fun EnrolledMatchCampaignCard(
                         } else {
                             "Room ID & Password unlock 15 mins before start"
                         },
-                        color = if (unlocked) Color.White else Color(0xFF9EA6B8),
+                        color = if (unlocked) textPrimary else textSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -787,9 +811,9 @@ private fun EnrolledMatchCampaignCard(
                     ) {
                         Text(
                             text = "COPY",
-                            color = VelorixCyan,
+                            color = blueChipText,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -802,7 +826,7 @@ private fun EnrolledMatchCampaignCard(
                 Surface(
                     color = checkInBg,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, checkInBorder),
+                    border = BorderStroke(0.5.dp, checkInBorder),
                     modifier = Modifier
                         .weight(1.45f)
                         .minimumInteractiveComponentSize()
@@ -829,17 +853,17 @@ private fun EnrolledMatchCampaignCard(
                             text = if (participant.checkedIn) "CHECKED IN • READY" else "I'M READY (CHECK-IN)",
                             color = checkInTextColor,
                             fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.4.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.3.sp,
                             maxLines = 1
                         )
                     }
                 }
 
                 Surface(
-                    color = Color(0xFF0E1017),
+                    color = btnSecondaryBg,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    border = BorderStroke(0.5.dp, btnSecondaryBorder),
                     modifier = Modifier
                         .weight(0.95f)
                         .minimumInteractiveComponentSize()
@@ -854,10 +878,10 @@ private fun EnrolledMatchCampaignCard(
                     ) {
                         Text(
                             text = "INVITE SQUAD",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.4.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.3.sp,
                             maxLines = 1
                         )
                     }
