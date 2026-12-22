@@ -13,7 +13,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import com.tournaments.velorix.data.VelorixCrashReporter
 import com.tournaments.velorix.data.VelorixNotificationHelper
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -160,6 +170,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Capture uncaught crashes locally so test builds without ADB can report the exact error on next launch
+        VelorixCrashReporter.install(this)
+
         // Configure Firebase App Check with launch intent BEFORE any UI or Firebase calls
         configureAppCheck(this, intent)
         VelorixNotificationHelper.ensureChannels(this)
@@ -285,6 +298,7 @@ private fun VelorixRootApp(
     var authError by remember { mutableStateOf<String?>(null) }
     var authInfo by remember { mutableStateOf<String?>(null) }
     var showAuthLegalDialog by remember { mutableStateOf(false) }
+    var lastCrashReport by remember { mutableStateOf(VelorixCrashReporter.getLastCrash(context)) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -374,6 +388,45 @@ private fun VelorixRootApp(
                 }
             }
         }
+    }
+
+    lastCrashReport?.let { trace ->
+        AlertDialog(
+            onDismissRequest = {
+                VelorixCrashReporter.clearLastCrash(context)
+                lastCrashReport = null
+            },
+            title = { Text("Previous Crash Log") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        text = trace,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("Velorix Crash Log", trace))
+                    }
+                ) {
+                    Text("Copy Log")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        VelorixCrashReporter.clearLastCrash(context)
+                        lastCrashReport = null
+                    }
+                ) {
+                    Text("Dismiss")
+                }
+            }
+        )
     }
 }
 
