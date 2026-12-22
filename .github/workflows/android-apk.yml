@@ -1,0 +1,124 @@
+name: Build & Publish Android APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      build_release:
+        description: "Also assemble minified release APK"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Assemble Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36"
+          sdkmanager "platforms;android-37" || echo "::warning::android-37 platform not yet available in SDK repo; verify compileSdk."
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::Missing GitHub Secret GOOGLE_SERVICES_JSON_BASE64. Base64-encode app/google-services.json and add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+
+      - name: Restore or generate signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > debug.keystore
+            echo "HAS_CUSTOM_KEYSTORE=true" >> "$GITHUB_ENV"
+          else
+            echo "::notice::KEYSTORE_BASE64 not set; generating temporary debug keystore for test APK signing."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -dname "CN=Velorix Debug,O=Velorix Esports,C=IN"
+            echo "HAS_CUSTOM_KEYSTORE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Assemble Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Assemble Release APK (optional / main)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || inputs.build_release == true }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist-apks
+          cp app/build/outputs/apk/debug/*.apk dist-apks/
+          if [ -d app/build/outputs/apk/release ]; then
+            cp app/build/outputs/apk/release/*.apk dist-apks/ || true
+          fi
+          ls -lh dist-apks/
+
+      - name: Upload APK artifact for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: velorix-android-apk-${{ github.run_number }}
+          path: dist-apks/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Pre-Release APK
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev-build-${{ github.run_number }}
+          name: "Velorix Android Build #${{ github.run_number }}"
+          prerelease: true
+          generate_release_notes: true
+          files: dist-apks/*.apk
+          body: |
+            Automated native Android APK build from commit `${{ github.sha }}`.
+
+            **Download & Test:** Install the attached `.apk` on your Android device (enable *Install unknown apps* if prompted).
+            Custom keystore used: `${{ env.HAS_CUSTOM_KEYSTORE }}`.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
