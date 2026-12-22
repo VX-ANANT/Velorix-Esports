@@ -330,14 +330,17 @@ fun WalletScreen(
                             }
                             .testTag("wallet_card_pager"),
                         shape = RoundedCornerShape(24.dp),
-                        maxTiltDeg = 7f
+                        maxTiltDeg = 7f,
+                        clipContent = false
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(vertical = 8.dp)
                                 .graphicsLayer {
-                                    cameraDistance = 14f * density
+                                    cameraDistance = 18f * density
                                     rotationY = flipRotation
+                                    clip = false
                                 }
                         ) {
                             if (flipRotation <= 90f) {
