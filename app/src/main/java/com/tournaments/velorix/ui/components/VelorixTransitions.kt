@@ -214,10 +214,10 @@ object VelorixTransitionTokens {
     // Tabs sliding tokens
     const val TABS_DUR_MS = 250
     val TabsEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-    val TabsTextMuted = Color(0xCCC1C1C1)
+    val TabsTextMuted = Color(0x99EBEBF5)
     val TabsTextActive = Color.White
-    val TabsBarBg = Color(0xFF202020)
-    val TabsPillBg = Color(0xFF454545)
+    val TabsBarBg = Color(0xFF1C1C1E)
+    val TabsPillBg = Color(0xFF48484A)
 
     // Card hover tilt (3D tilt) tokens
     const val TILT_CAMERA_DISTANCE = 14f
@@ -1551,8 +1551,8 @@ fun VelorixSlidingTabs(
                         text = label,
                         color = textColor,
                         fontSize = fontSize,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        letterSpacing = 0.6.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        letterSpacing = (-0.08).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
