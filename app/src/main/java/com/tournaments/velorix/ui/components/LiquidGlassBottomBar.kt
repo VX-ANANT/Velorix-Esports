@@ -902,35 +902,34 @@ private fun BitChordLiveMatchAccessory(
                         .background(VelorixEmerald)
                 )
                 Spacer(Modifier.width(9.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = if (isInline) tournament.title else "LIVE ROOM • ${tournament.title}",
+                        text = tournament.title,
                         fontFamily = GffDevanagariFont,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         lineHeight = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "ID: ${tournament.roomId} • ${tournament.roomPassword.ifBlank { "OPEN" }}",
+                        text = "ID ${tournament.roomId} · ${tournament.roomPassword.ifBlank { "Open" }}",
                         fontFamily = GffDevanagariFont,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         lineHeight = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = VelorixCyan,
+                        fontWeight = FontWeight.Medium,
+                        color = contentColor.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (!isInline) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Surface(
-                    color = VelorixCyan.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(1.dp, VelorixCyan.copy(alpha = 0.45f)),
+                    color = contentColor.copy(alpha = 0.14f),
+                    shape = CircleShape,
                     modifier = Modifier
                         .clickable {
                             VelorixUtils.performTactileTick(view)
@@ -939,25 +938,26 @@ private fun BitChordLiveMatchAccessory(
                                 "Room Credentials",
                                 "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
                             )
-                            onToast("Room credentials copied!")
+                            onToast("Room credentials copied")
                         }
                         .testTag("mini_player_copy_room")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_untitledui_copy),
                             contentDescription = "Copy Room ID",
-                            tint = VelorixCyan,
-                            modifier = Modifier.size(14.dp)
+                            tint = contentColor,
+                            modifier = Modifier.size(13.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             text = "Copy",
                             style = MaterialTheme.typography.labelMedium,
-                            color = VelorixCyan
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor
                         )
                     }
                 }
@@ -1037,33 +1037,32 @@ fun LiveMatchMiniPlayerBar(
                         .background(VelorixEmerald)
                 )
                 Spacer(Modifier.width(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = "LIVE ROOM • ${tournament.title}",
+                        text = tournament.title,
                         style = MaterialTheme.typography.labelLarge,
                         color = velorixGlassContentColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "ID: ${tournament.roomId}  •  Pass: ${tournament.roomPassword.ifBlank { "OPEN" }}",
+                        text = "ID ${tournament.roomId} · ${tournament.roomPassword.ifBlank { "Open" }}",
                         fontFamily = GffDevanagariFont,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         lineHeight = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = VelorixCyan,
+                        fontWeight = FontWeight.Medium,
+                        color = velorixGlassContentColor().copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
 
             Surface(
-                color = VelorixCyan.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, VelorixCyan.copy(alpha = 0.45f)),
+                color = velorixGlassContentColor().copy(alpha = 0.14f),
+                shape = CircleShape,
                 modifier = Modifier
                     .clickable {
                         VelorixUtils.performTactileTick(view)
@@ -1072,25 +1071,26 @@ fun LiveMatchMiniPlayerBar(
                             "Room Credentials",
                             "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
                         )
-                        onToast("Room credentials copied!")
+                        onToast("Room credentials copied")
                     }
                     .testTag("mini_player_copy_room")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_untitledui_copy),
                         contentDescription = "Copy Room ID",
-                        tint = VelorixCyan,
-                        modifier = Modifier.size(14.dp)
+                        tint = velorixGlassContentColor(),
+                        modifier = Modifier.size(13.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         text = "Copy",
                         style = MaterialTheme.typography.labelMedium,
-                        color = VelorixCyan
+                        fontWeight = FontWeight.SemiBold,
+                        color = velorixGlassContentColor()
                     )
                 }
             }
