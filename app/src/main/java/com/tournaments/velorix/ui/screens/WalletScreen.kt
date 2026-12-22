@@ -101,6 +101,7 @@ import com.tournaments.velorix.ui.components.VelorixSkeletonLedgerFeed
 import com.tournaments.velorix.ui.components.VelorixSkeletonReveal
 import com.tournaments.velorix.ui.components.WalletCardTheme
 import com.tournaments.velorix.ui.components.WithdrawWinningsBitChordModal
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCoral
 import com.tournaments.velorix.ui.theme.VelorixEmerald
@@ -221,11 +222,23 @@ fun WalletScreen(
     }
 
     val statusBarTop = velorixStatusBarTopPadding()
+    val isDark = LocalVelorixDarkTheme.current
+    val bgCanvas = if (isDark) VelorixBlack else Color(0xFFF2F2F7)
+    val surfaceCard = if (isDark) Color(0xFF101217) else Color(0xFFFFFFFF)
+    val surfaceField = if (isDark) Color(0xFF111319) else Color(0xFFFFFFFF)
+    val surfaceTrack = if (isDark) Color(0xFF1A1D24) else Color(0xFFE5E5EA)
+    val dividerColor = if (isDark) Color(0xFF1A1D24) else Color.Black.copy(alpha = 0.08f)
+    val borderColor = if (isDark) Color(0xFF232630) else Color.Black.copy(alpha = 0.10f)
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73)
+    val textMuted = if (isDark) VelorixTextMuted else Color(0xFF8E8E93)
+    val accentBlue = if (isDark) VelorixRoyalBlueBright else Color(0xFF007AFF)
+    val greenTint = if (isDark) VelorixEmerald else Color(0xFF248A3D)
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(VelorixBlack)
+            .background(bgCanvas)
             .testTag("wallet_screen")
     ) {
         val metrics = rememberVelorixDisplayMetrics(maxWidth)
@@ -237,7 +250,7 @@ fun WalletScreen(
             contentPadding = PaddingValues(top = statusBarTop + 16.dp, bottom = 152.dp),
             verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing + 2.dp)
         ) {
-            // 1. Header ("wallet & cards," + player name + Flip & Refresh circular buttons)
+            // 1. Header ("Wallet" Large Title + player name + Flip & Refresh circular buttons)
             item {
                 Row(
                     modifier = Modifier
@@ -249,7 +262,7 @@ fun WalletScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = displayName,
-                            color = VelorixTextSecondary,
+                            color = textSecondary,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -258,7 +271,7 @@ fun WalletScreen(
                         Spacer(Modifier.height(1.dp))
                         Text(
                             text = "Wallet",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.41).sp,
@@ -490,14 +503,15 @@ fun WalletScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "quick top-up",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "Quick Top-Up",
+                            color = textPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
                         )
                         Text(
                             text = "1 VT = ₹1.00 • Instant UPI",
-                            color = VelorixTextSecondary,
+                            color = textSecondary,
                             fontSize = 12.5.sp
                         )
                     }
@@ -513,10 +527,10 @@ fun WalletScreen(
                                 modifier = Modifier
                                     .size(presetCircleSize)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF101217))
+                                    .background(surfaceCard)
                                     .border(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) cardTheme.accentColor else Color(0xFF232630),
+                                        width = if (isSelected) 1.5.dp else 0.5.dp,
+                                        color = if (isSelected) cardTheme.accentColor else borderColor,
                                         shape = CircleShape
                                     )
                                     .clickable {
@@ -530,14 +544,14 @@ fun WalletScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = "VT $preset",
-                                        color = Color.White,
+                                        color = textPrimary,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = "₹$preset",
-                                        color = VelorixTextSecondary,
+                                        color = textSecondary,
                                         fontSize = 11.5.sp
                                     )
                                 }
@@ -558,13 +572,13 @@ fun WalletScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = cardTheme.accentColor,
-                            unfocusedBorderColor = Color(0xFF232630),
-                            focusedContainerColor = Color(0xFF111319),
-                            unfocusedContainerColor = Color(0xFF111319),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedLabelColor = VelorixTextSecondary,
-                            unfocusedLabelColor = VelorixTextSecondary
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = surfaceField,
+                            unfocusedContainerColor = surfaceField,
+                            focusedTextColor = textPrimary,
+                            unfocusedTextColor = textPrimary,
+                            focusedLabelColor = textSecondary,
+                            unfocusedLabelColor = textSecondary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -615,9 +629,9 @@ fun WalletScreen(
             if (pendingDeposits.isNotEmpty()) {
                 items(pendingDeposits, key = { "dep_${it.id}" }) { order ->
                     Surface(
-                        color = Color(0xFF12151E),
+                        color = surfaceCard,
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, VelorixEmerald.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.dp, greenTint.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = gutter)
@@ -632,16 +646,16 @@ fun WalletScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Active UPI Session • ${order.orderCode}", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                                Text("${VelorixUtils.formatInr(order.exactAmount)} • Tap to resume auto-verify", color = VelorixEmerald, fontSize = 12.sp)
+                                Text("Active UPI Session • ${order.orderCode}", color = textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                Text("${VelorixUtils.formatInr(order.exactAmount)} • Tap to resume auto-verify", color = greenTint, fontSize = 12.sp)
                             }
-                            Text("Resume", color = VelorixEmerald, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Resume", color = greenTint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
 
-            // 5. Balance & Limits Section (exact screenshot layout)
+            // 5. Balance & Limits Section
             item {
                 Column(
                     modifier = Modifier
@@ -655,14 +669,15 @@ fun WalletScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "balance & limits",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "Balance & Limits",
+                            color = textPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
                         )
                         Text(
                             text = "${VelorixUtils.formatVt(winningBal)} withdrawable",
-                            color = VelorixEmerald,
+                            color = greenTint,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -674,7 +689,7 @@ fun WalletScreen(
                             .fillMaxWidth()
                             .height(24.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF1A1D24))
+                            .background(surfaceTrack)
                     ) {
                         if (withdrawablePct > 0) {
                             Box(
@@ -682,12 +697,12 @@ fun WalletScreen(
                                     .fillMaxWidth((withdrawablePct / 100f).coerceIn(0.03f, 1f))
                                     .height(24.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(VelorixEmerald.copy(alpha = 0.85f))
+                                    .background(greenTint.copy(alpha = 0.85f))
                             )
                         }
                         VelorixNumberPopIn(
                             text = "$withdrawablePct%",
-                            color = Color(0xFFD0D5DD),
+                            color = textPrimary.copy(alpha = 0.85f),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -701,16 +716,16 @@ fun WalletScreen(
                     BalanceLimitRow(
                         label = "Deposited (Match Entry Balance)",
                         value = VelorixUtils.formatVt(depositedBal),
-                        valueColor = Color.White
+                        valueColor = textPrimary
                     )
-                    HorizontalDivider(color = Color(0xFF1A1D24), thickness = 0.8.dp)
+                    HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
                     BalanceLimitRow(
                         label = "Withdrawable Prize Winnings",
                         value = VelorixUtils.formatVt(winningBal),
-                        valueColor = VelorixEmerald
+                        valueColor = greenTint
                     )
-                    HorizontalDivider(color = Color(0xFF1A1D24), thickness = 0.8.dp)
+                    HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
                     // Reward Tokens Row + Convert CTA
                     Row(
@@ -723,19 +738,19 @@ fun WalletScreen(
                         Column {
                             Text(
                                 text = "Reward Tokens ($tokens TKN)",
-                                color = VelorixTextSecondary,
+                                color = textSecondary,
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = "Exchange rate: 10 Tokens = 1 VT",
-                                color = VelorixTextMuted,
+                                color = textMuted,
                                 fontSize = 12.sp
                             )
                         }
                         Text(
                             text = "Convert",
-                            color = VelorixRoyalBlueBright,
+                            color = accentBlue,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -747,7 +762,7 @@ fun WalletScreen(
                                 .testTag("balance_limits_convert_button")
                         )
                     }
-                    HorizontalDivider(color = Color(0xFF1A1D24), thickness = 0.8.dp)
+                    HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
                     // Partner Referral Row + Copy & Share Icons
                     Row(
@@ -760,13 +775,13 @@ fun WalletScreen(
                         Column {
                             Text(
                                 text = "Partner Referral (10% • ${profile?.referralCount ?: 0} invited)",
-                                color = VelorixTextSecondary,
+                                color = textSecondary,
                                 fontSize = 13.sp
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = referralCode,
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp
@@ -777,7 +792,7 @@ fun WalletScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_untitledui_copy),
                                 contentDescription = "Copy Referral Code",
-                                tint = VelorixTextSecondary,
+                                tint = textSecondary,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clickable {
@@ -789,7 +804,7 @@ fun WalletScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_untitledui_share_2),
                                 contentDescription = "Share Referral Code",
-                                tint = VelorixRoyalBlueBright,
+                                tint = accentBlue,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clickable {
@@ -820,14 +835,15 @@ fun WalletScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "history",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "History",
+                            color = textPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
                         )
                         Text(
                             text = "${filteredTransactions.size} entries",
-                            color = VelorixTextSecondary,
+                            color = textSecondary,
                             fontSize = 13.sp
                         )
                     }
@@ -842,22 +858,26 @@ fun WalletScreen(
                         WalletHistoryFilter.entries.forEach { filter ->
                             val selected = historyFilter == filter
                             Surface(
-                                color = if (selected) Color.White else Color(0xFF111319),
+                                color = if (selected) {
+                                    if (isDark) Color.White else Color(0xFF000000)
+                                } else {
+                                    surfaceTrack
+                                },
                                 shape = RoundedCornerShape(99.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) Color.White else Color(0xFF232630)
-                                ),
                                 modifier = Modifier
                                     .clickable { historyFilter = filter }
                                     .testTag("history_filter_${filter.name.lowercase()}")
                             ) {
                                 Text(
                                     text = filter.label,
-                                    color = if (selected) Color.Black else VelorixTextSecondary,
+                                    color = if (selected) {
+                                        if (isDark) Color.Black else Color.White
+                                    } else {
+                                        textSecondary
+                                    },
                                     fontSize = 13.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
                                 )
                             }
                         }
@@ -976,11 +996,12 @@ private fun WalletTopCircleButton(
     tag: String,
     onClick: () -> Unit
 ) {
+    val isDark = LocalVelorixDarkTheme.current
     Box(
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.09f))
+            .background(if (isDark) Color.White.copy(alpha = 0.09f) else Color(0xFFE5E5EA))
             .clickable(onClick = onClick)
             .testTag(tag),
         contentAlignment = Alignment.Center
@@ -988,7 +1009,7 @@ private fun WalletTopCircleButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = if (isDark) Color.White else Color(0xFF000000),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -1325,6 +1346,11 @@ private fun WalletQuickActionCircle(
     tag: String,
     onClick: () -> Unit
 ) {
+    val isDark = LocalVelorixDarkTheme.current
+    val circleBg = if (isAccent) accentColor else if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val circleBorder = if (isAccent) accentColor else if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val iconTint = if (isAccent) Color.White else if (isDark) Color.White else Color(0xFF000000)
+    val labelTint = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1334,10 +1360,10 @@ private fun WalletQuickActionCircle(
             modifier = Modifier
                 .size(58.dp)
                 .clip(CircleShape)
-                .background(if (isAccent) accentColor else Color(0xFF14161D))
+                .background(circleBg)
                 .border(
-                    width = 1.dp,
-                    color = if (isAccent) accentColor else Color(0xFF232630),
+                    width = 0.5.dp,
+                    color = circleBorder,
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -1345,13 +1371,13 @@ private fun WalletQuickActionCircle(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = Color.White,
+                tint = iconTint,
                 modifier = Modifier.size(22.dp)
             )
         }
         Text(
             text = label,
-            color = VelorixTextSecondary,
+            color = labelTint,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -1360,6 +1386,7 @@ private fun WalletQuickActionCircle(
 
 @Composable
 private fun BalanceLimitRow(label: String, value: String, valueColor: Color) {
+    val isDark = LocalVelorixDarkTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1367,7 +1394,7 @@ private fun BalanceLimitRow(label: String, value: String, valueColor: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, color = VelorixTextSecondary, fontSize = 14.sp)
+        Text(text = label, color = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73), fontSize = 14.sp)
         Text(text = value, color = valueColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -1377,6 +1404,15 @@ private fun WalletTransactionHistoryRow(
     tx: TransactionRecord,
     onClick: () -> Unit
 ) {
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textMuted = if (isDark) VelorixTextMuted else Color(0xFF6E6E73)
+    val badgeBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFE5E5EA)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val blueTint = if (isDark) VelorixRoyalBlueBright else Color(0xFF007AFF)
+    val greenTint = if (isDark) VelorixEmerald else Color(0xFF248A3D)
+    val redTint = if (isDark) VelorixCoral else Color(0xFFD70015)
+
     val isTokenReward = tx.type.equals("DAILY_REWARD", ignoreCase = true)
     val isConversion = tx.type.equals("TOKEN_CONVERSION", ignoreCase = true)
     val isDebit = tx.isDebit
@@ -1387,9 +1423,9 @@ private fun WalletTransactionHistoryRow(
         else -> Icons.Rounded.SouthWest
     }
     val badgeTint = when {
-        isTokenReward || isConversion -> VelorixRoyalBlueBright
-        isDebit -> VelorixCoral
-        else -> VelorixEmerald
+        isTokenReward || isConversion -> blueTint
+        isDebit -> redTint
+        else -> greenTint
     }
     val amountText = when {
         isTokenReward -> "+ ${tx.amount.toInt()} TKN"
@@ -1397,9 +1433,9 @@ private fun WalletTransactionHistoryRow(
         else -> "+ ${VelorixUtils.formatVt(tx.amount)}"
     }
     val amountColor = when {
-        isTokenReward -> VelorixRoyalBlueBright
-        isDebit -> VelorixCoral
-        else -> VelorixEmerald
+        isTokenReward -> blueTint
+        isDebit -> redTint
+        else -> greenTint
     }
     val timestampText = tx.createdAt?.toDate()?.time?.let { VelorixUtils.formatDateTime(it) } ?: "Just now"
 
@@ -1424,7 +1460,7 @@ private fun WalletTransactionHistoryRow(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF141720)),
+                        .background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1438,7 +1474,7 @@ private fun WalletTransactionHistoryRow(
                 Column {
                     Text(
                         text = tx.title,
-                        color = Color.White,
+                        color = textPrimary,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Medium,
                         lineHeight = 20.sp,
@@ -1448,7 +1484,7 @@ private fun WalletTransactionHistoryRow(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "$timestampText  • Tap for receipt",
-                        color = VelorixTextMuted,
+                        color = textMuted,
                         fontSize = 12.sp
                     )
                 }
@@ -1463,6 +1499,6 @@ private fun WalletTransactionHistoryRow(
                 fontWeight = FontWeight.Bold
             )
         }
-        HorizontalDivider(color = Color(0xFF171A22), thickness = 0.7.dp)
+        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
     }
 }

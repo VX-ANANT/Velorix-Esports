@@ -122,6 +122,7 @@ import com.tournaments.velorix.ui.components.velorixPressSpringScale
 import com.tournaments.velorix.ui.components.velorixShimmerSweep
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
 import com.tournaments.velorix.ui.components.velorixStatusBarTopPadding
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixAmber
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCoral
@@ -245,10 +246,25 @@ fun HomeScreen(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val feedBottomPadding = navBarBottom + if (hasLiveMatchBar) 204.dp else 132.dp
 
+    val isDark = LocalVelorixDarkTheme.current
+    val bgCanvas = if (isDark) VelorixBlack else Color(0xFFF2F2F7)
+    val surfaceCard = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val surfacePill = if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E5EA)
+    val chipInactiveBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFE5E5EA)
+    val chipSelectedBg = if (isDark) Color.White else Color(0xFF000000)
+    val chipSelectedText = if (isDark) Color.Black else Color.White
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73)
+    val textMuted = if (isDark) VelorixTextMuted else Color(0xFF8E8E93)
+    val accentBlue = if (isDark) VelorixRoyalBlueBright else Color(0xFF007AFF)
+    val hairlineBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
+    val greenTint = if (isDark) VelorixMint else Color(0xFF248A3D)
+    val amberTint = if (isDark) VelorixAmber else Color(0xFFC93400)
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(VelorixBlack)
+            .background(bgCanvas)
             .testTag("home_screen")
     ) {
         val metrics = rememberVelorixDisplayMetrics(maxWidth)
@@ -272,7 +288,7 @@ fun HomeScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Home",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 34.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.41).sp,
@@ -295,7 +311,7 @@ fun HomeScreen(
                                     .velorixPressSpringScale(geminiPress, 0.92f)
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .background(surfacePill)
                                     .clickable(interactionSource = geminiPress, indication = null) { onOpenSupport() }
                                     .testTag("home_ai_support_button"),
                                 contentAlignment = Alignment.Center
@@ -323,13 +339,13 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.08f)),
+                                    .background(surfacePill),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_untitledui_bell),
                                     contentDescription = "Notifications",
-                                    tint = Color.White,
+                                    tint = textPrimary,
                                     modifier = Modifier.size(17.dp)
                                 )
                             }
@@ -342,7 +358,7 @@ fun HomeScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(VelorixBlack)
+                                        .background(bgCanvas)
                                         .padding(1.5.dp)
                                         .clip(CircleShape)
                                         .background(VelorixCoral)
@@ -365,7 +381,7 @@ fun HomeScreen(
                         val walletPress = remember { MutableInteractionSource() }
                         val walletShape = remember { ContinuousCornerShape(percent = 50) }
                         Surface(
-                            color = Color.White.copy(alpha = 0.08f),
+                            color = surfacePill,
                             shape = walletShape,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -385,12 +401,12 @@ fun HomeScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_wallet),
                                     contentDescription = "Wallet",
-                                    tint = Color.White,
+                                    tint = textPrimary,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 VelorixNumberPopIn(
                                     text = VelorixUtils.formatVt(totalBalance),
-                                    color = Color.White,
+                                    color = textPrimary,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -414,7 +430,7 @@ fun HomeScreen(
                                 avatarSelection = avatarSelection,
                                 fallbackPhotoUrl = photoUrl,
                                 size = 34.dp,
-                                borderColor = Color.White.copy(alpha = 0.16f)
+                                borderColor = hairlineBorder
                             )
                         }
                     }
@@ -435,7 +451,7 @@ fun HomeScreen(
             item(key = "home_daily_checkin_row") {
                 val stripShape = remember { ContinuousCornerShape(16.dp) }
                 Surface(
-                    color = Color(0xFF1C1C1E),
+                    color = surfaceCard,
                     shape = stripShape,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -457,13 +473,13 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(VelorixAmber.copy(alpha = 0.16f)),
+                                .background(amberTint.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.LocalFireDepartment,
                                 contentDescription = "Daily Streak",
-                                tint = VelorixAmber,
+                                tint = amberTint,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -471,7 +487,7 @@ fun HomeScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Daily Check-In",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -479,7 +495,7 @@ fun HomeScreen(
                             )
                             Text(
                                 text = "${streakDays.coerceAtLeast(1)}d streak · +10 Tokens",
-                                color = VelorixTextSecondary,
+                                color = textSecondary,
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -488,7 +504,7 @@ fun HomeScreen(
 
                         Text(
                             text = "See all",
-                            color = VelorixRoyalBlueBright,
+                            color = accentBlue,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier
@@ -504,7 +520,7 @@ fun HomeScreen(
                         if (isDailyClaimable) {
                             val claimPress = remember { MutableInteractionSource() }
                             Surface(
-                                color = Color.White,
+                                color = chipSelectedBg,
                                 shape = CircleShape,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -519,7 +535,7 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = "Claim",
-                                    color = Color(0xFF09090B),
+                                    color = chipSelectedText,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
@@ -527,7 +543,7 @@ fun HomeScreen(
                             }
                         } else {
                             Surface(
-                                color = Color.White.copy(alpha = 0.08f),
+                                color = surfacePill,
                                 shape = CircleShape,
                                 modifier = Modifier.testTag("claim_daily_streak_button")
                             ) {
@@ -539,13 +555,13 @@ fun HomeScreen(
                                     VelorixSuccessCheck(
                                         visible = true,
                                         size = 11.dp,
-                                        color = VelorixMint,
+                                        color = greenTint,
                                         strokeWidth = 2.dp,
                                         travelY = 8.dp
                                     )
                                     Text(
                                         text = "Claimed",
-                                        color = VelorixTextSecondary,
+                                        color = textSecondary,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -578,14 +594,14 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "Featured",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.3).sp
                             )
                             Text(
                                 text = "My Matches",
-                                color = VelorixRoyalBlueBright,
+                                color = accentBlue,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier
@@ -620,9 +636,9 @@ fun HomeScreen(
             // 3. Offline-only connectivity banner (online state lives calmly in the header dot)
             if (isOffline) {
                 item(key = "home_offline_strip") {
-                    val stripBg = Color(0xFF1A1208)
-                    val stripBorder = Color(0xFF5A3912)
-                    val stripTint = Color(0xFFF59E0B)
+                    val stripBg = if (isDark) Color(0xFF1A1208) else Color(0xFFFFF4E5)
+                    val stripBorder = if (isDark) Color(0xFF5A3912) else Color(0xFFF5C97B)
+                    val stripTint = if (isDark) Color(0xFFF59E0B) else Color(0xFF9A5B00)
                     val stripPress = remember { MutableInteractionSource() }
                     Surface(
                         color = stripBg,
@@ -666,7 +682,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Info,
                                 contentDescription = "Sync status details",
-                                tint = VelorixTextSecondary,
+                                tint = textSecondary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -691,13 +707,13 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "Tournaments",
-                            color = Color.White,
-                            fontSize = 18.sp,
+                            color = textPrimary,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.25).sp
+                            letterSpacing = (-0.3).sp
                         )
 
-                        // Unified filter trigger pill (matches Open Slots ≡ in orig_home_filter.jpg)
+                        // Unified filter trigger pill
                         val summaryText = listOfNotNull(
                             selectedFeeFilter.takeIf { it != "All Fees" },
                             selectedSort.takeIf { it != "Soonest" }
@@ -705,9 +721,9 @@ fun HomeScreen(
 
                         if (showFilterBar || hasActiveSubFilter) {
                             Surface(
-                                color = Color(0xFF1A1E26),
+                                color = surfaceCard,
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                                border = BorderStroke(0.5.dp, hairlineBorder),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(12.dp))
@@ -725,15 +741,15 @@ fun HomeScreen(
                                     if (summaryText.isNotEmpty()) {
                                         Text(
                                             text = summaryText,
-                                            color = Color.White,
+                                            color = textPrimary,
                                             fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                     Icon(
                                         painter = painterResource(R.drawable.ic_untitledui_filter_lines),
                                         contentDescription = "Toggle match filters",
-                                        tint = Color.White,
+                                        tint = textPrimary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -754,7 +770,7 @@ fun HomeScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_untitledui_filter_lines),
                                     contentDescription = "Toggle match filters",
-                                    tint = Color(0xFFCBD5E1),
+                                    tint = textSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -778,20 +794,16 @@ fun HomeScreen(
                                 feeFilters.forEach { fee ->
                                     val selected = selectedFeeFilter == fee
                                     val chipBg by animateColorAsState(
-                                        if (selected) Color(0xFF1D63D8) else Color(0xFF0E1117),
+                                        if (selected) accentBlue else chipInactiveBg,
                                         animationSpec = tween(160),
                                         label = "fee_chip_bg"
                                     )
                                     Surface(
                                         color = chipBg,
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (selected) Color(0xFF3B82F6) else Color.White.copy(alpha = 0.12f)
-                                        ),
+                                        shape = CircleShape,
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(CircleShape)
                                             .clickable {
                                                 VelorixUtils.performTactileTick(view)
                                                 selectedFeeFilter = fee
@@ -800,9 +812,9 @@ fun HomeScreen(
                                     ) {
                                         Text(
                                             text = fee,
-                                            color = if (selected) Color.White else Color(0xFFD0D5DD),
+                                            color = if (selected) Color.White else textPrimary.copy(alpha = 0.85f),
                                             fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                         )
                                     }
@@ -812,26 +824,22 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .width(1.dp)
                                         .height(18.dp)
-                                        .background(Color.White.copy(alpha = 0.15f))
+                                        .background(hairlineBorder)
                                 )
 
                                 sortOptions.forEach { sort ->
                                     val selected = selectedSort == sort
                                     val chipBg by animateColorAsState(
-                                        if (selected) Color(0xFF1D63D8) else Color(0xFF0E1117),
+                                        if (selected) accentBlue else chipInactiveBg,
                                         animationSpec = tween(160),
                                         label = "sort_chip_bg"
                                     )
                                     Surface(
                                         color = chipBg,
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (selected) Color(0xFF3B82F6) else Color.White.copy(alpha = 0.12f)
-                                        ),
+                                        shape = CircleShape,
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(CircleShape)
                                             .clickable {
                                                 VelorixUtils.performTactileTick(view)
                                                 selectedSort = sort
@@ -840,9 +848,9 @@ fun HomeScreen(
                                     ) {
                                         Text(
                                             text = sort,
-                                            color = if (selected) Color.White else Color(0xFFD0D5DD),
+                                            color = if (selected) Color.White else textPrimary.copy(alpha = 0.85f),
                                             fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                         )
                                     }
@@ -871,12 +879,12 @@ fun HomeScreen(
                             }
                             val pillPress = remember { MutableInteractionSource() }
                             val pillBg by animateColorAsState(
-                                targetValue = if (selected) Color.White else Color(0xFF1C1C1E),
+                                targetValue = if (selected) chipSelectedBg else chipInactiveBg,
                                 animationSpec = tween(durationMillis = 180),
                                 label = "cat_bg_$cat"
                             )
                             val pillText by animateColorAsState(
-                                targetValue = if (selected) Color.Black else Color.White.copy(alpha = 0.86f),
+                                targetValue = if (selected) chipSelectedText else textPrimary.copy(alpha = 0.86f),
                                 animationSpec = tween(durationMillis = 180),
                                 label = "cat_text_$cat"
                             )
@@ -905,10 +913,8 @@ fun HomeScreen(
                     }
 
                     // Clean Tonal Search Bar ("Search by title..." + Clear + Voice Mic)
-                    // Decoupled 40.dp visual pill inside a 48.dp touch-target container so
-                    // the visible bar stays crisp and compact while preserving 48.dp mic accessibility.
                     val searchBorderColor by animateColorAsState(
-                        targetValue = if (searchQuery.isNotBlank()) VelorixRoyalBlueBright.copy(alpha = 0.50f) else Color.Transparent,
+                        targetValue = if (searchQuery.isNotBlank()) accentBlue.copy(alpha = 0.55f) else Color.Transparent,
                         animationSpec = tween(180),
                         label = "search_border_tint"
                     )
@@ -920,7 +926,7 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            color = Color(0xFF1C1C1E),
+                            color = surfacePill,
                             shape = ContinuousCornerShape(14.dp),
                             border = if (searchQuery.isNotBlank()) BorderStroke(1.dp, searchBorderColor) else null,
                             modifier = Modifier
@@ -937,7 +943,7 @@ fun HomeScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_untitledui_search),
                                 contentDescription = "Search",
-                                tint = VelorixTextSecondary,
+                                tint = textSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Box(
@@ -947,7 +953,7 @@ fun HomeScreen(
                                 if (searchQuery.isEmpty()) {
                                     Text(
                                         text = "Search by title...",
-                                        color = VelorixTextMuted,
+                                        color = textMuted,
                                         fontSize = 13.sp
                                     )
                                 }
@@ -955,8 +961,8 @@ fun HomeScreen(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
                                     singleLine = true,
-                                    textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                                    cursorBrush = SolidColor(VelorixRoyalBlueBright),
+                                    textStyle = TextStyle(color = textPrimary, fontSize = 13.sp),
+                                    cursorBrush = SolidColor(accentBlue),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("home_search_input")
@@ -979,7 +985,7 @@ fun HomeScreen(
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Clear search",
-                                        tint = VelorixTextSecondary,
+                                        tint = textSecondary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -1012,7 +1018,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Mic,
                                     contentDescription = "Voice search",
-                                    tint = Color(0xFFD0D5DD),
+                                    tint = textSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

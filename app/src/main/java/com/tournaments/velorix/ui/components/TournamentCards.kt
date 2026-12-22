@@ -1028,6 +1028,16 @@ fun CompactTournamentRow(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF000000)
+    val textSecondary = if (isDark) Color(0xFF98989F) else Color(0xFF6E6E73)
+    val surfaceMuted = if (isDark) Color(0xFF1C1C1E) else Color(0xFFE5E5EA)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f)
+    val artBorder = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val blueTint = if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val blueText = if (isDark) Color(0xFF409CFF) else Color(0xFF007AFF)
+    val greenTint = if (isDark) Color(0xFF30D158) else Color(0xFF248A3D)
+
     val artworkModel = remember(tournament.bannerUrl) {
         TournamentArtworkResolver.toCoilImageModel(tournament.bannerUrl)
     }
@@ -1067,8 +1077,8 @@ fun CompactTournamentRow(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(artShape)
-                    .background(Color(0xFF1C1C1E))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), artShape),
+                    .background(surfaceMuted)
+                    .border(0.5.dp, artBorder, artShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (artworkModel != null) {
@@ -1085,7 +1095,7 @@ fun CompactTournamentRow(
                 } else {
                     Text(
                         text = tournament.game.take(2).uppercase().ifBlank { "VX" },
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = textPrimary.copy(alpha = 0.72f),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1098,7 +1108,7 @@ fun CompactTournamentRow(
             ) {
                 Text(
                     text = tournament.title,
-                    color = Color.White,
+                    color = textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.2).sp,
@@ -1107,7 +1117,7 @@ fun CompactTournamentRow(
                 )
                 Text(
                     text = metaLine,
-                    color = Color(0xFF98989F),
+                    color = textSecondary,
                     fontSize = 12.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1117,12 +1127,12 @@ fun CompactTournamentRow(
             when {
                 isJoined -> {
                     Surface(
-                        color = Color(0xFF30D158).copy(alpha = 0.16f),
+                        color = greenTint.copy(alpha = 0.14f),
                         shape = CircleShape
                     ) {
                         Text(
                             text = "Joined",
-                            color = Color(0xFF30D158),
+                            color = greenTint,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1131,12 +1141,12 @@ fun CompactTournamentRow(
                 }
                 isCompleted -> {
                     Surface(
-                        color = Color(0xFF1C1C1E),
+                        color = surfaceMuted,
                         shape = CircleShape
                     ) {
                         Text(
                             text = "Results",
-                            color = Color(0xFF98989F),
+                            color = textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1145,12 +1155,12 @@ fun CompactTournamentRow(
                 }
                 remaining == 0 -> {
                     Surface(
-                        color = Color(0xFF1C1C1E),
+                        color = surfaceMuted,
                         shape = CircleShape
                     ) {
                         Text(
                             text = "Full",
-                            color = Color(0xFF98989F),
+                            color = textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1159,12 +1169,12 @@ fun CompactTournamentRow(
                 }
                 else -> {
                     Surface(
-                        color = Color(0xFF0A84FF).copy(alpha = 0.16f),
+                        color = blueTint.copy(alpha = if (isDark) 0.16f else 0.12f),
                         shape = CircleShape
                     ) {
                         Text(
                             text = feeLabel,
-                            color = Color(0xFF409CFF),
+                            color = blueText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1178,7 +1188,7 @@ fun CompactTournamentRow(
             HorizontalDivider(
                 modifier = Modifier.padding(start = 69.dp),
                 thickness = 0.5.dp,
-                color = Color.White.copy(alpha = 0.10f)
+                color = dividerColor
             )
         }
     }
