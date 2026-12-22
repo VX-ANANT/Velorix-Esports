@@ -1,6 +1,6 @@
 [versions]
 # Build, Kotlin & KSP (Verified Dec 2026)
-agp = "9.2.1"
+agp = "9.5.3"
 kotlin = "2.5.0"
 googleServices = "4.5.0"
 coroutines = "1.10.2"
