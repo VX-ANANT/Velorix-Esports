@@ -65,6 +65,11 @@ buildscript {
                         because("Patch Protobuf 4.x parsing DoS CVEs")
                     }
                 }
+                // Apache HttpComponents Client 4.5.x: CVE-2020-13956 (Dependabot alert #55)
+                group == "org.apache.httpcomponents" && (name == "httpclient" || name == "httpmime") && version != null && version.startsWith("4.5.") && isOlderThan(version, "4.5.14") -> {
+                    useVersion("4.5.14")
+                    because("Patch moderate Apache HttpClient URI validation CVE-2020-13956")
+                }
             }
         }
     }
@@ -136,6 +141,10 @@ allprojects {
                         useVersion("4.34.2")
                         because("Patch Protobuf 4.x parsing DoS CVEs")
                     }
+                }
+                group == "org.apache.httpcomponents" && (name == "httpclient" || name == "httpmime") && version != null && version.startsWith("4.5.") && isVelorixVersionOlder(version, "4.5.14") -> {
+                    useVersion("4.5.14")
+                    because("Patch moderate Apache HttpClient URI validation CVE-2020-13956")
                 }
             }
         }
