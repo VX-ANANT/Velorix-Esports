@@ -476,14 +476,24 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // Merge real-time `tournaments/{matchId}/room_credentials` directly into tournament list
-    val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch) {
-        if (adminPushState.roomCredentialsByMatch.isEmpty()) tournaments
-        else tournaments.map { t ->
-            val live = adminPushState.roomCredentialsByMatch[t.id]
-            if (live != null && live.roomId.isNotBlank()) {
-                t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
-            } else t
+    // STRICT JOINED-ONLY GATE: strip Room ID & Password for any match the player has not joined (unless admin).
+    val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch, joinedMatchIds, isCurrentUserAdmin) {
+        tournaments.map { t ->
+            val canSeeRoom = isCurrentUserAdmin || t.id in joinedMatchIds
+            if (!canSeeRoom) {
+                if (t.roomId.isNotBlank() || t.roomPassword.isNotBlank()) {
+                    t.copy(roomId = "", roomPassword = "")
+                } else {
+                    t
+                }
+            } else {
+                val live = adminPushState.roomCredentialsByMatch[t.id]
+                if (live != null && live.roomId.isNotBlank()) {
+                    t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
+                } else {
+                    t
+                }
+            }
         }
     }
     val isAccountSuspended = adminPushState.isAccountSuspended || profile?.suspended == true

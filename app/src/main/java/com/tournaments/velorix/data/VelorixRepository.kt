@@ -241,24 +241,22 @@ class VelorixRepository(context: Context) {
     suspend fun checkTournamentRoomCredentials(tournamentId: String): Result<Pair<String, String>> {
         try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         return try {
+            // Strictly read from Firestore-rule-protected `room_credentials` subcollection
+            // so only joined participants and admins can retrieve room credentials.
             val tourneyRef = db.collection("tournaments").document(tournamentId)
-            val subCred = runCatching {
-                tourneyRef.collection("room_credentials").get().await()
-                    .documents
-                    .mapNotNull { LiveRoomCredentials.fromSnapshot(tournamentId, it) }
-                    .maxByOrNull { it.publishedAt }
-            }.getOrNull()
+            val subCred = tourneyRef.collection("room_credentials").get().await()
+                .documents
+                .mapNotNull { LiveRoomCredentials.fromSnapshot(tournamentId, it) }
+                .maxByOrNull { it.publishedAt }
             if (subCred != null && subCred.roomId.isNotBlank()) {
-                return Result.success(subCred.roomId to subCred.roomPassword)
+                Result.success(subCred.roomId to subCred.roomPassword)
+            } else {
+                Result.success("" to "")
             }
-            val snap = tourneyRef.get().await()
-            val rId = snap.getString("roomId").orEmpty()
-            val rPass = snap.getString("roomPassword").orEmpty()
-            Result.success(rId to rPass)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.GET, "tournaments/$tournamentId")
+            handleFirestoreError(e, OperationType.GET, "tournaments/$tournamentId/room_credentials")
             Result.failure(e)
         }
     }
