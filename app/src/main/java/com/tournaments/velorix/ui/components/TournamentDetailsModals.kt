@@ -101,6 +101,7 @@ import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.InterFont
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.OrbitronFont
 import com.tournaments.velorix.ui.theme.VelorixAmethyst
 import com.tournaments.velorix.ui.theme.VelorixCyan
@@ -178,14 +179,14 @@ fun PrizePoolDonutChartSection(
             Text(
                 text = "Prize Pool Breakdown",
                 fontFamily = InterFont,
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Total ${VelorixUtils.formatVt(breakdown.totalPool)}",
                 fontFamily = OrbitronFont,
-                color = VelorixArenaAccents.Gold,
+                color = if (LocalVelorixDarkTheme.current) VelorixArenaAccents.Gold else Color(0xFFB45309),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -210,6 +211,7 @@ fun PrizePoolDonutChartSection(
                     }
                 }
 
+                val donutTrack = velorixModalHairline()
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val strokePx = 18.dp.toPx()
                     val inset = strokePx / 2f + 2.dp.toPx()
@@ -217,7 +219,7 @@ fun PrizePoolDonutChartSection(
                     val topLeft = Offset(inset, inset)
 
                     drawArc(
-                        color = Color.White.copy(alpha = 0.07f),
+                        color = donutTrack,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
@@ -257,7 +259,7 @@ fun PrizePoolDonutChartSection(
                     Text(
                         text = VelorixUtils.formatVt(breakdown.totalPool),
                         fontFamily = OrbitronFont,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -289,7 +291,7 @@ fun PrizePoolDonutChartSection(
                             Text(
                                 text = slice.label,
                                 fontFamily = InterFont,
-                                color = Color(0xFFCBD5E1),
+                                color = velorixModalMuted(),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -297,7 +299,7 @@ fun PrizePoolDonutChartSection(
                         Text(
                             text = VelorixUtils.formatVt(slice.amount),
                             fontFamily = OrbitronFont,
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -349,8 +351,8 @@ fun QuickMatchStatusPopupCard(
                     borderBrush = Brush.verticalGradient(
                         listOf(
                             (if (isLive) VelorixMint else Color.White).copy(alpha = if (isLive) 0.40f else 0.22f),
-                            Color.White.copy(alpha = 0.08f),
-                            Color.White.copy(alpha = 0.14f)
+                            velorixModalHairline(),
+                            velorixModalBorder()
                         )
                     ),
                     borderWidth = 1.dp
@@ -381,7 +383,7 @@ fun QuickMatchStatusPopupCard(
                     )
                     Text(
                         text = if (isLive) "Match Live" else "Match Upcoming",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -451,7 +453,7 @@ fun QuickMatchStatusPopupCard(
                 ) {
                     Text(
                         text = "Close",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -515,9 +517,9 @@ fun OfficialMatchPassBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = Color(0xFF191C24),
+                    color = velorixModalTile(),
                     shape = RoundedCornerShape(99.dp),
-                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.14f))
+                    border = BorderStroke(0.8.dp, velorixModalBorder())
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -532,7 +534,7 @@ fun OfficialMatchPassBitChordModal(
                         )
                         Text(
                             text = "OFFICIAL ENTRY PASS • $shortCode",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
@@ -545,14 +547,14 @@ fun OfficialMatchPassBitChordModal(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF191C24))
-                        .border(0.8.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                        .background(velorixModalTile())
+                        .border(0.8.dp, velorixModalBorder(), CircleShape)
                         .testTag("close_match_pass_modal")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close Pass",
-                        tint = Color.White,
+                        tint = velorixModalInk(),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -562,7 +564,7 @@ fun OfficialMatchPassBitChordModal(
 
             Text(
                 text = tournament.title,
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -579,7 +581,7 @@ fun OfficialMatchPassBitChordModal(
 
             // White QR Card with Centered VeloRix Crest
             Surface(
-                color = Color.White,
+                color = velorixModalInk(),
                 shape = RoundedCornerShape(22.dp),
                 modifier = Modifier.size(216.dp)
             ) {
@@ -635,7 +637,7 @@ fun OfficialMatchPassBitChordModal(
             )
 
             Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = velorixModalHairline())
             Spacer(Modifier.height(14.dp))
 
             // 2x2 Pass Telemetry Grid
@@ -684,7 +686,7 @@ fun OfficialMatchPassBitChordModal(
             // Room Credential Unlock Status Callout
             val unlocked = tournament.roomId.isNotBlank()
             Surface(
-                color = if (unlocked) VelorixMint.copy(alpha = 0.10f) else Color(0xFF14161F),
+                color = if (unlocked) VelorixMint.copy(alpha = 0.10f) else velorixModalTile(),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(
                     1.dp,
@@ -722,7 +724,7 @@ fun OfficialMatchPassBitChordModal(
                         ) {
                             Text(
                                 text = "ID: ${tournament.roomId}  •  Pass: ${tournament.roomPassword.ifBlank { "OPEN" }}",
-                                color = Color.White,
+                                color = velorixModalInk(),
                                 fontFamily = OrbitronFont,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -763,9 +765,9 @@ fun OfficialMatchPassBitChordModal(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    color = Color(0xFF1A1D27),
+                    color = velorixModalTile(),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -791,13 +793,13 @@ fun OfficialMatchPassBitChordModal(
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = "Add to Calendar",
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(7.dp))
                         Text(
                             text = "Add Calendar",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -835,13 +837,13 @@ fun OfficialMatchPassBitChordModal(
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = "Share Pass",
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(7.dp))
                         Text(
                             text = "Share Pass",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -929,7 +931,7 @@ fun JoinTournamentBitChordModal(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Lock Your Lobby Slot",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -946,10 +948,10 @@ fun JoinTournamentBitChordModal(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1A1D27)),
+                            .background(velorixModalTile()),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = velorixModalInk(), modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -962,7 +964,7 @@ fun JoinTournamentBitChordModal(
             ) {
                 Text(
                     text = "Select Slot",
-                    color = Color.White,
+                    color = velorixModalInk(),
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -1005,9 +1007,9 @@ fun JoinTournamentBitChordModal(
                             )
                             val slotBg by animateColorAsState(
                                 targetValue = when {
-                                    isTaken -> Color(0xFF13151D)
+                                    isTaken -> velorixModalTile()
                                     isChosen -> VelorixRoyalBlue
-                                    else -> Color(0xFF1A1D29)
+                                    else -> velorixModalTile()
                                 },
                                 animationSpec = tween(200),
                                 label = "slot_pick_bg_$slot"
@@ -1016,7 +1018,7 @@ fun JoinTournamentBitChordModal(
                                 targetValue = when {
                                     isChosen -> VelorixCyan
                                     isTaken -> Color.White.copy(alpha = 0.04f)
-                                    else -> Color.White.copy(alpha = 0.12f)
+                                    else -> velorixModalBorder()
                                 },
                                 animationSpec = tween(200),
                                 label = "slot_pick_border_$slot"
@@ -1073,12 +1075,12 @@ fun JoinTournamentBitChordModal(
             }
 
             val fieldColors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF12151E),
-                unfocusedContainerColor = Color(0xFF12151E),
+                focusedContainerColor = velorixModalTile(),
+                unfocusedContainerColor = velorixModalTile(),
                 focusedBorderColor = VelorixRoyalBlueBright,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                unfocusedBorderColor = velorixModalBorder(),
+                focusedTextColor = velorixModalInk(),
+                unfocusedTextColor = velorixModalInk(),
                 focusedLabelColor = VelorixCyan,
                 unfocusedLabelColor = VelorixTextSecondary
             )
@@ -1109,9 +1111,9 @@ fun JoinTournamentBitChordModal(
 
             // Wallet Balance Info Strip
             Surface(
-                color = Color(0xFF131620),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1128,7 +1130,7 @@ fun JoinTournamentBitChordModal(
                         )
                         Text(
                             text = VelorixUtils.formatVt(profile?.totalPlayableVt ?: 0.0),
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1347,7 +1349,7 @@ fun PlayerProfilePreviewModal(
             Surface(
                 color = Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f),
                 shape = RoundedCornerShape(28.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 shadowElevation = 28.dp,
                 modifier = Modifier
                     .fillMaxWidth(0.90f)
@@ -1384,7 +1386,7 @@ fun PlayerProfilePreviewModal(
                             Text(
                                 text = handleText,
                                 fontFamily = InterFont,
-                                color = Color.White,
+                                color = velorixModalInk(),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1420,8 +1422,8 @@ fun PlayerProfilePreviewModal(
                                 .minimumInteractiveComponentSize()
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                                .background(velorixModalHairline())
+                                .border(1.dp, velorixModalBorder(), CircleShape)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
                                     onDismiss()
@@ -1432,7 +1434,7 @@ fun PlayerProfilePreviewModal(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Close Player Profile",
-                                tint = Color.White,
+                                tint = velorixModalInk(),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1465,7 +1467,7 @@ fun PlayerProfilePreviewModal(
                                 Text(
                                     text = initials,
                                     fontFamily = OrbitronFont,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -1485,7 +1487,7 @@ fun PlayerProfilePreviewModal(
                     // Tier Pill & Bio
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
-                            color = Color(0xFF1C1608),
+                            color = velorixModalTile(),
                             shape = RoundedCornerShape(99.dp),
                             border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.45f))
                         ) {
@@ -1503,7 +1505,7 @@ fun PlayerProfilePreviewModal(
                         Text(
                             text = displayBio,
                             fontFamily = InterFont,
-                            color = Color(0xFFCBD5E1),
+                            color = velorixModalMuted(),
                             fontSize = 12.5.sp,
                             lineHeight = 18.sp
                         )
@@ -1515,7 +1517,7 @@ fun PlayerProfilePreviewModal(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(Color(0xFF060809))
-                            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+                            .border(1.dp, velorixModalHairline(), RoundedCornerShape(18.dp))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -1549,7 +1551,7 @@ fun PlayerProfilePreviewModal(
                                 Text(
                                     text = displayIgn,
                                     fontFamily = InterFont,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1581,7 +1583,7 @@ fun PlayerProfilePreviewModal(
                             }
                         }
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                        HorizontalDivider(color = velorixModalHairline())
 
                         // Row 2: IN-GAME UID
                         Row(
@@ -1652,7 +1654,7 @@ private fun ProfileStatColumn(label: String, value: String) {
             text = value,
             style = TextStyle(
                 fontFamily = OrbitronFont,
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 fontFeatureSettings = "tnum"

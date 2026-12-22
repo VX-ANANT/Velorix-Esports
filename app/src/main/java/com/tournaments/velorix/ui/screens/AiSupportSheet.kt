@@ -117,6 +117,12 @@ import com.tournaments.velorix.data.SupportTicket
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
+import com.tournaments.velorix.ui.components.velorixModalBorder
+import com.tournaments.velorix.ui.components.velorixModalCtaBg
+import com.tournaments.velorix.ui.components.velorixModalCtaInk
+import com.tournaments.velorix.ui.components.velorixModalHairline
+import com.tournaments.velorix.ui.components.velorixModalInk
+import com.tournaments.velorix.ui.components.velorixModalTile
 import com.tournaments.velorix.ui.components.VelorixDropdownOrigin
 import com.tournaments.velorix.ui.components.VelorixLiquidToggle
 import com.tournaments.velorix.ui.components.VelorixMenuDropdown
@@ -1494,19 +1500,19 @@ private fun GeminiAiSettingsModal(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF141824))
-                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                        .background(velorixModalTile())
+                        .border(1.dp, velorixModalBorder(), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
                         contentDescription = "Gemini AI Settings",
-                        tint = Color.White,
+                        tint = velorixModalInk(),
                         modifier = Modifier.size(19.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Gemini AI Settings", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Gemini AI Settings", color = velorixModalInk(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Assistant preferences & model status", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 Box(
@@ -1522,9 +1528,9 @@ private fun GeminiAiSettingsModal(
             }
 
             Surface(
-                color = Color(0xFF0E1015),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1541,7 +1547,7 @@ private fun GeminiAiSettingsModal(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = selectedModel.displayName,
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1555,9 +1561,9 @@ private fun GeminiAiSettingsModal(
             }
 
             Surface(
-                color = Color(0xFF0E1015),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1566,7 +1572,7 @@ private fun GeminiAiSettingsModal(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Fresh Chat on Reopen", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Fresh Chat on Reopen", color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text("Opens New Chat on exit • Keeps sidebar history", color = VelorixTextSecondary, fontSize = 11.sp)
                     }
                     VelorixLiquidToggle(
@@ -1585,9 +1591,9 @@ private fun GeminiAiSettingsModal(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixRoyalBlueBright,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    unfocusedBorderColor = velorixModalBorder(),
+                    focusedTextColor = velorixModalInk(),
+                    unfocusedTextColor = velorixModalInk(),
                     focusedContainerColor = Color(0xFF0B0D12),
                     unfocusedContainerColor = Color(0xFF0B0D12)
                 ),
@@ -1602,7 +1608,7 @@ private fun GeminiAiSettingsModal(
             ) {
                 OutlinedButton(
                     onClick = { noteDraft = "" },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -1613,7 +1619,7 @@ private fun GeminiAiSettingsModal(
                 }
                 Button(
                     onClick = { onSavePreferenceNote(noteDraft.trim()) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF09090B)),
+                    colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1.3f)
@@ -1638,7 +1644,7 @@ private fun ChatBubble(fromUser: Boolean, text: String, attachment: String?) {
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(
                 width = 1.dp,
-                color = if (fromUser) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f)
+                color = if (fromUser) velorixModalBorder() else velorixModalHairline()
             ),
             modifier = Modifier.fillMaxWidth(if (fromUser) 0.80f else 0.90f)
         ) {
