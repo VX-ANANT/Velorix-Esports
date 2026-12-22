@@ -215,30 +215,29 @@ fun TournamentsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         VelorixTextsRevealLine(shown = true, lineIndex = 0) {
                             Text(
-                                text = "MY ESPORTS CAMPAIGN",
+                                text = "Your Schedule",
                                 color = MatchesMuted,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         VelorixTextsRevealLine(shown = true, lineIndex = 1) {
                             Text(
-                                text = "MY MATCHES",
+                                text = "Matches",
                                 color = Color.White,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.4).sp
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.5).sp
                             )
                         }
                     }
 
                     Surface(
-                        color = MatchesHistoryBlue,
-                        shape = RoundedCornerShape(14.dp),
+                        color = Color.White.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(999.dp))
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
                                 showHistoryScreen = true
@@ -246,9 +245,9 @@ fun TournamentsScreen(
                             .testTag("matches_history_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.EmojiEvents,
@@ -257,11 +256,10 @@ fun TournamentsScreen(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "HISTORY",
+                                text = "History",
                                 color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }

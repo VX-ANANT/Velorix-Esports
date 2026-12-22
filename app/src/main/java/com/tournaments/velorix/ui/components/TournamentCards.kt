@@ -325,7 +325,7 @@ fun TournamentArenaCard(
     Surface(
         color = tokens.bgBase,
         shape = shape,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.09f)),
         modifier = modifier
             .fillMaxWidth()
             .then(containerSharedModifier)
@@ -557,8 +557,8 @@ fun TournamentArenaCard(
 
             // Hairline Divider separating hero from stats
             HorizontalDivider(
-                thickness = 1.dp,
-                color = Color.White.copy(alpha = 0.09f),
+                thickness = 0.5.dp,
+                color = Color.White.copy(alpha = 0.06f),
                 modifier = Modifier.padding(horizontal = 14.dp)
             )
 
@@ -595,9 +595,9 @@ fun TournamentArenaCard(
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(0.5.dp)
                         .height(30.dp)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.07f))
                 )
 
                 Column(
@@ -625,9 +625,9 @@ fun TournamentArenaCard(
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(0.5.dp)
                         .height(30.dp)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.07f))
                 )
 
                 Column(
@@ -657,8 +657,8 @@ fun TournamentArenaCard(
 
             // Hairline Divider separating stats from footer
             HorizontalDivider(
-                thickness = 1.dp,
-                color = Color.White.copy(alpha = 0.09f),
+                thickness = 0.5.dp,
+                color = Color.White.copy(alpha = 0.06f),
                 modifier = Modifier.padding(horizontal = 14.dp)
             )
 
@@ -794,27 +794,20 @@ fun TournamentArenaCard(
                             color = Color.White,
                             shape = pillShape,
                             modifier = Modifier
-                                .height(48.dp)
+                                .height(46.dp)
                                 .clip(pillShape)
-                                .velorixShimmerSweep(
-                                    enabled = !isCompleted && remaining > 0,
-                                    sweepColor = Color(0xFF94A3B8).copy(alpha = 0.25f),
-                                    durationMs = 2400,
-                                    pauseMs = 1500
-                                )
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.padding(horizontal = 24.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 22.dp)
                             ) {
                                 Text(
-                                    text = if (remaining == 0) "LOBBY" else "JOIN",
-                                    fontFamily = OrbitronFont,
+                                    text = if (remaining == 0) "Lobby" else "Join",
+                                    fontFamily = InterFont,
                                     color = Color(0xFF09090B),
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.7.sp
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
