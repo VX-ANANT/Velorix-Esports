@@ -93,6 +93,7 @@ import com.tournaments.velorix.data.ApkDownloadState
 import com.tournaments.velorix.data.SystemStatusConfig
 import com.tournaments.velorix.data.UserAccountAlert
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixCrimson
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixIndigo
@@ -115,15 +116,20 @@ private fun Modifier.pushGlassCardModifier(
     cornerRadius: Int = 28
 ): Modifier {
     val shape = ContinuousCornerShape(cornerRadius.dp)
+    val isDark = LocalVelorixDarkTheme.current
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val disableBlend = LocalVelorixDisableBlendEffects.current
-    val baseBg = if (reduceBlur || disableBlend) SolidFallbackDark else tintColor.copy(alpha = 0.88f)
+    val baseBg = if (isDark) {
+        if (reduceBlur || disableBlend) SolidFallbackDark else tintColor.copy(alpha = 0.88f)
+    } else {
+        Color(0xFFFDFDFF).copy(alpha = if (reduceBlur || disableBlend) 0.98f else 0.94f)
+    }
     return this
         .clip(shape)
         .background(baseBg, shape)
         .then(
-            if (reduceBlur) {
-                Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            if (reduceBlur || !isDark) {
+                Modifier.border(1.dp, if (isDark) velorixModalBorder() else Color.Black.copy(alpha = 0.10f), shape)
             } else {
                 Modifier
                     .bitChordInnerBevel()
@@ -223,7 +229,7 @@ fun MaintenanceModeOverlay(
                         text = status.title.ifBlank { "Scheduled Arena Maintenance" },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         textAlign = TextAlign.Center
                     )
 
@@ -242,7 +248,7 @@ fun MaintenanceModeOverlay(
                     if (showCountdown) {
                         Spacer(Modifier.height(18.dp))
                         Surface(
-                            color = Color.White.copy(alpha = 0.06f),
+                            color = velorixModalHairline(),
                             shape = ContinuousCornerShape(16.dp),
                             border = BorderStroke(1.dp, VelorixCrimson.copy(alpha = 0.35f))
                         ) {
@@ -264,8 +270,8 @@ fun MaintenanceModeOverlay(
                         enabled = !isChecking,
                         shape = ContinuousCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = Color(0xFF09090B),
+                            containerColor = velorixModalCtaBg(),
+                            contentColor = velorixModalCtaInk(),
                             disabledContainerColor = Color.White.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier
@@ -276,7 +282,7 @@ fun MaintenanceModeOverlay(
                         if (isChecking) {
                             CircularProgressIndicator(
                                 strokeWidth = 2.dp,
-                                color = Color(0xFF09090B),
+                                color = velorixModalCtaInk(),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(10.dp))
@@ -380,7 +386,7 @@ fun UpdateAvailableDialog(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(ContinuousCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .background(velorixModalHairline())
                                     .padding(5.dp)
                             )
                             Column {
@@ -395,7 +401,7 @@ fun UpdateAvailableDialog(
                                     text = release.releaseTitle.ifBlank { "New VeloRix Build" },
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -423,9 +429,9 @@ fun UpdateAvailableDialog(
 
                     // Version transition pill (e.g., V1-0.0-Dev -> V1-8.9-Live)
                     Surface(
-                        color = Color.White.copy(alpha = 0.06f),
+                        color = velorixModalHairline(),
                         shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                        border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -463,8 +469,8 @@ fun UpdateAvailableDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(ContinuousCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.04f))
-                                .border(1.dp, Color.White.copy(alpha = 0.08f), ContinuousCornerShape(18.dp))
+                                .background(velorixModalTile())
+                                .border(1.dp, velorixModalHairline(), ContinuousCornerShape(18.dp))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -531,7 +537,7 @@ fun UpdateAvailableDialog(
                                 LinearProgressIndicator(
                                     progress = { animatedPct },
                                     color = VelorixEmerald,
-                                    trackColor = Color.White.copy(alpha = 0.12f),
+                                    trackColor = velorixModalBorder(),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(6.dp)
@@ -632,8 +638,8 @@ fun UpdateAvailableDialog(
                             enabled = !isBusy,
                             shape = RoundedCornerShape(999.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = Color(0xFF09090B),
+                                containerColor = velorixModalCtaBg(),
+                                contentColor = velorixModalCtaInk(),
                                 disabledContainerColor = Color.White.copy(alpha = 0.35f)
                             ),
                             modifier = Modifier
@@ -741,7 +747,7 @@ fun AccountAlertModal(
                             text = item.title,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
+                            color = velorixModalInk(),
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(10.dp))
@@ -769,8 +775,8 @@ fun AccountAlertModal(
                                 },
                                 shape = RoundedCornerShape(999.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color(0xFF09090B)
+                                    containerColor = velorixModalCtaBg(),
+                                    contentColor = velorixModalCtaInk()
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -790,8 +796,8 @@ fun AccountAlertModal(
                                 enabled = !isAcknowledging,
                                 shape = RoundedCornerShape(999.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color(0xFF09090B)
+                                    containerColor = velorixModalCtaBg(),
+                                    contentColor = velorixModalCtaInk()
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -801,7 +807,7 @@ fun AccountAlertModal(
                                 if (isAcknowledging) {
                                     CircularProgressIndicator(
                                         strokeWidth = 2.dp,
-                                        color = Color(0xFF09090B),
+                                        color = velorixModalCtaInk(),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 } else {
@@ -933,7 +939,7 @@ fun AdminFloatingBanner(
                             text = item.title,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
+                            color = velorixModalInk(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

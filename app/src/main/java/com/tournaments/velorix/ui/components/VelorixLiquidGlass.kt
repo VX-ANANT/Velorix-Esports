@@ -106,6 +106,8 @@ import com.tournaments.velorix.R
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixEmerald
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.launch
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import dev.chrisbanes.haze.HazeInput
@@ -375,6 +377,29 @@ fun Modifier.velorixHazeFrostedSurface(
  *   popup card (9% transparency), paired with BitChord spring scale + lift + unblur motion.
  */
 @Composable
+fun velorixModalInk(): Color = if (LocalVelorixDarkTheme.current) Color.White else Color(0xFF0F172A)
+
+@Composable
+fun velorixModalMuted(): Color = if (LocalVelorixDarkTheme.current) Color(0xFF94A3B8) else Color(0xFF64748B)
+
+@Composable
+fun velorixModalTile(): Color = if (LocalVelorixDarkTheme.current) Color(0xFF141720) else Color(0xFFF2F2F7)
+
+@Composable
+fun velorixModalBorder(): Color =
+    if (LocalVelorixDarkTheme.current) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.09f)
+
+@Composable
+fun velorixModalCtaBg(): Color = if (LocalVelorixDarkTheme.current) Color.White else Color(0xFF0F172A)
+
+@Composable
+fun velorixModalCtaInk(): Color = if (LocalVelorixDarkTheme.current) Color(0xFF09090B) else Color.White
+
+@Composable
+fun velorixModalHairline(): Color =
+    if (LocalVelorixDarkTheme.current) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+
+@Composable
 fun VelorixBitChordModalOverlay(
     visible: Boolean,
     onDismiss: () -> Unit,
@@ -606,11 +631,18 @@ fun VelorixBitChordModalOverlay(
                                 .width(36.dp)
                                 .height(4.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.22f))
+                                .background(
+                                    if (isDark) Color.White.copy(alpha = 0.22f)
+                                    else Color.Black.copy(alpha = 0.16f)
+                                )
                         )
                         Spacer(Modifier.height(14.dp))
                     }
-                    content()
+                    CompositionLocalProvider(
+                        LocalContentColor provides if (isDark) Color.White else Color(0xFF0F172A)
+                    ) {
+                        content()
+                    }
                 }
             }
         }
