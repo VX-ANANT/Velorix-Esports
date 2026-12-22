@@ -2038,7 +2038,7 @@ fun RedeemVoucherBitChordModal(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Redeem Code & Vouchers", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Claim official drop codes & gift vouchers", color = VelorixTextSecondary, fontSize = 11.5.sp)
+                    Text("Drop codes will be enabled in an upcoming update", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = "Close", tint = VelorixTextSecondary)
@@ -2050,14 +2050,19 @@ fun RedeemVoucherBitChordModal(
                 onValueChange = { voucherCode = it.uppercase().take(24) },
                 placeholder = { Text("Enter promo or gift code (e.g. VLX-DROP)", color = VelorixTextSecondary, fontSize = 13.sp) },
                 singleLine = true,
+                enabled = false,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixCyan,
                     unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
+                    disabledBorderColor = Color.White.copy(alpha = 0.10f),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White.copy(alpha = 0.5f),
+                    disabledPlaceholderColor = VelorixTextSecondary.copy(alpha = 0.7f),
                     focusedContainerColor = Color(0xFF0E1016),
-                    unfocusedContainerColor = Color(0xFF0E1016)
+                    unfocusedContainerColor = Color(0xFF0E1016),
+                    disabledContainerColor = Color(0xFF0E1016)
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -2070,15 +2075,20 @@ fun RedeemVoucherBitChordModal(
                         onDismiss()
                     }
                 },
-                enabled = voucherCode.trim().length >= 4,
-                colors = ButtonDefaults.buttonColors(containerColor = VelorixCyan, contentColor = Color.Black),
+                enabled = false,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VelorixCyan,
+                    contentColor = Color.Black,
+                    disabledContainerColor = Color.White.copy(alpha = 0.10f),
+                    disabledContentColor = Color.White.copy(alpha = 0.55f)
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("redeem_voucher_confirm")
             ) {
-                Text("Redeem Voucher", fontWeight = FontWeight.Bold)
+                Text("Coming Soon", fontWeight = FontWeight.SemiBold)
             }
         }
     }

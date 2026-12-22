@@ -1500,8 +1500,8 @@ fun ProfileAndTicketsScreen(
 
         RedeemVoucherBitChordModal(
             visible = showVoucherModal,
-            onRedeemCode = { code ->
-                onToast("Voucher $code queued for verification.")
+            onRedeemCode = { _ ->
+                onToast("Promo codes aren't active in this release yet.")
             },
             onDismiss = { showVoucherModal = false }
         )
