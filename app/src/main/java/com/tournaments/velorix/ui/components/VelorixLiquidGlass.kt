@@ -478,9 +478,16 @@ fun VelorixBitChordModalOverlay(
 
         val p = modalAlpha.value.coerceIn(0f, 1f)
         val inv = 1f - p
-        // Lighter dim scrim so the blurred screen visibly breathes around and softly through the 91% AMOLED black card
-        val scrimBaseAlpha = if (reduceBlur) 0.74f else 0.36f
+        val isDark = LocalVelorixDarkTheme.current
+        // Lighter dim scrim so the blurred screen visibly breathes around and softly through the frosted popup card
+        val scrimBaseAlpha = when {
+            isDark && reduceBlur -> 0.74f
+            isDark -> 0.36f
+            reduceBlur -> 0.42f
+            else -> 0.22f
+        }
         val effectiveWindowAlpha = if (reduceBlur) 0.96f else windowAlpha.coerceIn(0.88f, 0.95f)
+        val cardBaseColor = if (isDark) Color.Black else Color(0xFFFDFDFF)
 
         Box(
             modifier = Modifier
@@ -506,21 +513,29 @@ fun VelorixBitChordModalOverlay(
                     androidx.compose.foundation.shape.CornerSize(28.dp)
                 )
             }
-            val borderBrush = remember(accentBorderColor) {
+            val borderBrush = remember(accentBorderColor, isDark) {
                 if (accentBorderColor != null) {
                     Brush.verticalGradient(
                         listOf(
-                            accentBorderColor.copy(alpha = 0.50f),
-                            accentBorderColor.copy(alpha = 0.18f),
-                            accentBorderColor.copy(alpha = 0.34f)
+                            accentBorderColor.copy(alpha = if (isDark) 0.50f else 0.42f),
+                            accentBorderColor.copy(alpha = if (isDark) 0.18f else 0.14f),
+                            accentBorderColor.copy(alpha = if (isDark) 0.34f else 0.28f)
                         )
                     )
-                } else {
+                } else if (isDark) {
                     Brush.verticalGradient(
                         listOf(
                             Color.White.copy(alpha = 0.22f),
                             Color.White.copy(alpha = 0.08f),
                             Color.White.copy(alpha = 0.14f)
+                        )
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.95f),
+                            Color.Black.copy(alpha = 0.08f),
+                            Color.Black.copy(alpha = 0.10f)
                         )
                     )
                 }
@@ -548,17 +563,17 @@ fun VelorixBitChordModalOverlay(
                         }
                     }
                     .shadow(
-                        elevation = 28.dp,
+                        elevation = if (isDark) 28.dp else 22.dp,
                         shape = shape,
-                        ambientColor = Color.Black.copy(alpha = 0.72f),
-                        spotColor = Color.Black.copy(alpha = 0.72f)
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.22f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.22f)
                     )
                     .clip(shape)
-                    .background(Color.Black.copy(alpha = effectiveWindowAlpha))
+                    .background(cardBaseColor.copy(alpha = effectiveWindowAlpha))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (reduceBlur) 0.02f else 0.045f),
+                                Color.White.copy(alpha = if (!isDark) 0.28f else if (reduceBlur) 0.02f else 0.045f),
                                 Color.Transparent,
                                 Color.Transparent
                             )

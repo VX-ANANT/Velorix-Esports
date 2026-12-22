@@ -67,6 +67,7 @@ import com.tournaments.velorix.ui.theme.VelorixAmber
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixGold
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
@@ -91,8 +92,14 @@ fun RealtimeSyncActiveModal(
     onDismiss: () -> Unit
 ) {
     val view = LocalView.current
-    val accent = if (isOffline) VelorixGold else Color(0xFF10B981)
-    val badgeBg = if (isOffline) Color(0xFF281908) else Color(0xFF06281E)
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+    val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val tileBg = if (isDark) Color.White.copy(alpha = 0.04f) else Color(0xFFF2F2F7)
+    val tileBorder = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.08f)
+    val accent = if (isOffline) (if (isDark) VelorixGold else Color(0xFFB45309)) else (if (isDark) Color(0xFF10B981) else Color(0xFF059669))
+    val badgeBg = accent.copy(alpha = if (isDark) 0.16f else 0.12f)
     val formattedTime = remember(lastSyncMillis) {
         SimpleDateFormat("hh:mm:ss a, dd MMM", Locale.US).format(Date(lastSyncMillis))
     }
@@ -137,7 +144,7 @@ fun RealtimeSyncActiveModal(
 
             Text(
                 text = if (isOffline) "Offline (Cached Mode)" else "Realtime Sync Active",
-                color = Color.White,
+                color = textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -151,7 +158,7 @@ fun RealtimeSyncActiveModal(
                 } else {
                     "Your tournament slots, wallet balances, and room credentials sync automatically in real time."
                 },
-                color = Color(0xFF94A3B8),
+                color = textMuted,
                 fontSize = 12.5.sp,
                 lineHeight = 18.sp,
                 textAlign = TextAlign.Center
@@ -160,9 +167,9 @@ fun RealtimeSyncActiveModal(
             Spacer(Modifier.height(16.dp))
 
             Surface(
-                color = Color.White.copy(alpha = 0.04f),
+                color = tileBg,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+                border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -172,22 +179,22 @@ fun RealtimeSyncActiveModal(
                         valueColor = accent
                     )
                     HorizontalDivider(
-                        color = Color.White.copy(alpha = 0.06f),
+                        color = dividerColor,
                         modifier = Modifier.padding(vertical = 10.dp)
                     )
                     SyncTelemetryRow(
                         label = "Active Interval Sync",
                         value = formattedTime,
-                        valueColor = Color.White
+                        valueColor = textPrimary
                     )
                     HorizontalDivider(
-                        color = Color.White.copy(alpha = 0.06f),
+                        color = dividerColor,
                         modifier = Modifier.padding(vertical = 10.dp)
                     )
                     SyncTelemetryRow(
                         label = "Match Feed",
                         value = "$tournamentsCount Tournaments Cached",
-                        valueColor = VelorixCyan
+                        valueColor = if (isDark) VelorixCyan else Color(0xFF0284C7)
                     )
                 }
             }
@@ -203,8 +210,8 @@ fun RealtimeSyncActiveModal(
                         VelorixUtils.performTactileTick(view)
                         onDismiss()
                     },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = textPrimary),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -220,8 +227,8 @@ fun RealtimeSyncActiveModal(
                         onForceRefresh()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF09090B)
+                        containerColor = if (isDark) Color.White else Color(0xFF0F172A),
+                        contentColor = if (isDark) Color(0xFF09090B) else Color.White
                     ),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -255,7 +262,7 @@ private fun SyncTelemetryRow(
     ) {
         Text(
             text = label,
-            color = Color(0xFF94A3B8),
+            color = if (LocalVelorixDarkTheme.current) Color(0xFF94A3B8) else Color(0xFF64748B),
             fontSize = 12.5.sp
         )
         Text(
@@ -278,6 +285,12 @@ fun WalletBalanceQuickModal(
     onDismiss: () -> Unit
 ) {
     val view = LocalView.current
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+    val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val tileBg = if (isDark) Color.White.copy(alpha = 0.04f) else Color(0xFFF2F2F7)
+    val tileBorder = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val emerald = if (isDark) Color(0xFF10B981) else Color(0xFF059669)
     val totalBalance = profile?.totalPlayableVt ?: 0.0
     val deposited = profile?.balance ?: 0.0
     val winnings = profile?.winningBalance ?: 0.0
@@ -316,14 +329,14 @@ fun WalletBalanceQuickModal(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF08291A))
-                            .border(1.dp, Color(0xFF10B981).copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                            .background(emerald.copy(alpha = if (isDark) 0.18f else 0.12f))
+                            .border(1.dp, emerald.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_custom_wallet),
                             contentDescription = "Wallet Balance",
-                            tint = Color(0xFF10B981),
+                            tint = emerald,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -335,19 +348,19 @@ fun WalletBalanceQuickModal(
                         ) {
                             Text(
                                 text = "WALLET BALANCE",
-                                color = Color(0xFF94A3B8),
+                                color = textMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp
                             )
                             Surface(
-                                color = Color(0xFF0B2E20),
+                                color = emerald.copy(alpha = if (isDark) 0.18f else 0.12f),
                                 shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.42f))
+                                border = BorderStroke(1.dp, emerald.copy(alpha = 0.42f))
                             ) {
                                 Text(
                                     text = "AVAILABLE",
-                                    color = Color(0xFF10B981),
+                                    color = emerald,
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.5.sp,
@@ -358,7 +371,7 @@ fun WalletBalanceQuickModal(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = VelorixUtils.formatVt(totalBalance),
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -369,8 +382,8 @@ fun WalletBalanceQuickModal(
                             .minimumInteractiveComponentSize()
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF181B24))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                            .background(if (isDark) Color(0xFF181B24) else Color(0xFFE5E5EA))
+                            .border(1.dp, if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f), CircleShape)
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
                                 onDismiss()
@@ -381,7 +394,7 @@ fun WalletBalanceQuickModal(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close wallet balance",
-                            tint = Color(0xFF94A3B8),
+                            tint = textMuted,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -392,9 +405,9 @@ fun WalletBalanceQuickModal(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = tileBg,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+                        border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(
@@ -403,14 +416,14 @@ fun WalletBalanceQuickModal(
                         ) {
                             Text(
                                 text = "DEPOSITED",
-                                color = Color(0xFF94A3B8),
+                                color = textMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp
                             )
                             Text(
                                 text = VelorixUtils.formatVt(deposited),
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -423,9 +436,9 @@ fun WalletBalanceQuickModal(
                     }
 
                     Surface(
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = tileBg,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+                        border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(
@@ -434,14 +447,14 @@ fun WalletBalanceQuickModal(
                         ) {
                             Text(
                                 text = "WINNINGS",
-                                color = Color(0xFF94A3B8),
+                                color = textMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp
                             )
                             Text(
                                 text = VelorixUtils.formatVt(winnings),
-                                color = Color(0xFF10B981),
+                                color = emerald,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -456,9 +469,9 @@ fun WalletBalanceQuickModal(
 
                 if (bonus > 0.0 || tokens > 0) {
                     Surface(
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = tileBg,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -468,13 +481,13 @@ fun WalletBalanceQuickModal(
                         ) {
                             Text(
                                 text = "Bonus VT: ${VelorixUtils.formatVt(bonus)}",
-                                color = VelorixRoyalBlueBright,
+                                color = if (isDark) VelorixRoyalBlueBright else Color(0xFF1D4ED8),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = "$tokens Combat Tokens",
-                                color = VelorixGold,
+                                color = if (isDark) VelorixGold else Color(0xFFB45309),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -803,6 +816,16 @@ fun MissionsDirectiveModal(
         else -> "Daily Missions reset every midnight at 12:00 AM IST (Time left: $istCountdown)"
     }
 
+    val isDark = LocalVelorixDarkTheme.current
+    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+    val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val tileBg = if (isDark) Color.White.copy(alpha = 0.04f) else Color(0xFFF2F2F7)
+    val tileBorder = if (isDark) tileBorder else Color.Black.copy(alpha = 0.08f)
+    val trackBg = if (isDark) Color(0xFF1D2028) else Color(0xFFE2E8F0)
+    val accentBtnBg = if (isDark) Color.White else Color(0xFF0F172A)
+    val accentBtnInk = if (isDark) Color(0xFF09090B) else Color.White
+    val emerald = if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+
     VelorixBitChordModalOverlay(
         visible = visible,
         onDismiss = onDismiss,
@@ -826,14 +849,14 @@ fun MissionsDirectiveModal(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A202C))
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                        .background(if (isDark) Color(0xFF1A202C) else Color(0xFFE2E8F0))
+                        .border(1.dp, tileBorder, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.WorkspacePremium,
                         contentDescription = "Missions Directive",
-                        tint = Color.White,
+                        tint = textPrimary,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -841,14 +864,14 @@ fun MissionsDirectiveModal(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "MISSIONS DIRECTIVE",
-                        color = Color.White,
+                        color = textPrimary,
                         fontSize = 15.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.6.sp
                     )
                     Text(
                         text = "Daily, Weekly & Monthly Operations",
-                        color = Color(0xFF94A3B8),
+                        color = textMuted,
                         fontSize = 11.5.sp
                     )
                 }
@@ -858,8 +881,8 @@ fun MissionsDirectiveModal(
                         .minimumInteractiveComponentSize()
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF11141B))
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                        .background(if (isDark) Color(0xFF11141B) else Color(0xFFE5E5EA))
+                        .border(1.dp, tileBorder, CircleShape)
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             onDismiss()
@@ -878,9 +901,9 @@ fun MissionsDirectiveModal(
 
             // Daily Token Cap Limit Card (shield icon + crisp white bar & count)
             Surface(
-                color = Color.White.copy(alpha = 0.04f),
+                color = tileBg,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -899,12 +922,12 @@ fun MissionsDirectiveModal(
                             Icon(
                                 painter = painterResource(R.drawable.ic_untitledui_shield_tick),
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = textPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "DAILY TOKEN CAP LIMIT",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp
@@ -912,7 +935,7 @@ fun MissionsDirectiveModal(
                         }
                         VelorixNumberPopIn(
                             text = "$earnedTodayTokens / 100 Tokens",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -924,14 +947,14 @@ fun MissionsDirectiveModal(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1D2028))
+                            .background(trackBg)
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(capProgress)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(Color.White)
+                                .background(accentBtnBg)
                         )
                         Box(
                             modifier = Modifier
@@ -939,7 +962,7 @@ fun MissionsDirectiveModal(
                                 .padding(end = 2.dp)
                                 .size(3.5.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.9f))
+                                .background(accentBtnBg.copy(alpha = 0.9f))
                         )
                     }
 
@@ -976,9 +999,9 @@ fun MissionsDirectiveModal(
 
             // 3-Tab Pill Switcher
             Surface(
-                color = Color.White.copy(alpha = 0.04f),
+                color = tileBg,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+                border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -990,12 +1013,12 @@ fun MissionsDirectiveModal(
                     listOf("Daily (5)", "Weekly (5)", "Monthly (5)").forEachIndexed { idx, label ->
                         val selected = selectedTab == idx
                         val bg by animateColorAsState(
-                            targetValue = if (selected) Color.White else Color.Transparent,
+                            targetValue = if (selected) accentBtnBg else Color.Transparent,
                             animationSpec = tween(180),
                             label = "mission_tab_bg"
                         )
                         val fg by animateColorAsState(
-                            targetValue = if (selected) Color(0xFF09090B) else Color(0xFFCBD5E1),
+                            targetValue = if (selected) accentBtnInk else textMuted,
                             animationSpec = tween(180),
                             label = "mission_tab_fg"
                         )
@@ -1046,14 +1069,14 @@ fun MissionsDirectiveModal(
                     val isComplete = spec.current >= spec.target
 
                     Surface(
-                        color = Color.White.copy(alpha = if (isClaimedDaily || isComplete) 0.055f else 0.03f),
+                        color = if (isDark) Color.White.copy(alpha = if (isClaimedDaily || isComplete) 0.055f else 0.03f) else Color(0xFFF2F2F7),
                         shape = RoundedCornerShape(18.dp),
                         border = BorderStroke(
                             width = if (spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable) 1.2.dp else 1.dp,
                             color = when {
-                                spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> Color.White.copy(alpha = 0.80f)
+                                spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> accentBtnBg.copy(alpha = 0.80f)
                                 isClaimedDaily || isComplete -> Color(0xFF10B981).copy(alpha = 0.35f)
-                                else -> Color.White.copy(alpha = 0.12f)
+                                else -> tileBorder
                             }
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -1068,9 +1091,9 @@ fun MissionsDirectiveModal(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Surface(
-                                    color = Color(0xFF11141B),
+                                    color = if (isDark) Color(0xFF11141B) else Color.White,
                                     shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                                    border = BorderStroke(1.dp, tileBorder)
                                 ) {
                                     Text(
                                         text = spec.tag,
@@ -1084,7 +1107,7 @@ fun MissionsDirectiveModal(
 
                                 Text(
                                     text = spec.title,
-                                    color = Color.White,
+                                    color = textPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1093,7 +1116,7 @@ fun MissionsDirectiveModal(
                                 )
 
                                 Surface(
-                                    color = Color(0xFF0E1D3B),
+                                    color = if (isDark) Color(0xFF0E1D3B) else Color(0xFFEFF6FF),
                                     shape = RoundedCornerShape(9.dp),
                                     border = BorderStroke(1.dp, Color(0xFF2563EB).copy(alpha = 0.55f))
                                 ) {
@@ -1126,7 +1149,7 @@ fun MissionsDirectiveModal(
                                     )
                                     Text(
                                         text = "${spec.current}/${spec.target}",
-                                        color = Color.White,
+                                        color = textPrimary,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1136,7 +1159,7 @@ fun MissionsDirectiveModal(
                                         .fillMaxWidth()
                                         .height(6.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF1D2028))
+                                        .background(trackBg)
                                 ) {
                                     if (ratio > 0f) {
                                         Box(
@@ -1144,7 +1167,7 @@ fun MissionsDirectiveModal(
                                                 .fillMaxWidth(ratio)
                                                 .fillMaxHeight()
                                                 .clip(CircleShape)
-                                                .background(Color.White)
+                                                .background(accentBtnBg)
                                         )
                                     }
                                     Box(
@@ -1153,24 +1176,24 @@ fun MissionsDirectiveModal(
                                             .padding(end = 2.dp)
                                             .size(3.5.dp)
                                             .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.85f))
+                                            .background(accentBtnBg.copy(alpha = 0.85f))
                                     )
                                 }
                             }
 
                             Surface(
                                 color = when {
-                                    spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> Color.White
-                                    isClaimedDaily -> Color(0xFF0A1412)
-                                    else -> Color(0xFF080A0E)
+                                    spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> accentBtnBg
+                                    isClaimedDaily -> emerald.copy(alpha = if (isDark) 0.22f else 0.12f)
+                                    else -> if (isDark) Color(0xFF080A0E) else Color.White
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(
                                     width = 1.dp,
                                     color = when {
-                                        spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> Color.White
-                                        isClaimedDaily -> Color(0xFF10B981).copy(alpha = 0.40f)
-                                        else -> Color.White.copy(alpha = 0.34f)
+                                        spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> accentBtnBg
+                                        isClaimedDaily -> emerald.copy(alpha = 0.40f)
+                                        else -> tileBorder
                                     }
                                 ),
                                 modifier = Modifier
@@ -1225,9 +1248,9 @@ fun MissionsDirectiveModal(
                                     Text(
                                         text = spec.actionLabel,
                                         color = when {
-                                            spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> Color(0xFF09090B)
-                                            isClaimedDaily -> Color(0xFF10B981)
-                                            else -> Color.White
+                                            spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> accentBtnInk
+                                            isClaimedDaily -> emerald
+                                            else -> textPrimary
                                         },
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
