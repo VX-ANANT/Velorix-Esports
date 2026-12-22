@@ -513,7 +513,8 @@ private fun VelorixAuthenticatedShell(
     var onboardingDismissed by remember(uid) {
         mutableStateOf(prefs.getBoolean("onboarding_done_$uid", false))
     }
-    var showDailyFirstOpenPopup by remember { mutableStateOf(shouldShowDailyPopup(context)) }
+    // Keep developer info reachable from Settings -> About instead of interrupting every daily launch
+    var showDailyFirstOpenPopup by remember { mutableStateOf(false) }
 
     val openGeminiSentinel: () -> Unit = {
         if (prefs.getBoolean("gemini_fresh_chat_on_reopen", false)) {
