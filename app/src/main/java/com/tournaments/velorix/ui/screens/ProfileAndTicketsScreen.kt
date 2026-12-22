@@ -931,60 +931,62 @@ fun ProfileAndTicketsScreen(
                                 )
                             }
 
-                            Text(
-                                text = "HAVE A FRIEND'S INVITE CODE?",
-                                color = textMuted,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedTextField(
-                                    value = friendInviteCode,
-                                    onValueChange = { friendInviteCode = it.uppercase().take(18) },
-                                    placeholder = { Text("e.g. VLX7890", color = textMuted, fontSize = 13.sp) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = VelorixRoyalBlueBright,
-                                        unfocusedBorderColor = cardBorder,
-                                        focusedTextColor = textPrimary,
-                                        unfocusedTextColor = textPrimary,
-                                        focusedContainerColor = innerBg,
-                                        unfocusedContainerColor = innerBg
-                                    ),
-                                    modifier = Modifier.weight(1f)
+                            if (com.tournaments.velorix.data.VelorixFeatureFlags.ENABLE_BETA_EXTRAS) {
+                                Text(
+                                    text = "HAVE A FRIEND'S INVITE CODE?",
+                                    color = textMuted,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp
                                 )
-                                Button(
-                                    onClick = {
-                                        val clean = friendInviteCode.trim()
-                                        if (clean.equals(myCode, ignoreCase = true)) {
-                                            onToast("You cannot redeem your own referral code.")
-                                        } else if (clean.length < 5) {
-                                            onToast("Enter a valid referral code (min 5 characters).")
-                                        } else {
-                                            friendInviteCode = ""
-                                            onToast("Invite code $clean submitted for verification!")
-                                        }
-                                    },
-                                    enabled = friendInviteCode.trim().isNotEmpty(),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isDark) Color(0xFF232732) else Color(0xFF0F172A),
-                                        contentColor = Color.White,
-                                        disabledContainerColor = innerBg,
-                                        disabledContentColor = textMuted
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .height(52.dp)
-                                        .testTag("redeem_friend_code_button")
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Redeem", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    OutlinedTextField(
+                                        value = friendInviteCode,
+                                        onValueChange = { friendInviteCode = it.uppercase().take(18) },
+                                        placeholder = { Text("e.g. VLX7890", color = textMuted, fontSize = 13.sp) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = VelorixRoyalBlueBright,
+                                            unfocusedBorderColor = cardBorder,
+                                            focusedTextColor = textPrimary,
+                                            unfocusedTextColor = textPrimary,
+                                            focusedContainerColor = innerBg,
+                                            unfocusedContainerColor = innerBg
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Button(
+                                        onClick = {
+                                            val clean = friendInviteCode.trim()
+                                            if (clean.equals(myCode, ignoreCase = true)) {
+                                                onToast("You cannot redeem your own referral code.")
+                                            } else if (clean.length < 5) {
+                                                onToast("Enter a valid referral code (min 5 characters).")
+                                            } else {
+                                                friendInviteCode = ""
+                                                onToast("Invite codes aren't active in this release yet.")
+                                            }
+                                        },
+                                        enabled = friendInviteCode.trim().isNotEmpty(),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isDark) Color(0xFF232732) else Color(0xFF0F172A),
+                                            contentColor = Color.White,
+                                            disabledContainerColor = innerBg,
+                                            disabledContentColor = textMuted
+                                        ),
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .height(52.dp)
+                                            .testTag("redeem_friend_code_button")
+                                    ) {
+                                        Text("Redeem", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
                                 }
                             }
                         }
@@ -1054,76 +1056,78 @@ fun ProfileAndTicketsScreen(
                     item {
                         ProfileSectionCard(cardBg, cardBorder) {
                             Text("Help & Customer Support", color = textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text("24/7 Gemini AI assistant, instant complaint reporting, and ticket status.", color = textMuted, fontSize = 12.sp)
+                            Text("Report match or wallet issues and check your ticket status.", color = textMuted, fontSize = 12.sp)
 
-                            // Launch Gemini Assistant (sleek dark pill in both themes matching 00:46 & 02:29)
-                            Surface(
-                                color = Color(0xFF10131A),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(onClick = onOpenSupport)
-                                    .testTag("launch_gemini_assistant_button")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            if (com.tournaments.velorix.data.VelorixFeatureFlags.ENABLE_BETA_EXTRAS) {
+                                // Launch Gemini Assistant (sleek dark pill in both themes)
+                                Surface(
+                                    color = Color(0xFF10131A),
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onOpenSupport)
+                                        .testTag("launch_gemini_assistant_button")
                                 ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.ic_gemini_brand),
-                                        contentDescription = "Gemini AI",
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Launch Gemini Assistant", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-                                        Text("Instant AI help for rooms, rules & wallet", color = VelorixTextSecondary, fontSize = 11.5.sp)
-                                    }
-                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixTextSecondary)
-                                }
-                            }
-
-                            // Redeem Code & Gift Vouchers (cyan-teal tinted card)
-                            Surface(
-                                color = if (isDark) Color(0xFF0A2025) else Color(0xFFECFEFF),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, VelorixCyan.copy(alpha = if (isDark) 0.35f else 0.45f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showVoucherModal = true }
-                                    .testTag("redeem_code_voucher_button")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(VelorixCyan.copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = VelorixCyan, modifier = Modifier.size(18.dp))
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Redeem Code & Gift Vouchers",
-                                            color = if (isDark) Color(0xFF67E8F9) else Color(0xFF0E7490),
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold
+                                        Image(
+                                            painter = painterResource(R.drawable.ic_gemini_brand),
+                                            contentDescription = "Gemini AI",
+                                            modifier = Modifier.size(30.dp)
                                         )
-                                        Text(
-                                            text = "Claim promo rewards from Google Play, UPI & Social Media",
-                                            color = textMuted,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Launch Gemini Assistant", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                                            Text("Instant AI help for rooms, rules & wallet", color = VelorixTextSecondary, fontSize = 11.5.sp)
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixTextSecondary)
                                     }
-                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixCyan)
+                                }
+
+                                // Redeem Code & Gift Vouchers (cyan-teal tinted card)
+                                Surface(
+                                    color = if (isDark) Color(0xFF0A2025) else Color(0xFFECFEFF),
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, VelorixCyan.copy(alpha = if (isDark) 0.35f else 0.45f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showVoucherModal = true }
+                                        .testTag("redeem_code_voucher_button")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(VelorixCyan.copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = VelorixCyan, modifier = Modifier.size(18.dp))
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Redeem Code & Gift Vouchers",
+                                                color = if (isDark) Color(0xFF67E8F9) else Color(0xFF0E7490),
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = "Claim promo rewards from Google Play, UPI & Social Media",
+                                                color = textMuted,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixCyan)
+                                    }
                                 }
                             }
 

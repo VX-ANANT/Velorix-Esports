@@ -96,6 +96,7 @@ import com.tournaments.velorix.data.BannerItem
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.UserProfile
+import com.tournaments.velorix.data.VelorixFeatureFlags
 import com.tournaments.velorix.data.VelorixUtils
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.tournaments.velorix.ui.components.ContinuousCornerShape
@@ -349,24 +350,26 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(if (metrics.isCompactPhone) 6.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Support AI circular glass button (calm monochrome tint, no loud rainbow stroke)
-                        val geminiPress = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .velorixPressSpringScale(geminiPress, 0.92f)
-                                .size(metrics.headerIconSize)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .clickable(interactionSource = geminiPress, indication = null) { onOpenSupport() }
-                                .testTag("home_ai_support_button"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_gemini_brand),
-                                contentDescription = "24x7 Support",
-                                modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 20.dp)
-                            )
+                        if (VelorixFeatureFlags.ENABLE_BETA_EXTRAS) {
+                            // Support AI circular glass button (calm monochrome tint, no loud rainbow stroke)
+                            val geminiPress = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .velorixPressSpringScale(geminiPress, 0.92f)
+                                    .size(metrics.headerIconSize)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .clickable(interactionSource = geminiPress, indication = null) { onOpenSupport() }
+                                    .testTag("home_ai_support_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_gemini_brand),
+                                    contentDescription = "24x7 Support",
+                                    modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 20.dp)
+                                )
+                            }
                         }
 
                         // Notification Bell with ring-cutout corner badge
