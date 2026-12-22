@@ -72,7 +72,7 @@ fun VelorixSplashScreen(
     onFinished: () -> Unit
 ) {
     LaunchedEffect(Unit) {
-        delay(2100L)
+        delay(700L)
         onFinished()
     }
 
