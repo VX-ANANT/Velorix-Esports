@@ -99,7 +99,9 @@ import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixFeatureFlags
 import com.tournaments.velorix.data.VelorixUtils
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.tournaments.velorix.ui.components.CompactTournamentRow
 import com.tournaments.velorix.ui.components.ContinuousCornerShape
+import com.tournaments.velorix.ui.components.FeaturedTournamentPeekCard
 import com.tournaments.velorix.ui.components.TournamentArenaCard
 import com.tournaments.velorix.ui.components.VelorixAnnouncementCard
 import com.tournaments.velorix.ui.components.VelorixEmptyVariant
@@ -258,8 +260,8 @@ fun HomeScreen(
             contentPadding = PaddingValues(top = statusBarTop + 12.dp, bottom = feedBottomPadding),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // 1. Top Header Bar (Avatar + Username + Verified + Cloud Online | Gemini | Bell + Badge | VT Pill)
-            item {
+            // 1. Minimal iOS / BitChord Large Title Header (Home + optional Beta AI + Bell + Wallet Pill + Avatar)
+            item(key = "home_ios_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -267,81 +269,16 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val accountPress = remember { MutableInteractionSource() }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .velorixPressSpringScale(accountPress, 0.96f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(interactionSource = accountPress, indication = null) {
-                                VelorixUtils.performTactileTick(view)
-                                onOpenAccountMenu()
-                            }
-                            .padding(end = 6.dp, top = 2.dp, bottom = 2.dp)
-                            .testTag("home_account_switcher_trigger")
-                    ) {
-                        ProfileAvatarImage(
-                            avatarSelection = avatarSelection,
-                            fallbackPhotoUrl = photoUrl,
-                            size = metrics.headerAvatarSize,
-                            borderColor = Color.White.copy(alpha = 0.16f)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Home",
+                            color = Color.White,
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.41).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-
-                        Spacer(Modifier.width(9.dp))
-
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = displayHandle,
-                                    color = Color.White,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = "Verified Player",
-                                    tint = VelorixRoyalBlueBright,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Open account menu",
-                                    tint = Color(0xFF98A2B3),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(1.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable {
-                                        VelorixUtils.performTactileTick(view)
-                                        onOpenSyncStatus()
-                                    }
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isOffline) VelorixAmber else VelorixMint)
-                                )
-                                Text(
-                                    text = if (isOffline) "Offline • Cached" else "Online",
-                                    color = Color(0xFFD0D5DD),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
                     }
 
                     Spacer(Modifier.width(8.dp))
@@ -351,13 +288,12 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (VelorixFeatureFlags.ENABLE_BETA_EXTRAS) {
-                            // Support AI circular glass button (calm monochrome tint, no loud rainbow stroke)
                             val geminiPress = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .velorixPressSpringScale(geminiPress, 0.92f)
-                                    .size(metrics.headerIconSize)
+                                    .size(34.dp)
                                     .clip(CircleShape)
                                     .background(Color.White.copy(alpha = 0.08f))
                                     .clickable(interactionSource = geminiPress, indication = null) { onOpenSupport() }
@@ -367,7 +303,7 @@ fun HomeScreen(
                                 Image(
                                     painter = painterResource(R.drawable.ic_gemini_brand),
                                     contentDescription = "24x7 Support",
-                                    modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 20.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -378,7 +314,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .velorixPressSpringScale(bellPress, 0.92f)
-                                .size(metrics.headerIconSize)
+                                .size(34.dp)
                                 .clickable(interactionSource = bellPress, indication = null) { onOpenNotifications() }
                                 .testTag("home_notifications_button"),
                             contentAlignment = Alignment.Center
@@ -394,7 +330,7 @@ fun HomeScreen(
                                     painter = painterResource(R.drawable.ic_untitledui_bell),
                                     contentDescription = "Notifications",
                                     tint = Color.White,
-                                    modifier = Modifier.size(if (metrics.isCompactPhone) 18.dp else 19.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                             VelorixNotificationBadge(
@@ -410,22 +346,22 @@ fun HomeScreen(
                                         .padding(1.5.dp)
                                         .clip(CircleShape)
                                         .background(VelorixCoral)
-                                        .heightIn(min = 16.dp)
-                                        .widthIn(min = 16.dp)
-                                        .padding(horizontal = 4.dp),
+                                        .heightIn(min = 15.dp)
+                                        .widthIn(min = 15.dp)
+                                        .padding(horizontal = 3.5.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     VelorixNumberPopIn(
                                         text = unreadNotificationsCount.coerceAtMost(99).toString(),
                                         color = Color.White,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
                         }
 
-                        // Wallet Balance Pill -> Opens Quick Balance Modal
+                        // Compact Wallet Pill
                         val walletPress = remember { MutableInteractionSource() }
                         val walletShape = remember { ContinuousCornerShape(percent = 50) }
                         Surface(
@@ -434,7 +370,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .velorixPressSpringScale(walletPress, 0.95f)
-                                .heightIn(min = metrics.headerIconSize)
+                                .heightIn(min = 34.dp)
                                 .clickable(interactionSource = walletPress, indication = null) {
                                     VelorixUtils.performTactileTick(view)
                                     onOpenWalletQuickPopup()
@@ -442,23 +378,44 @@ fun HomeScreen(
                                 .testTag("home_wallet_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = if (metrics.isCompactPhone) 9.dp else 11.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_custom_wallet),
                                     contentDescription = "Wallet",
                                     tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 VelorixNumberPopIn(
                                     text = VelorixUtils.formatVt(totalBalance),
                                     color = Color.White,
-                                    fontSize = if (metrics.isCompactPhone) 11.5.sp else 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
+                        }
+
+                        // Circular Account Avatar Orb
+                        val accountPress = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .velorixPressSpringScale(accountPress, 0.92f)
+                                .clickable(interactionSource = accountPress, indication = null) {
+                                    VelorixUtils.performTactileTick(view)
+                                    onOpenAccountMenu()
+                                }
+                                .testTag("home_account_switcher_trigger"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ProfileAvatarImage(
+                                avatarSelection = avatarSelection,
+                                fallbackPhotoUrl = photoUrl,
+                                size = 34.dp,
+                                borderColor = Color.White.copy(alpha = 0.16f)
+                            )
                         }
                     }
                 }
@@ -466,7 +423,7 @@ fun HomeScreen(
 
             // Live Admin Announcements (if published)
             items(visibleBanners, key = { it.id }) { banner ->
-                Box(modifier = Modifier.padding(horizontal = gutter)) {
+                Box(modifier = Modifier.padding(start = gutter, end = gutter, top = 12.dp)) {
                     VelorixAnnouncementCard(
                         banner = banner,
                         onDismiss = { onDismissBanner(banner.id) }
@@ -474,351 +431,186 @@ fun HomeScreen(
                 }
             }
 
-            // 2. Daily Rewards Header + Full-Bleed Horizontal Carousel
-            item {
-                Column(
-                    modifier = Modifier.padding(top = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            // 2. Slim 1-Row Daily Check-In Strip (replaces bulky SaaS mission cards)
+            item(key = "home_daily_checkin_row") {
+                val stripShape = remember { ContinuousCornerShape(16.dp) }
+                Surface(
+                    color = Color(0xFF1C1C1E),
+                    shape = stripShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = gutter, end = gutter, top = 14.dp)
+                        .testTag("mission_card_daily_checkin")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = gutter),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .clickable {
+                                VelorixUtils.performTactileTick(view)
+                                onOpenMissionsDirective()
+                            }
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(VelorixAmber.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Daily Streak",
+                                tint = VelorixAmber,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Daily Rewards",
+                                text = "Daily Check-In",
                                 color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.25).sp,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            AnimatedVisibility(
-                                visible = claimableCount > 0,
-                                enter = fadeIn(tween(260)) + scaleIn(
-                                    initialScale = 0.7f,
-                                    animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f)
-                                ),
-                                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.75f)
-                            ) {
-                                Surface(
-                                    color = Color.White,
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = "$claimableCount Ready",
-                                        color = Color.Black,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "${streakDays.coerceAtLeast(1)}d streak · +10 Tokens",
+                                color = VelorixTextSecondary,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Streak Flame Badge (calm tonal amber)
-                            Surface(
-                                color = VelorixAmber.copy(alpha = 0.14f),
-                                shape = CircleShape
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.LocalFireDepartment,
-                                        contentDescription = "Streak",
-                                        tint = VelorixAmber,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    VelorixNumberPopIn(
-                                        text = "${streakDays.coerceAtLeast(1)}d",
-                                        color = VelorixAmber,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                        Text(
+                            text = "See all",
+                            color = VelorixRoyalBlueBright,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    VelorixUtils.performTactileTick(view)
+                                    onOpenMissionsDirective()
                                 }
-                            }
+                                .padding(horizontal = 6.dp, vertical = 6.dp)
+                                .testTag("home_genesis_vault_card")
+                        )
 
-                            // View All Pill -> Opens Missions Sheet
-                            val viewAllPress = remember { MutableInteractionSource() }
+                        if (isDailyClaimable) {
+                            val claimPress = remember { MutableInteractionSource() }
                             Surface(
-                                color = Color.White.copy(alpha = 0.08f),
+                                color = Color.White,
                                 shape = CircleShape,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .velorixPressSpringScale(viewAllPress, 0.94f)
-                                    .clickable(interactionSource = viewAllPress, indication = null) {
-                                        VelorixUtils.performTactileTick(view)
-                                        onOpenMissionsDirective()
-                                    }
-                                    .testTag("home_genesis_vault_card")
+                                    .velorixPressSpringScale(claimPress, 0.94f)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        enabled = !isBusy,
+                                        interactionSource = claimPress,
+                                        indication = null
+                                    ) { onClaimDailyStreak() }
+                                    .testTag("claim_daily_streak_button")
                             ) {
                                 Text(
-                                    text = "See all",
-                                    color = Color.White.copy(alpha = 0.90f),
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                    text = "Claim",
+                                    color = Color(0xFF09090B),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
                                 )
+                            }
+                        } else {
+                            Surface(
+                                color = Color.White.copy(alpha = 0.08f),
+                                shape = CircleShape,
+                                modifier = Modifier.testTag("claim_daily_streak_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    VelorixSuccessCheck(
+                                        visible = true,
+                                        size = 11.dp,
+                                        color = VelorixMint,
+                                        strokeWidth = 2.dp,
+                                        travelY = 8.dp
+                                    )
+                                    Text(
+                                        text = "Claimed",
+                                        color = VelorixTextSecondary,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
                             }
                         }
                     }
+                }
+            }
 
-                    // Full-Bleed Horizontal Rewards Carousel (BitChord borderless tonal hierarchy)
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = gutter),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // 3. Peeking Featured Artwork Carousel (BitChord "Top Picks" rhythm)
+            if (tournaments.isNotEmpty()) {
+                item(key = "home_featured_carousel") {
+                    val featuredList = remember(tournaments) {
+                        val active = tournaments.filter {
+                            !it.status.equals("COMPLETED", true) && !it.status.equals("CANCELLED", true)
+                        }
+                        (if (active.isNotEmpty()) active else tournaments).take(5)
+                    }
+                    Column(
+                        modifier = Modifier.padding(top = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Reward 1: Daily Check-In
-                        item {
-                            val missionShape = remember { ContinuousCornerShape(22.dp) }
-                            Surface(
-                                color = Color(0xFF1C1C1E),
-                                shape = missionShape,
-                                border = BorderStroke(
-                                    width = 0.5.dp,
-                                    color = if (isDailyClaimable) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.07f)
-                                ),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = gutter),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Featured",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.3).sp
+                            )
+                            Text(
+                                text = "My Matches",
+                                color = VelorixRoyalBlueBright,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
                                 modifier = Modifier
-                                    .width(metrics.missionCardWidth)
-                                    .testTag("mission_card_daily_checkin")
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Daily Check-In",
-                                            color = Color.White,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Surface(
-                                            color = VelorixRoyalBlueBright.copy(alpha = 0.14f),
-                                            shape = CircleShape
-                                        ) {
-                                            Text(
-                                                text = "+10 Tokens",
-                                                color = VelorixRoyalBlueBright,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        VelorixUtils.performTactileTick(view)
+                                        onOpenMatches()
                                     }
-
-                                    Text(
-                                        text = "Check in once a day to keep your streak alive.",
-                                        color = VelorixTextSecondary,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text("Today", color = VelorixTextSecondary, fontSize = 10.sp)
-                                            Text("1 / 1", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isDailyClaimable) VelorixMint else Color.White.copy(alpha = 0.85f))
-                                        )
-                                    }
-
-                                    if (isDailyClaimable) {
-                                        val claimPress = remember { MutableInteractionSource() }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(36.dp)
-                                                .velorixPressSpringScale(claimPress, 0.96f)
-                                                .clip(CircleShape)
-                                                .background(Color.White)
-                                                .clickable(
-                                                    enabled = !isBusy,
-                                                    interactionSource = claimPress,
-                                                    indication = null
-                                                ) { onClaimDailyStreak() }
-                                                .testTag("claim_daily_streak_button"),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "Claim 10 Tokens",
-                                                color = Color(0xFF09090B),
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    } else {
-                                        Surface(
-                                            color = Color.White.copy(alpha = 0.06f),
-                                            shape = CircleShape,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(36.dp)
-                                                .testTag("claim_daily_streak_button")
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxSize(),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                VelorixSuccessCheck(
-                                                    visible = true,
-                                                    size = 13.dp,
-                                                    color = VelorixTextSecondary,
-                                                    strokeWidth = 2.dp,
-                                                    travelY = 10.dp
-                                                )
-                                                Spacer(Modifier.width(5.dp))
-                                                Text(
-                                                    text = "Claimed",
-                                                    color = VelorixTextSecondary,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Medium
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
                         }
 
-                        // Reward 2: Play a Match
-                        item {
-                            val missionShape = remember { ContinuousCornerShape(22.dp) }
-                            val deployPress = remember { MutableInteractionSource() }
-                            Surface(
-                                color = Color(0xFF1C1C1E),
-                                shape = missionShape,
-                                border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.07f)),
-                                modifier = Modifier.width(metrics.secondaryCardWidth)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Play a Match",
-                                            color = Color.White,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Surface(
-                                            color = Color.White.copy(alpha = 0.08f),
-                                            shape = CircleShape
-                                        ) {
-                                            Text(
-                                                text = "+25 Tokens",
-                                                color = Color(0xFFD0D5DD),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Text(
-                                        text = "Join any tournament lobby today.",
-                                        color = VelorixTextSecondary,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-
-                                    val joinedToday = (profile?.matchesPlayed ?: 0) > 0
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text("Today", color = VelorixTextSecondary, fontSize = 10.sp)
-                                            Text(if (joinedToday) "1 / 1" else "0 / 1", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(CircleShape)
-                                                .background(Color.White.copy(alpha = 0.10f))
-                                        ) {
-                                            if (joinedToday) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(4.dp)
-                                                        .clip(CircleShape)
-                                                        .background(VelorixMint)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Surface(
-                                        color = Color.White.copy(alpha = 0.08f),
-                                        shape = CircleShape,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(36.dp)
-                                            .velorixPressSpringScale(deployPress, 0.96f)
-                                            .clickable(interactionSource = deployPress, indication = null) { onOpenMatches() }
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = "Browse Matches",
-                                                color = Color.White,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = gutter),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(featuredList, key = { "feat_${it.id}" }) { match ->
+                                val featPress = remember { MutableInteractionSource() }
+                                FeaturedTournamentPeekCard(
+                                    tournament = match,
+                                    isJoined = myParticipations.containsKey(match.id),
+                                    onClick = { onSelectTournament(match) },
+                                    modifier = Modifier.velorixPressSpringScale(featPress, 0.97f)
+                                )
                             }
                         }
                     }
@@ -1271,11 +1063,12 @@ fun HomeScreen(
                                 }
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                filteredTournaments.take(3).forEach { tournament ->
-                                    TournamentArenaCard(
+                            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                                filteredTournaments.take(4).forEachIndexed { idx, tournament ->
+                                    CompactTournamentRow(
                                         tournament = tournament,
                                         isJoined = myParticipations.containsKey(tournament.id),
+                                        showDivider = idx < minOf(4, filteredTournaments.size) - 1,
                                         onClick = { onSelectTournament(tournament) }
                                     )
                                 }
@@ -1298,22 +1091,21 @@ fun HomeScreen(
                                 placementSpec = spring(dampingRatio = 0.80f, stiffness = 340f),
                                 fadeOutSpec = tween(180)
                             )
-                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 55L, slideDp = 22.dp)
+                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 16.dp)
                             .padding(
                                 start = gutter,
                                 end = gutter,
-                                top = if (idx == 0) 2.dp else 12.dp
+                                top = if (idx == 0) 4.dp else 0.dp
                             )
                             .let { mod ->
                                 if (metrics.isWideScreen) mod.widthIn(max = metrics.maxContentWidth) else mod
                             }
                             .velorixPressSpringScale(cardPress, 0.985f)
                     ) {
-                        TournamentArenaCard(
+                        CompactTournamentRow(
                             tournament = tournament,
                             isJoined = myParticipations.containsKey(tournament.id),
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope,
+                            showDivider = idx < filteredTournaments.lastIndex,
                             onClick = { onSelectTournament(tournament) }
                         )
                     }
