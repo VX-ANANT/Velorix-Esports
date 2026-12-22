@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap xmlns:android="http://schemas.android.com/apk/res/android">
+    <entry>
+        <key>maintenance_mode</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>macrodroid_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>default_upi_id</key>
+        <value>veloxyra.anant@fam</value>
+    </entry>
+</defaultsMap>

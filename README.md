@@ -110,7 +110,7 @@ Comprehensive deep-dive architecture, design systems, synchronization pipelines,
 | **💰 Wallet Escrow & Economy Spec** | Dual-token model (VT & Combat Tokens), atomic escrow vault, UPI UTR rate-limiting, and tiered referral commission engine. | Double-Entry Ledger, UPI Intent API, Escrow Mutex, Anti-Replay Guard | [`WALLET_ESCROW_AND_ECONOMY.md`](./WALLET_ESCROW_AND_ECONOMY.md) |
 | **🛡️ Anti-Cheat, Hardware & VPN Policy** | Strict VPN/proxy prohibition, emulator vs mobile segregation, root/hook detection, and Gemini 3.6 Flash neural OCR scoreboard analysis. | Hardware Fingerprinting, Network Transport Audit, Gemini Multimodal Sentry | [`ANTI_CHEAT_AND_VPN_POLICY.md`](./ANTI_CHEAT_AND_VPN_POLICY.md) |
 | **🎮 Match Handling & Game Lifecycle** | Three-phase tournament topology (Upcoming, Live Scrims, Completed), dynamic credentials, Top 3 podium, and Room DB caching strategy. | Jetpack Compose M3, Room MatchDao, StateFlow Pipeline, SFX Engine | [`GAME_LIFECYCLE_AND_MATCH_HANDLING.md`](./GAME_LIFECYCLE_AND_MATCH_HANDLING.md) |
-| **🎨 Design System Specification** | Pure AMOLED Black (`#000000`) theme, M3 design tokens, typography scale, Michael Jackson signature SFX audio catalog, accessibility, and high refresh-rate enforcement. | Jetpack Compose M3, SoundPool, WCAG AAA, Orbitron/Inter Fonts | [`DESIGN.md`](./DESIGN.md) |
+| **🎨 Design System Specification** | Pure AMOLED Black (`#000000`) theme, vendored **BitChord `FloatingTabBar` + `GlassSelectionPill`** AGSL Liquid Glass dock (`Kyant0/backdrop v2.0.0`), 15 `transitions.dev` Compose animations, 3D Wallet flip card, and **strictly GFF Devanagari** typography. | Compose M3, AGSL RuntimeShader, ContinuousCornerShape, SoundPool | [`DESIGN.md`](./DESIGN.md) |
 | **⚡ End-to-End Workflow Architecture** | Complete 4-stage operational pipeline: player onboarding, UPI instant escrow & wallet accounting, match lifecycle, and real-time state synchronization. | Android Room 2.6, UPI Intent API, Kotlin Coroutines, Rate Limiters | [`WORKFLOW.md`](./WORKFLOW.md) |
 | **🔄 Admin-to-Client Sync Architecture** | Firebase Realtime Database Single Source of Truth (SSOT), `SyncManager` background lifecycle scheduler, and 5-min periodic polling. | Firebase RTDB, ValueEventListener, SupervisorJob, StateFlow | [`SYNC_ARCHITECTURE.md`](./SYNC_ARCHITECTURE.md) |
 | **🏛️ System Architecture Abstract** | Clean Architecture, domain use-cases, repository contracts, unidirectional data flow, and error boundary models. | Clean MVVM/MVI, Domain Invariants, Dependency Inversion | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
@@ -118,6 +118,10 @@ Comprehensive deep-dive architecture, design systems, synchronization pipelines,
 | **📜 Government & Regulatory Compliance** | Skill-based competitive gaming regulatory declarations, tax compliance, and KYC guidelines. | Legal Invariants, Age Verification, Payout Auditing | [`GOVERNMENT_COMPLIANCE.md`](./GOVERNMENT_COMPLIANCE.md) |
 | **💸 Refund & Cancellation Policy** | Automated escrow refunds on match cancellation or failed quorum, deposit disputes, and withdrawal timelines. | Consumer Protection, Instant Escrow Reversal, Audit Logs | [`REFUND_AND_CANCELLATION.md`](./REFUND_AND_CANCELLATION.md) |
 | **🎯 Responsible Gaming Policy** | Daily deposit limits, self-exclusion tools, player break periods, and minor protection safeguards. | Responsible Play, Player Welfare, Account Limits | [`RESPONSIBLE_GAMING.md`](./RESPONSIBLE_GAMING.md) |
+| **🔒 Proprietary Software License** | Commercial All-Rights-Reserved copyright license covering source code, brand name, logos, icons, banners, and screenshots. | All Rights Reserved, IP & Brand Protection | [`LICENSE`](./LICENSE) |
+| **📱 End-User License Agreement (EULA)** | End-user binary license governing official Android APK builds distributed via GitHub Releases (anti-tampering & anti-decompilation). | GitHub Releases APK, End-User Grant | [`EULA.md`](./EULA.md) |
+| **📦 Third-Party Open-Source Notices** | Audited Apache 2.0 & MIT attributions and license texts for all open-source SDKs, libraries, icons, and fonts bundled in the APK. | Apache-2.0, MIT, Compliance Attributions | [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) |
+| **🛡️ Security & Vulnerability Policy** | Private vulnerability reporting workflow via GitHub Security Advisories and direct security contact with Safe Harbor terms. | Coordinated Disclosure, SLA, Safe Harbor | [`SECURITY.md`](./SECURITY.md) |
 
 ---
 
@@ -202,8 +206,12 @@ velorix-tournaments/
 ├── velorix-watchdog-bot/      # Standalone Node.js + Gemini 3.6 Flash Realtime Telemetry Daemon
 ├── database.rules.json       # Strict Edge Data Access Control and Invariant Rules
 ├── ARCHITECTURE.md           # Deep-Dive Architectural & System Invariant Specification
-├── PRIVACY_POLICY.md         # DPDP Act 2023, IT Act 2000 & Google Play Privacy Policy
-├── TERMS_OF_SERVICE.md       # Game of Skill Legal Agreement & Jurisdiction Protections
+├── LICENSE                   # Proprietary "All Rights Reserved" License & Brand Asset Ownership
+├── EULA.md                   # End-User License Agreement for Official GitHub Releases APKs
+├── THIRD_PARTY_NOTICES.md    # Audited Apache-2.0 / MIT Open-Source Attributions & License Texts
+├── SECURITY.md               # Private Security Vulnerability Disclosure & Safe Harbor Policy
+├── PRIVACY_POLICY.md         # DPDP Act 2023, IT Act 2000 & Privacy Policy (stub: PRIVACY.md)
+├── TERMS_OF_SERVICE.md       # Game of Skill Legal Agreement & Jurisdiction (stub: TERMS.md)
 ├── FAIR_PLAY_POLICY.md       # Anti-Cheat, Emulators & Neural Sentry Code of Conduct
 ├── REFUND_AND_CANCELLATION.md# Financial Protocol, Room Crashes & Wallet Reversals
 ├── RESPONSIBLE_GAMING.md     # 18+ Age Gating, Player Welfare & Self-Exclusion Protocol
@@ -266,12 +274,25 @@ VeloRix Engine stands on the shoulders of remarkable open-source engineering and
 | COMPONENT / ASSET | ORIGIN & SOURCE | LICENSE / ATTRIBUTION | SPECIAL THANKS |
 | :--- | :--- | :--- | :--- |
 | **GFF Devanagari Typography** | Garena Free Fire / GFF Design System | Free Fire Brand Asset & Font Family | **Special Thanks** to the GFF Typography team for the high-octane gaming font family (Regular, Medium, SemiBold, Bold, ExtraBold, Black) powering every typographic surface across the VeloRix ecosystem. |
-| **Liquid Glass Navigation Dock** | [BitChord](https://github.com/bitchord) & [Kyant0/backdrop](https://github.com/Kyant0/backdrop) | Open Source / Apache-2.0 / MIT | **Special Thanks** to the BitChord engineering team and Kyant0 for pioneering the dual-island floating frosted glass dock architecture, momentum spring physics (`dampingRatio = 0.72f`, `stiffness = 320f`), and real-time backdrop blur refraction. |
+| **Liquid Glass Navigation Dock** | [kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord) & [Kyant0/backdrop v2.0.0](https://github.com/Kyant0/backdrop) | Vendored Source / Apache-2.0 | **Special Thanks** to the BitChord engineering team and Kyant0 for the vendored `backdrop/` AGSL refraction lens engine (`chromaticAberration`, depth effect, specular `Highlight`), `FloatingTabBar`, `GlassSelectionPill` (`GlassPillMotion` + `PillSquashModel`), `ContinuousCornerShape` (60.7%), and `GlassSpring (0.72f, 320f)`. |
 | **Haze Compose Backdrop** | [chrisbanes/haze](https://github.com/chrisbanes/haze) | Apache-2.0 License | **Special Thanks** to Chris Banes for the Haze library, enabling hardware-accelerated real-time background blurring and frosted glass effects on Jetpack Compose. |
 | **Iconsax Vector Library** | [Iconsax / Vuesax](https://iconsax.io/) | Free Vector System | **Special Thanks** to the Iconsax creative team for the ultra-clean tactical linear and bold iconography representing tournament lobbies, wallet transactions, and system statuses. |
 | **Vico Data Visualization** | [patrykgoworowski/vico](https://github.com/patrykgoworowski/vico) | Apache-2.0 License | **Special Thanks** to Patryk Goworowski and contributors for the modern Compose-native chart and data telemetry visualization engine. |
 | **Android Jetpack & Compose** | [Google Android Open Source Project](https://developer.android.com/jetpack) | Apache-2.0 License | **Special Thanks** to the Google Android & Jetpack Compose team for declarative UI rendering, Room SQLite local persistence, and lifecycle coroutine dispatchers. |
 | **Firebase Cloud Ecosystem** | [Google Firebase](https://firebase.google.com/) | Commercial / Free Tier | **Special Thanks** to Google Firebase for the Realtime Database socket cluster, Firebase Cloud Messaging (FCM) high-priority dispatch, and Google Identity auth infrastructure. |
+
+> For the complete audited list of open-source libraries, copyright notices, and reproduced Apache 2.0 / MIT license texts, see [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) (also available inside the Android app under **About → Open-Source Notices**).
+
+---
+
+## LICENSE, EULA & BRAND ASSET OWNERSHIP
+
+**Copyright © 2026 Anant Singh (VX-Anant / VeloRix Esports). All Rights Reserved.**
+
+- **Proprietary Software License ([`LICENSE`](./LICENSE)):** All source code, architecture, shaders, configurations, and documentation in this repository are proprietary. No party may copy, modify, redistribute, or reuse them without prior express written permission.
+- **Brand & Visual Assets:** The **VeloRix**, **VeloRix Esports**, **VeloRix Tournaments**, and **VX-ANANT** brand names, along with all app icons, logos, crests, hero banners, screenshots, and custom audio assets in this repository are proprietary and may **not** be copied or reused without written permission.
+- **GitHub Releases APK End-User License ([`EULA.md`](./EULA.md)):** Official compiled Android APKs distributed via GitHub Releases are licensed solely for personal use on VeloRix and strictly prohibit reverse-engineering, decompiling, patching, tampering, or reselling.
+- **Legal & Security Policies:** [`PRIVACY.md`](./PRIVACY.md) ([Full Policy](./PRIVACY_POLICY.md)) • [`TERMS.md`](./TERMS.md) ([Full Terms](./TERMS_OF_SERVICE.md)) • [`SECURITY.md`](./SECURITY.md) • [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)
 
 ---
 

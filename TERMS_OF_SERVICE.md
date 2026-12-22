@@ -1,9 +1,10 @@
 # VELORIX COMPETITIVE JURISDICTION & TOURNAMENT ENGAGEMENT COVENANT
 
-**Operational Epoch:** September 19, 2026  
+**Operational Epoch:** December 15, 2026  
 **Jurisprudential Realm:** Republic of India  
 **Statutory Foundation:** Constitution of India Art. 19(1)(g), Information Technology Act 2000, Indian Contract Act 1872, Public Gambling Act 1867 (Section 12 Statutory Skill Citadel)  
-**Supreme Command Operator:** VeloRix Esports Platform (VX-ANANT)  
+**Copyright Holder & Platform Operator:** Anant Singh (VX-Anant / VeloRix Esports)  
+**Related Legal Documents:** [Proprietary License](./LICENSE) • [APK EULA](./EULA.md) • [Privacy Policy](./PRIVACY_POLICY.md) • [Security Policy](./SECURITY.md) • [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
 
 ---
 
@@ -86,4 +87,4 @@ These Terms shall be governed by and construed in accordance with the substantiv
 VeloRix reserves the right to amend these Terms at any time to reflect changing statutory regulations or platform enhancements. Continued usage of the app following notice of updates constitutes full acceptance of modified Terms.
 
 ---
-<sub>For legal or compliance inquiries: [service.veloxyra@gmail.com](mailto:service.veloxyra@gmail.com)</sub>
+<sub>Copyright © 2026 Anant Singh (VX-Anant / VeloRix Esports). All Rights Reserved. For legal or compliance inquiries: [service.veloxyra@gmail.com](mailto:service.veloxyra@gmail.com). Software binary usage is additionally governed by [EULA.md](./EULA.md).</sub>

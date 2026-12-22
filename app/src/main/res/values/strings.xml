@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Velorix</string>
+    <string name="splash_brand">V E L O R I X</string>
+    <string name="splash_subtitle">ESPORTS CHAMPIONSHIP PLATFORM</string>
+    <string name="splash_powered_by">Powered by</string>
+    <string name="splash_android">Android</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="auth_subtitle">Competitive Esports Championship Arena</string>
+    <string name="auth_compliance_note">18+ Skill-Based Esports • PROG Act 2025 &amp; DPDP Act 2023 Compliant</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_matches">Matches</string>
+    <string name="nav_winners">Winners</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sentinel_title">Gemini Support Sentinel</string>
+    <string name="sentinel_subtitle">24x7 Policy, Wallet &amp; Scoreboard Assistant</string>
+    <string name="admin_console_title">Admin Command Center</string>
+    <string name="upi_payment_title">UPI Instant Deposit</string>
+    <string name="receipt_title">VELORIX OFFICIAL RECEIPT</string>
+    <string name="widget_description">Velorix Live Match Pass &amp; Room Status Widget</string>
 </resources>

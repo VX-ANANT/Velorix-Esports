@@ -1,0 +1,2704 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
+
+package com.tournaments.velorix.ui.screens
+
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import com.tournaments.velorix.ui.components.velorixCardResize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import com.tournaments.velorix.R
+import com.tournaments.velorix.data.LobbyChatMessage
+import com.tournaments.velorix.data.Tournament
+import com.tournaments.velorix.data.TournamentArtworkResolver
+import com.tournaments.velorix.data.TournamentParticipant
+import com.tournaments.velorix.data.UserProfile
+import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.components.BitChordGlassBackButton
+import com.tournaments.velorix.ui.components.BitChordTopFadeBlur
+import com.tournaments.velorix.ui.components.ContinuousCornerShape
+import com.tournaments.velorix.ui.components.surfaceLiquidGlass
+import com.tournaments.velorix.ui.components.InAppAlertData
+import com.tournaments.velorix.ui.components.JoinTournamentBitChordModal
+import com.tournaments.velorix.ui.components.LobbyChatHudCard
+import com.tournaments.velorix.ui.components.LocalVelorixDisableBlendEffects
+import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
+import com.tournaments.velorix.ui.components.OfficialMatchPassBitChordModal
+import com.tournaments.velorix.ui.components.PlayerProfilePreviewModal
+import com.tournaments.velorix.ui.components.PrizePoolDonutChartSection
+import com.tournaments.velorix.ui.components.QuickMatchStatusPopupCard
+import com.tournaments.velorix.ui.components.TournamentContextMenu
+import com.tournaments.velorix.ui.components.VelorixEmptyVariant
+import com.tournaments.velorix.ui.components.VelorixInteractiveEmptyState
+import com.tournaments.velorix.ui.components.SettledLedgerBottomDrawer
+import com.tournaments.velorix.ui.components.StatusChip
+import com.tournaments.velorix.ui.components.VelorixArenaAccents
+import com.tournaments.velorix.ui.components.VelorixIconSwap
+import com.tournaments.velorix.ui.components.VelorixNumberPopIn
+import com.tournaments.velorix.ui.components.VelorixSlidingTabs
+import com.tournaments.velorix.ui.components.computePrizeBreakdown
+import com.tournaments.velorix.ui.components.coverUncoverGradientBrush
+import com.tournaments.velorix.ui.components.rememberTournamentThemeTokens
+import com.tournaments.velorix.ui.components.velorixAmbientPulse
+import com.tournaments.velorix.ui.components.velorixHazeFrostedSurface
+import com.tournaments.velorix.ui.components.velorixPressSpringScale
+import com.tournaments.velorix.ui.components.velorixShimmerSweep
+import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
+import com.tournaments.velorix.ui.components.backdrop.backdrops.layerBackdrop
+import com.tournaments.velorix.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import com.tournaments.velorix.ui.theme.InterFont
+import com.tournaments.velorix.ui.theme.OrbitronFont
+import com.tournaments.velorix.ui.theme.VelorixCyan
+import com.tournaments.velorix.ui.theme.VelorixEmerald
+import com.tournaments.velorix.ui.theme.VelorixGold
+import com.tournaments.velorix.ui.theme.VelorixMint
+import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
+import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+private enum class TournamentDetailTab(val label: String) {
+    DETAILS("DETAILS"),
+    LOBBY_CHAT("LOBBY CHAT"),
+    PRIZE_POOL("PRIZE POOL"),
+    RULES("RULES")
+}
+
+@Composable
+fun TournamentDetailsScreen(
+    tournament: Tournament,
+    profile: UserProfile?,
+    photoUrl: String?,
+    participants: List<TournamentParticipant>,
+    lobbyMessages: List<LobbyChatMessage>,
+    isBusy: Boolean,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    onBack: () -> Unit,
+    onJoin: (ign: String, gameUid: String, slotNumber: Int) -> Unit,
+    onToggleCheckIn: (checkedIn: Boolean) -> Unit,
+    onSendLobbyMessage: (slotNumber: Int, channel: String, text: String) -> Unit,
+    onCheckRoomNow: () -> Unit,
+    isAccountSuspended: Boolean = false,
+    onTriggerAlertBanner: (InAppAlertData) -> Unit,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val prefs = remember(context) { context.getSharedPreferences("velorix_prefs", Context.MODE_PRIVATE) }
+    val listState = rememberLazyListState()
+    val tokens = rememberTournamentThemeTokens(tournament)
+
+    var activeTab by remember { mutableStateOf(TournamentDetailTab.DETAILS) }
+    var showQuickStatusPopup by remember { mutableStateOf(false) }
+    var showContextMenu by remember { mutableStateOf(false) }
+    var showMatchPassModal by remember { mutableStateOf(false) }
+    var showJoinModal by remember { mutableStateOf(false) }
+    var preferredJoinSlot by remember { mutableIntStateOf(1) }
+    var previewParticipant by remember { mutableStateOf<TournamentParticipant?>(null) }
+    var isVaultExpanded by remember { mutableStateOf(false) }
+    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    var revealInnerChrome by remember(tournament.id) { mutableStateOf(false) }
+    var alertArmed by remember(tournament.id) {
+        mutableStateOf(prefs.getBoolean("match_alert_${tournament.id}", false))
+    }
+    var isSaved by remember(tournament.id) {
+        mutableStateOf(prefs.getBoolean("saved_match_${tournament.id}", false))
+    }
+    val detailHazeState = remember { HazeState() }
+    val detailBackdrop = rememberLayerBackdrop(
+        onDraw = remember(tokens.bgBase) {
+            {
+                drawRect(tokens.bgBase)
+                drawContent()
+            }
+        }
+    )
+    val reduceDynamicBlur = LocalVelorixReduceDynamicBlur.current
+    val disableBlendEffects = LocalVelorixDisableBlendEffects.current
+
+    LaunchedEffect(tournament.id) {
+        revealInnerChrome = true
+    }
+
+    val hasActiveOverlay = showMatchPassModal || showJoinModal || previewParticipant != null || showQuickStatusPopup || showContextMenu
+
+    BackHandler(enabled = hasActiveOverlay) {
+        when {
+            showContextMenu -> showContextMenu = false
+            showMatchPassModal -> showMatchPassModal = false
+            showJoinModal -> showJoinModal = false
+            previewParticipant != null -> previewParticipant = null
+            showQuickStatusPopup -> showQuickStatusPopup = false
+        }
+    }
+
+    PredictiveBackHandler(enabled = !hasActiveOverlay) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                predictiveBackProgress = backEvent.progress
+            }
+            predictiveBackProgress = 0f
+            onBack()
+        } catch (_: CancellationException) {
+            predictiveBackProgress = 0f
+        }
+    }
+
+    val myParticipant = remember(participants, profile?.id) {
+        profile?.let { p -> participants.firstOrNull { it.userId == p.id } }
+    }
+    val alreadyJoined = myParticipant != null
+    val takenSlots = remember(participants) { participants.map { it.slotNumber }.toSet() }
+    val firstAvailableSlot = remember(takenSlots, tournament.maxSlots) {
+        (1..tournament.maxSlots.coerceAtLeast(1)).firstOrNull { it !in takenSlots } ?: 1
+    }
+    val checkedInCount = remember(participants) { participants.count { it.checkedIn } }
+    val shortCode = remember(tournament.id) { VelorixUtils.tournamentShortCode(tournament.id) }
+    val breakdown = remember(tournament) { computePrizeBreakdown(tournament) }
+
+    val isLive = tournament.status.equals("LIVE", true) ||
+        tournament.status.equals("LIVE_SCRIM", true) ||
+        tournament.roomId.isNotBlank()
+    val isCompleted = tournament.status.equals("COMPLETED", true)
+    val scheduleText = remember(tournament.dateTimeStr, tournament.startTimeMillis) {
+        tournament.dateTimeStr.ifBlank {
+            if (tournament.startTimeMillis > 0L) VelorixUtils.formatDateTime(tournament.startTimeMillis)
+            else "Scheduled Soon"
+        }
+    }
+
+    val scrollOffsetPx by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 900f
+        }
+    }
+    val showFrostedTopBar by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 190
+        }
+    }
+
+    val rulesList = remember(tournament.rules) {
+        val parsed = tournament.rules
+            .split("\n", "•")
+            .map { it.trim().removePrefix("-").trim() }
+            .filter { it.length >= 6 }
+        if (parsed.size >= 4) {
+            parsed.take(6)
+        } else {
+            listOf(
+                "Custom Room ID & Password unlock in the Room Vault 15 minutes before match launch.",
+                "Emulators, GFX injectors, scripts, macros, and third-party overlays are strictly banned.",
+                "Recordings or final scoreboard screenshots may be requested within 15 minutes of match end.",
+                "Cross-squad teaming or stream sniping triggers immediate disqualification and prize forfeiture.",
+                "Active VPNs, DNS relays, or GPS spoofing violate regional fair-play verification.",
+                "Admin verification is final; instant VT winnings settle directly into your Wallet Ledger."
+            )
+        }
+    }
+
+    val showRoomVaultDock = !isCompleted && (alreadyJoined || tournament.roomId.isNotBlank())
+    val bottomScrollPadding = when {
+        isCompleted -> 150.dp
+        showRoomVaultDock -> 214.dp
+        else -> 130.dp
+    }
+
+    val containerSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "card_container_${tournament.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ ->
+                    spring(dampingRatio = 0.82f, stiffness = 380f)
+                },
+                clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(0.dp))
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val thumbSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(key = "thumb_${tournament.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ ->
+                    spring(dampingRatio = 0.82f, stiffness = 380f)
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val idPillSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(key = "id_pill_${tournament.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ ->
+                    spring(dampingRatio = 0.82f, stiffness = 380f)
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val titleSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(key = "title_${tournament.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ ->
+                    spring(dampingRatio = 0.82f, stiffness = 380f)
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val statsSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(key = "stats_${tournament.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ ->
+                    spring(dampingRatio = 0.82f, stiffness = 380f)
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val modalBlurModifier = if (
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        !reduceDynamicBlur &&
+        !disableBlendEffects &&
+        (previewParticipant != null || showContextMenu)
+    ) {
+        Modifier.blur(if (showContextMenu) 20.dp else 18.dp)
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val scale = 1f - (0.08f * predictiveBackProgress)
+                scaleX = scale
+                scaleY = scale
+                val cornerPx = (24.dp.toPx() * predictiveBackProgress)
+                if (cornerPx > 0.5f) {
+                    clip = true
+                    shape = RoundedCornerShape(cornerPx)
+                }
+            }
+            .then(containerSharedModifier)
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.00f to tokens.bgBase,
+                        0.55f to tokens.bgDeep,
+                        1.00f to Color(0xFF06080B)
+                    )
+                )
+            )
+            .imePadding()
+            .testTag("tournament_detail_screen")
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(detailBackdrop)
+                .hazeSource(state = detailHazeState)
+                .then(modalBlurModifier),
+            contentPadding = PaddingValues(bottom = bottomScrollPadding)
+        ) {
+            // Item 0: 215.dp Hero Banner + Cover/Uncover Divider + Shared Badges, Title & Stats Strip
+            item(key = "hero_header") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(215.dp)
+                            .then(thumbSharedModifier)
+                    ) {
+                        var heroSettled by remember(tournament.id) { mutableStateOf(false) }
+                        LaunchedEffect(tournament.id) { heroSettled = true }
+                        val heroIntroScale by animateFloatAsState(
+                            targetValue = if (heroSettled) 1f else 1.07f,
+                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 210f),
+                            label = "hero_intro_zoom"
+                        )
+                        val heroModifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationY = scrollOffsetPx * 0.42f
+                                val sc = heroIntroScale + (scrollOffsetPx / 2600f).coerceIn(0f, 0.08f)
+                                scaleX = sc
+                                scaleY = sc
+                                alpha = (1f - scrollOffsetPx / 760f).coerceIn(0.24f, 1f)
+                            }
+
+                        val artworkModel = remember(tournament.bannerUrl) {
+                            TournamentArtworkResolver.toCoilImageModel(tournament.bannerUrl)
+                        }
+                        if (artworkModel != null) {
+                            AsyncImage(
+                                model = remember(artworkModel) {
+                                    ImageRequest.Builder(context)
+                                        .data(artworkModel)
+                                        .allowHardware(false)
+                                        .crossfade(true)
+                                        .build()
+                                },
+                                contentDescription = tournament.title,
+                                contentScale = ContentScale.Crop,
+                                error = painterResource(R.drawable.img_mobile_hero_community),
+                                placeholder = painterResource(R.drawable.img_mobile_hero_community),
+                                modifier = heroModifier
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(R.drawable.img_mobile_hero_community),
+                                contentDescription = tournament.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = heroModifier
+                            )
+                        }
+
+                        // Multi-stop Cover/Uncover Divider
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(coverUncoverGradientBrush(tokens.bgBase))
+                        )
+                    }
+
+                    // Header Info Column: Badges + 24.sp Title + Subtitle + 3-Col Stats Strip
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 4.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp)
+                                .horizontalScroll(rememberScrollState())
+                        ) {
+                            Surface(
+                                color = VelorixArenaAccents.Cyan.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(9.dp),
+                                border = BorderStroke(1.dp, VelorixArenaAccents.Cyan.copy(alpha = 0.65f)),
+                                modifier = idPillSharedModifier
+                            ) {
+                                Text(
+                                    text = "MATCH $shortCode",
+                                    fontFamily = OrbitronFont,
+                                    color = Color(0xFF8BE9FD),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.3.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+
+                            Surface(
+                                color = VelorixArenaAccents.Cyan,
+                                shape = RoundedCornerShape(9.dp)
+                            ) {
+                                Text(
+                                    text = tournament.game.uppercase(),
+                                    fontFamily = InterFont,
+                                    color = Color(0xFF061317),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.4.sp,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                )
+                            }
+
+                            Surface(
+                                color = Color.White.copy(alpha = 0.08f),
+                                shape = RoundedCornerShape(9.dp),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+                            ) {
+                                Text(
+                                    text = tournament.format.uppercase(),
+                                    fontFamily = InterFont,
+                                    color = Color(0xFFE2E8F0),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.4.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                text = tournament.title,
+                                fontFamily = OrbitronFont,
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 30.sp,
+                                modifier = titleSharedModifier
+                            )
+                            Text(
+                                text = "${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()}  •  ${tournament.mapType} (${tournament.perspective})  •  $scheduleText",
+                                fontFamily = InterFont,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.3.sp
+                            )
+                        }
+
+                        Spacer(Modifier.height(2.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .velorixStaggeredEntrance(index = 2, staggerStepMs = 55L, slideDp = 14.dp)
+                                .then(statsSharedModifier),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HeroMetricCol(
+                                label = "PRIZE POOL",
+                                value = VelorixUtils.formatVt(tournament.prizePool),
+                                accent = VelorixArenaAccents.Gold,
+                                alignment = Alignment.Start
+                            )
+                            HeroMetricCol(
+                                label = "PER KILL",
+                                value = VelorixUtils.formatVt(tournament.killBounty),
+                                accent = Color.White,
+                                alignment = Alignment.CenterHorizontally
+                            )
+                            HeroMetricCol(
+                                label = "ENTRY",
+                                value = if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
+                                accent = if (tournament.entryFee <= 0.0) VelorixArenaAccents.Emerald else Color.White,
+                                alignment = Alignment.End
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Sticky 4-Tab Bar with 2.dp Emerald (#10B981) Active Underline
+            stickyHeader(key = "detail_tabs") {
+                AnimatedVisibility(
+                    visible = revealInnerChrome,
+                    enter = fadeIn(tween(220, delayMillis = 80)) + slideInVertically(tween(220, delayMillis = 80)) { it / 16 }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(if (showFrostedTopBar) tokens.panelSurface else Color.Transparent)
+                    ) {
+                        VelorixSlidingTabs(
+                            labels = TournamentDetailTab.entries.map { it.label },
+                            selectedIndex = TournamentDetailTab.entries.indexOf(activeTab).coerceAtLeast(0),
+                            onSelect = { idx ->
+                                VelorixUtils.performTactileTick(view)
+                                activeTab = TournamentDetailTab.entries[idx]
+                            },
+                            fillWidth = true,
+                            barColor = Color(0xFF141820),
+                            pillColor = VelorixArenaAccents.Emerald.copy(alpha = 0.22f),
+                            activeTextColor = VelorixArenaAccents.Emerald,
+                            mutedTextColor = Color(0xFF94A3B8),
+                            tabHeight = 34.dp,
+                            fontSize = 10.5.sp,
+                            testTagPrefix = "detail_tab",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.dp)
+                    }
+                }
+            }
+
+            // Tab Body Content
+            when (activeTab) {
+                TournamentDetailTab.DETAILS -> {
+                    // 1. Room Access Card (panelSurface)
+                    item(key = "details_room_access") {
+                        AnimatedVisibility(
+                            visible = revealInnerChrome,
+                            enter = fadeIn(tween(240, delayMillis = 70)) +
+                                slideInVertically(
+                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
+                                ) { it / 14 }
+                        ) {
+                            val roomUnlocked = tournament.roomId.isNotBlank()
+                            val roomBorderColor by animateColorAsState(
+                                targetValue = when {
+                                    roomUnlocked -> VelorixArenaAccents.Cyan.copy(alpha = 0.58f)
+                                    alreadyJoined -> VelorixArenaAccents.Emerald.copy(alpha = 0.36f)
+                                    else -> tokens.panelBorder
+                                },
+                                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                                label = "room_access_border"
+                            )
+                            val roomSurfaceColor by animateColorAsState(
+                                targetValue = if (roomUnlocked) Color(0xFF0A1417) else tokens.panelSurface,
+                                animationSpec = tween(420, easing = FastOutSlowInEasing),
+                                label = "room_access_surface"
+                            )
+                            val roomBadgeText = when {
+                                roomUnlocked -> "CREDENTIALS LIVE"
+                                alreadyJoined -> "REGISTERED"
+                                else -> "LOCKED"
+                            }
+                            val roomBadgeColor by animateColorAsState(
+                                targetValue = when {
+                                    roomUnlocked -> VelorixArenaAccents.Cyan
+                                    alreadyJoined -> VelorixArenaAccents.Emerald
+                                    else -> Color(0xFF94A3B8)
+                                },
+                                animationSpec = tween(320, easing = FastOutSlowInEasing),
+                                label = "room_badge_color"
+                            )
+                            val launchGameInteraction = remember { MutableInteractionSource() }
+
+                            Surface(
+                                color = roomSurfaceColor,
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(if (roomUnlocked) 1.25.dp else 1.dp, roomBorderColor),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .padding(top = 16.dp, bottom = 12.dp)
+                                    .velorixCardResize()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Room Access",
+                                            fontFamily = InterFont,
+                                            color = Color.White,
+                                            fontSize = 15.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (roomUnlocked) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(7.dp)
+                                                        .velorixAmbientPulse(
+                                                            enabled = true,
+                                                            minAlpha = 0.45f,
+                                                            maxAlpha = 1f,
+                                                            minScale = 0.9f,
+                                                            maxScale = 1.28f,
+                                                            durationMs = 1050
+                                                        )
+                                                        .clip(CircleShape)
+                                                        .background(VelorixArenaAccents.Cyan)
+                                                )
+                                            }
+                                            AnimatedContent(
+                                                targetState = roomBadgeText,
+                                                transitionSpec = {
+                                                    (fadeIn(tween(220)) + slideInVertically { it / 2 }) togetherWith
+                                                        (fadeOut(tween(150)) + slideOutVertically { -it / 2 })
+                                                },
+                                                label = "room_access_badge"
+                                            ) { label ->
+                                                Text(
+                                                    text = label,
+                                                    fontFamily = OrbitronFont,
+                                                    color = roomBadgeColor,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 0.5.sp
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    AnimatedContent(
+                                        targetState = roomUnlocked,
+                                        transitionSpec = {
+                                            (fadeIn(tween(300)) +
+                                                scaleIn(
+                                                    initialScale = 0.96f,
+                                                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+                                                ) +
+                                                expandVertically(
+                                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
+                                                )) togetherWith
+                                                (fadeOut(tween(180)) + shrinkVertically(tween(200)))
+                                        },
+                                        label = "room_access_body"
+                                    ) { isLiveCreds ->
+                                        if (isLiveCreds) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    CredentialTile(
+                                                        label = "ROOM ID",
+                                                        value = tournament.roomId,
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp),
+                                                        onCopy = {
+                                                            VelorixUtils.performTactileTick(view)
+                                                            VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
+                                                            onToast("Copied")
+                                                        }
+                                                    )
+                                                    CredentialTile(
+                                                        label = "PASSWORD",
+                                                        value = tournament.roomPassword.ifBlank { "OPEN" },
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .velorixStaggeredEntrance(index = 1, staggerStepMs = 55L, slideDp = 12.dp),
+                                                        onCopy = {
+                                                            VelorixUtils.performTactileTick(view)
+                                                            VelorixUtils.copyToClipboard(context, "Room Password", tournament.roomPassword)
+                                                            onToast("Copied")
+                                                        }
+                                                    )
+                                                }
+                                                Button(
+                                                    onClick = {
+                                                        val ok = VelorixUtils.launchEsportsGame(context, tournament.game)
+                                                        if (!ok) onToast("Install ${tournament.game} to launch directly.")
+                                                    },
+                                                    interactionSource = launchGameInteraction,
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color.White,
+                                                        contentColor = Color(0xFF09090B)
+                                                    ),
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(44.dp)
+                                                        .velorixPressSpringScale(launchGameInteraction, 0.965f)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .velorixShimmerSweep(
+                                                            enabled = true,
+                                                            sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.24f),
+                                                            durationMs = 2400,
+                                                            pauseMs = 1300
+                                                        )
+                                                ) {
+                                                    Icon(Icons.Default.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text("Launch ${tournament.game}", fontFamily = InterFont, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                                }
+                                            }
+                                        } else {
+                                            Text(
+                                                text = "Room ID and Password unlock automatically here 15 minutes before scheduled drop.",
+                                                fontFamily = InterFont,
+                                                color = Color(0xFF94A3B8),
+                                                fontSize = 12.5.sp,
+                                                lineHeight = 18.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Live Lobby Capacity + YOUR SLOT #N + LOBBY CHAT + Check-In + 4-Col Slot Grid
+                    item(key = "details_lobby_capacity") {
+                        val remaining = (tournament.maxSlots - tournament.filledSlots).coerceAtLeast(0)
+                        val fillRatio = if (tournament.maxSlots > 0) {
+                            (tournament.filledSlots.toFloat() / tournament.maxSlots.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+                        val animatedFillRatio by animateFloatAsState(
+                            targetValue = fillRatio.coerceAtLeast(0.04f),
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 190f),
+                            label = "lobby_capacity_progress"
+                        )
+                        val slotCount = tournament.maxSlots.coerceIn(4, 16)
+                        val slotRows = remember(slotCount) { (1..slotCount).toList().chunked(4) }
+                        val chatShortcutPress = remember { MutableInteractionSource() }
+                        val inviteSquadPress = remember { MutableInteractionSource() }
+
+                        Surface(
+                            color = tokens.panelSurface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .velorixStaggeredEntrance(index = 1, staggerStepMs = 55L, slideDp = 16.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = "Live Lobby Capacity",
+                                            fontFamily = InterFont,
+                                            color = Color.White,
+                                            fontSize = 15.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (myParticipant != null) {
+                                            Surface(
+                                                color = VelorixArenaAccents.Emerald.copy(alpha = 0.16f),
+                                                shape = RoundedCornerShape(99.dp),
+                                                border = BorderStroke(0.8.dp, VelorixArenaAccents.Emerald.copy(alpha = 0.48f))
+                                            ) {
+                                                Text(
+                                                    text = "YOUR SLOT #${myParticipant.slotNumber}",
+                                                    fontFamily = OrbitronFont,
+                                                    color = VelorixArenaAccents.Emerald,
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.08f),
+                                        shape = RoundedCornerShape(99.dp),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        modifier = Modifier
+                                            .velorixPressSpringScale(chatShortcutPress, 0.94f)
+                                            .clip(RoundedCornerShape(99.dp))
+                                            .clickable(
+                                                interactionSource = chatShortcutPress,
+                                                indication = null
+                                            ) {
+                                                VelorixUtils.performTactileTick(view)
+                                                activeTab = TournamentDetailTab.LOBBY_CHAT
+                                            }
+                                            .testTag("shortcut_lobby_chat_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ChatBubbleOutline,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = "LOBBY CHAT",
+                                                fontFamily = OrbitronFont,
+                                                color = Color.White,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${tournament.filledSlots} / ${tournament.maxSlots} slots • $remaining remaining",
+                                        fontFamily = InterFont,
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 12.sp
+                                    )
+                                    Text(
+                                        text = "$checkedInCount Checked In",
+                                        fontFamily = InterFont,
+                                        color = VelorixArenaAccents.Emerald,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.08f))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(animatedFillRatio)
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(VelorixArenaAccents.Emerald)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (myParticipant != null) {
+                                        val checked = myParticipant.checkedIn
+                                        val checkInPress = remember { MutableInteractionSource() }
+                                        val checkInBg by animateColorAsState(
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f),
+                                            animationSpec = tween(260),
+                                            label = "checkin_bg"
+                                        )
+                                        val checkInBorder by animateColorAsState(
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                            animationSpec = tween(260),
+                                            label = "checkin_border"
+                                        )
+                                        val checkInTint by animateColorAsState(
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald else Color.White,
+                                            animationSpec = tween(240),
+                                            label = "checkin_tint"
+                                        )
+                                        Surface(
+                                            color = checkInBg,
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, checkInBorder),
+                                            modifier = Modifier
+                                                .weight(1.3f)
+                                                .height(44.dp)
+                                                .velorixPressSpringScale(checkInPress, 0.955f)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .clickable(interactionSource = checkInPress, indication = null) {
+                                                    VelorixUtils.performSuccessHaptic(view)
+                                                    onToggleCheckIn(!checked)
+                                                }
+                                                .testTag("ready_checkin_button")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxSize(),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    tint = checkInTint,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                AnimatedContent(
+                                                    targetState = checked,
+                                                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                                                    label = "checkin_label"
+                                                ) { isChecked ->
+                                                    Text(
+                                                        text = if (isChecked) "CHECKED IN - READY" else "CHECK IN NOW",
+                                                        fontFamily = InterFont,
+                                                        color = checkInTint,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.06f),
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .velorixPressSpringScale(inviteSquadPress, 0.955f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable(interactionSource = inviteSquadPress, indication = null) {
+                                                VelorixUtils.performTactileTick(view)
+                                                VelorixUtils.shareText(
+                                                    context,
+                                                    "Join me in ${tournament.title}",
+                                                    "Drop into ${tournament.title} ($shortCode) on VeloRix!\n" +
+                                                        "Game: ${tournament.game} • ${tournament.mapType} (${tournament.format})\n" +
+                                                        "Prize Pool: ${VelorixUtils.formatVt(tournament.prizePool)} | Entry: " +
+                                                        if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee)
+                                                )
+                                            }
+                                            .testTag("invite_squad_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.GroupAdd,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = "INVITE SQUAD",
+                                                fontFamily = InterFont,
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // 4-Column Slot Grid (#1 YOU .. #N OPEN)
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    slotRows.forEach { rowSlots ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            rowSlots.forEach { slotNum ->
+                                                val holder = participants.firstOrNull { it.slotNumber == slotNum }
+                                                val isMe = holder != null && holder.userId == profile?.id
+                                                val cellPress = remember(slotNum) { MutableInteractionSource() }
+                                                val slotText = when {
+                                                    isMe -> "#$slotNum YOU"
+                                                    holder != null -> "#$slotNum ${holder.username.take(5).uppercase()}"
+                                                    else -> "#$slotNum OPEN"
+                                                }
+                                                val cellBg by animateColorAsState(
+                                                    targetValue = when {
+                                                        isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.16f)
+                                                        holder != null -> Color.White.copy(alpha = 0.08f)
+                                                        else -> Color.White.copy(alpha = 0.03f)
+                                                    },
+                                                    animationSpec = tween(220),
+                                                    label = "slot_bg_$slotNum"
+                                                )
+                                                val cellBorder by animateColorAsState(
+                                                    targetValue = when {
+                                                        isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.55f)
+                                                        holder != null -> Color.White.copy(alpha = 0.14f)
+                                                        else -> Color.White.copy(alpha = 0.07f)
+                                                    },
+                                                    animationSpec = tween(220),
+                                                    label = "slot_border_$slotNum"
+                                                )
+                                                val cellTextColor by animateColorAsState(
+                                                    targetValue = when {
+                                                        isMe -> VelorixArenaAccents.Emerald
+                                                        holder != null -> Color.White
+                                                        else -> Color(0xFF94A3B8)
+                                                    },
+                                                    animationSpec = tween(220),
+                                                    label = "slot_text_$slotNum"
+                                                )
+                                                Surface(
+                                                    color = cellBg,
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    border = BorderStroke(0.9.dp, cellBorder),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .velorixPressSpringScale(cellPress, 0.94f)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clickable(interactionSource = cellPress, indication = null) {
+                                                            VelorixUtils.performTactileTick(view)
+                                                            if (holder != null) {
+                                                                previewParticipant = holder
+                                                            } else if (!alreadyJoined && !isCompleted) {
+                                                                if (isAccountSuspended) {
+                                                                    onToast("Joining matches is locked while your account is suspended.")
+                                                                } else {
+                                                                    preferredJoinSlot = slotNum
+                                                                    showJoinModal = true
+                                                                }
+                                                            }
+                                                        }
+                                                ) {
+                                                    Text(
+                                                        text = slotText,
+                                                        fontFamily = OrbitronFont,
+                                                        color = cellTextColor,
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp)
+                                                    )
+                                                }
+                                            }
+                                            repeat(4 - rowSlots.size) {
+                                                Spacer(Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Joined Players Section Header
+                    item(key = "details_joined_players_header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Joined Players",
+                                    fontFamily = InterFont,
+                                    color = Color.White,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Surface(
+                                    color = Color.White.copy(alpha = 0.12f),
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = "${participants.size}",
+                                        fontFamily = OrbitronFont,
+                                        color = Color.White,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Tap player for profile",
+                                fontFamily = InterFont,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+
+                    if (participants.isEmpty()) {
+                        item(key = "details_players_empty") {
+                            VelorixInteractiveEmptyState(
+                                variant = VelorixEmptyVariant.ROSTER_SLOTS,
+                                title = "No contenders locked in yet",
+                                subtitle = "Claim Slot #01 first and your squad badge anchors this lobby grid.",
+                                compact = true,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                        }
+                    } else {
+                        itemsIndexed(participants, key = { _, it -> "player_${it.id}_${it.slotNumber}" }) { idx, p ->
+                            val isMe = p.userId == profile?.id
+                            JoinedPlayerRosterCard(
+                                participant = p,
+                                isMe = isMe,
+                                photoUrl = if (isMe) photoUrl else p.avatarUrl.ifBlank { null },
+                                panelSurface = tokens.panelSurface,
+                                panelBorder = tokens.panelBorder,
+                                onClick = {
+                                    VelorixUtils.performTactileTick(view)
+                                    previewParticipant = p
+                                },
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp, vertical = 5.dp)
+                                    .velorixStaggeredEntrance(index = idx, staggerStepMs = 45L, slideDp = 14.dp)
+                            )
+                        }
+                    }
+
+                    // 4. Canvas Donut Chart inside panelSurface
+                    item(key = "details_prize_donut") {
+                        Surface(
+                            color = tokens.panelSurface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            PrizePoolDonutChartSection(
+                                breakdown = breakdown,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+
+                    // 5. Match Specifications
+                    item(key = "details_specs") {
+                        Surface(
+                            color = tokens.panelSurface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Match Specifications",
+                                    fontFamily = InterFont,
+                                    color = Color.White,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                MatchSpecRow("Schedule", scheduleText)
+                                MatchSpecRow("Arena Map", tournament.mapType)
+                                MatchSpecRow("Perspective", tournament.perspective)
+                                MatchSpecRow(
+                                    "Format",
+                                    "${tournament.format.uppercase()} • ${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()}"
+                                )
+                            }
+                        }
+                    }
+
+                    // 6. Match Briefing
+                    item(key = "details_briefing") {
+                        Surface(
+                            color = tokens.panelSurface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Match Briefing",
+                                    fontFamily = InterFont,
+                                    color = Color.White,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = tournament.rules.ifBlank {
+                                        "Mobile devices only. Enter the custom lobby at least 5 minutes prior to launch using your T-15 Room Vault credentials."
+                                    },
+                                    fontFamily = InterFont,
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 18.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TournamentDetailTab.LOBBY_CHAT -> {
+                    item(key = "lobby_chat_hud") {
+                        LobbyChatHudCard(
+                            tournament = tournament,
+                            myParticipant = myParticipant,
+                            currentUserId = profile?.id,
+                            participantsCount = participants.size.coerceAtLeast(tournament.filledSlots),
+                            messages = lobbyMessages,
+                            onSendMessage = onSendLobbyMessage,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
+                    }
+                }
+
+                TournamentDetailTab.PRIZE_POOL -> {
+                    item(key = "prize_pool_tab_body") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(
+                                color = tokens.panelSurface,
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, tokens.panelBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                PrizePoolDonutChartSection(
+                                    breakdown = breakdown,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+
+                            Surface(
+                                color = tokens.panelSurface,
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, tokens.panelBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Standing Payouts",
+                                            fontFamily = InterFont,
+                                            color = Color.White,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "POOL: ${VelorixUtils.formatVt(breakdown.totalPool)}",
+                                            fontFamily = OrbitronFont,
+                                            color = VelorixArenaAccents.Gold,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+
+                                    breakdown.slices.forEachIndexed { idx, slice ->
+                                        Box(modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                            StandingPayoutRow(
+                                                label = slice.standingLabel,
+                                                amount = VelorixUtils.formatVt(slice.amount)
+                                            )
+                                        }
+                                    }
+                                    if (breakdown.rank4To10Each > 0.0) {
+                                        Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                            StandingPayoutRow(
+                                                label = "Rank 4 – 10",
+                                                amount = VelorixUtils.formatVt(breakdown.rank4To10Each)
+                                            )
+                                        }
+                                    }
+                                    Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size + 1, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                        StandingPayoutRow(
+                                            label = "Per Kill Bounty",
+                                            amount = VelorixUtils.formatVt(tournament.killBounty),
+                                            showDivider = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                TournamentDetailTab.RULES -> {
+                    item(key = "rules_tab_body") {
+                        Surface(
+                            color = tokens.panelSurface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Rules & Fair Play",
+                                        fontFamily = InterFont,
+                                        color = Color.White,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase(),
+                                        fontFamily = OrbitronFont,
+                                        color = VelorixArenaAccents.Emerald,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
+
+                                rulesList.forEachIndexed { idx, ruleText ->
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                                        modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.Top,
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            Text(
+                                                text = String.format(Locale.US, "%02d", idx + 1),
+                                                fontFamily = OrbitronFont,
+                                                color = VelorixArenaAccents.Emerald,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(top = 1.dp)
+                                            )
+                                            Text(
+                                                text = ruleText,
+                                                fontFamily = InterFont,
+                                                color = Color(0xFFE2E8F0),
+                                                fontSize = 13.5.sp,
+                                                lineHeight = 19.5.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (idx < rulesList.lastIndex) {
+                                            HorizontalDivider(
+                                                thickness = 1.dp,
+                                                color = Color.White.copy(alpha = 0.08f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // REAL Progressive Top Blur behind status bar & header (controlled live by Settings -> Progressive Blur)
+        BitChordTopFadeBlur(
+            chromeHeight = 80.dp,
+            scrimColor = tokens.bgDeep,
+            backdrop = detailBackdrop,
+            hazeState = detailHazeState,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        // Sticky Top Bar (44.dp circular glass back button, scroll-linked title pill, bell + context menu trigger)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BitChordGlassBackButton(
+                    onClick = onBack,
+                    useLightInk = true,
+                    backdrop = detailBackdrop,
+                    testTag = "detail_back_button"
+                )
+
+                // Center Scroll-Linked Title OR Quick Status Pill — real refracting liquid glass
+                val topPillShape = remember { ContinuousCornerShape(percent = 50) }
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 8.dp)
+                        .surfaceLiquidGlass(
+                            backdrop = detailBackdrop,
+                            shape = topPillShape,
+                            surfaceTint = Color(0x520B0D14),
+                            blurRadiusDp = 8f,
+                            lensHeightDp = 14f,
+                            lensAmountDp = 16f,
+                            resolutionScale = 0.5f,
+                        )
+                        .clickable {
+                            VelorixUtils.performTactileTick(view)
+                            showQuickStatusPopup = !showQuickStatusPopup
+                        }
+                        .testTag("detail_top_status_pill")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .velorixCardResize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .velorixAmbientPulse(
+                                    enabled = isLive && !isCompleted,
+                                    minAlpha = 0.45f,
+                                    maxAlpha = 1f,
+                                    minScale = 0.9f,
+                                    maxScale = 1.3f,
+                                    durationMs = 1100
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        isCompleted -> Color(0xFF94A3B8)
+                                        isLive -> VelorixArenaAccents.Emerald
+                                        else -> VelorixArenaAccents.Gold
+                                    }
+                                )
+                        )
+                        val pillText = if (showFrostedTopBar) {
+                            tournament.title
+                        } else {
+                            when {
+                                isCompleted -> "Settled • ${tournament.filledSlots}/${tournament.maxSlots}"
+                                myParticipant != null -> "${if (isLive) "Live" else "In"} • #${myParticipant.slotNumber}"
+                                isLive -> "Live • ${tournament.filledSlots}/${tournament.maxSlots}"
+                                else -> "Open • ${tournament.filledSlots}/${tournament.maxSlots}"
+                            }
+                        }
+                        AnimatedContent(
+                            targetState = pillText to showFrostedTopBar,
+                            transitionSpec = {
+                                (fadeIn(tween(220)) + slideInVertically { it / 2 }) togetherWith
+                                    (fadeOut(tween(150)) + slideOutVertically { -it / 2 })
+                            },
+                            label = "top_status_pill_swap"
+                        ) { (text, isTitle) ->
+                            Text(
+                                text = text,
+                                fontFamily = if (isTitle) OrbitronFont else InterFont,
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
+                            .surfaceLiquidGlass(
+                                backdrop = detailBackdrop,
+                                shape = CircleShape,
+                                surfaceTint = if (alertArmed) Color(0x400A2E38) else Color(0x520B0D14),
+                                blurRadiusDp = 8f,
+                                lensHeightDp = 14f,
+                                lensAmountDp = 16f,
+                                resolutionScale = 0.5f,
+                                accentRimColor = if (alertArmed) VelorixArenaAccents.Cyan.copy(alpha = 0.45f) else null
+                            )
+                            .clickable {
+                                VelorixUtils.performTactileTick(view)
+                                val next = !alertArmed
+                                alertArmed = next
+                                prefs.edit().putBoolean("match_alert_${tournament.id}", next).apply()
+                                if (next) {
+                                    onTriggerAlertBanner(
+                                        InAppAlertData(
+                                            id = "armed_${tournament.id}_${System.currentTimeMillis()}",
+                                            title = "Match Alert Armed • ${tournament.title}",
+                                            body = "Instant alert enabled when Room ID & Password publish.",
+                                            actionLabel = "Vault",
+                                            actionRoute = "TOURNAMENT:${tournament.id}"
+                                        )
+                                    )
+                                    onToast("Match alert enabled for ${tournament.title}!")
+                                } else {
+                                    onToast("Match alert muted for ${tournament.title}.")
+                                }
+                            }
+                            .testTag("detail_match_alert_bell"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VelorixIconSwap(
+                            showSecond = alertArmed,
+                            iconA = {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = "Enable Match Alert",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            },
+                            iconB = {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = "Mute Match Alert",
+                                    tint = VelorixArenaAccents.Cyan,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        )
+                    }
+
+                    // BitChord context menu trigger (⋮) — real refracting liquid glass
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(40.dp)
+                            .surfaceLiquidGlass(
+                                backdrop = detailBackdrop,
+                                shape = CircleShape,
+                                surfaceTint = Color(0x520B0D14),
+                                blurRadiusDp = 8f,
+                                lensHeightDp = 14f,
+                                lensAmountDp = 16f,
+                                resolutionScale = 0.5f,
+                            )
+                            .clickable {
+                                VelorixUtils.performTactileTick(view)
+                                showContextMenu = true
+                            }
+                            .testTag("detail_more_menu_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = "More match actions",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Quick Match Status Floating Card
+        QuickMatchStatusPopupCard(
+            visible = showQuickStatusPopup,
+            tournament = tournament,
+            myParticipant = myParticipant,
+            onDismiss = { showQuickStatusPopup = false },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 60.dp)
+        )
+
+        // Pinned Bottom Dock: Settled Ledger Drawer OR Room Vault + Active Sticky Bar
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            if (isCompleted) {
+                SettledLedgerBottomDrawer(
+                    tournament = tournament,
+                    participants = participants,
+                    myParticipant = myParticipant,
+                    panelSurface = tokens.panelSurface
+                )
+            } else {
+                if (showRoomVaultDock) {
+                    ExpandableRoomVaultFloatingCard(
+                        tournament = tournament,
+                        expanded = isVaultExpanded,
+                        onToggleExpand = {
+                            VelorixUtils.performTactileTick(view)
+                            isVaultExpanded = !isVaultExpanded
+                        },
+                        onCheckAgain = {
+                            VelorixUtils.performTactileTick(view)
+                            onCheckRoomNow()
+                        },
+                        onCopyCredentials = {
+                            VelorixUtils.copyToClipboard(
+                                context,
+                                "Room Credentials",
+                                "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
+                            )
+                            onToast("Room ID & Password copied!")
+                        },
+                        onLaunchGame = {
+                            val ok = VelorixUtils.launchEsportsGame(context, tournament.game)
+                            if (!ok) onToast("Install ${tournament.game} to launch directly.")
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+
+                // Active Sticky Bottom Bar (ENTRY FEE + Pure White Primary CTA)
+                Surface(
+                    color = tokens.panelSurface,
+                    border = BorderStroke(1.dp, tokens.panelBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "ENTRY FEE",
+                                fontFamily = InterFont,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
+                            )
+                            val isFree = tournament.entryFee <= 0.0
+                            Text(
+                                text = if (isFree) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
+                                fontFamily = OrbitronFont,
+                                color = if (isFree) VelorixArenaAccents.Emerald else Color.White,
+                                fontSize = 17.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+
+                        if (myParticipant != null) {
+                            val matchPassPress = remember { MutableInteractionSource() }
+                            Button(
+                                onClick = {
+                                    VelorixUtils.performTactileTick(view)
+                                    showMatchPassModal = true
+                                },
+                                interactionSource = matchPassPress,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = Color(0xFF09090B)
+                                ),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                                    .velorixPressSpringScale(matchPassPress, 0.96f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .velorixShimmerSweep(
+                                        enabled = true,
+                                        sweepColor = VelorixArenaAccents.Emerald.copy(alpha = 0.2f),
+                                        durationMs = 2600,
+                                        pauseMs = 1600
+                                    )
+                                    .testTag("sticky_match_pass_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCode2,
+                                    contentDescription = "Match Pass",
+                                    tint = Color(0xFF09090B),
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "MATCH PASS • #${myParticipant.slotNumber}",
+                                    fontFamily = OrbitronFont,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.4.sp
+                                )
+                            }
+                        } else {
+                            val isFull = tournament.filledSlots >= tournament.maxSlots
+                            val canJoin = !isFull && !isBusy && !isAccountSuspended
+                            val joinPress = remember { MutableInteractionSource() }
+                            Button(
+                                onClick = {
+                                    VelorixUtils.performTactileTick(view)
+                                    if (isAccountSuspended) {
+                                        onToast("Joining matches is locked while your account is suspended.")
+                                    } else {
+                                        preferredJoinSlot = firstAvailableSlot
+                                        showJoinModal = true
+                                    }
+                                },
+                                enabled = canJoin,
+                                interactionSource = joinPress,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = Color(0xFF09090B),
+                                    disabledContainerColor = Color(0xFF1E293B),
+                                    disabledContentColor = Color(0xFF94A3B8)
+                                ),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp)
+                                    .velorixPressSpringScale(joinPress, 0.96f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .velorixShimmerSweep(
+                                        enabled = canJoin,
+                                        sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.2f),
+                                        durationMs = 2600,
+                                        pauseMs = 1500
+                                    )
+                                    .testTag("sticky_join_match_button")
+                            ) {
+                                Text(
+                                    text = when {
+                                        isAccountSuspended -> "SUSPENDED"
+                                        isFull -> "LOBBY FULL"
+                                        else -> "JOIN MATCH"
+                                    },
+                                    fontFamily = OrbitronFont,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        OfficialMatchPassBitChordModal(
+            visible = showMatchPassModal,
+            tournament = tournament,
+            participant = myParticipant,
+            onToast = onToast,
+            onDismiss = { showMatchPassModal = false }
+        )
+
+        JoinTournamentBitChordModal(
+            visible = showJoinModal,
+            tournament = tournament,
+            profile = profile,
+            takenSlots = takenSlots,
+            initialSlot = preferredJoinSlot,
+            isBusy = isBusy,
+            onConfirmJoin = { ign, uid, slot ->
+                onJoin(ign, uid, slot)
+                showJoinModal = false
+            },
+            onDismiss = { showJoinModal = false }
+        )
+
+        PlayerProfilePreviewModal(
+            participant = previewParticipant,
+            currentUserProfile = profile,
+            isCurrentUser = previewParticipant?.userId == profile?.id,
+            photoUrl = photoUrl,
+            onToast = onToast,
+            onDismiss = { previewParticipant = null }
+        )
+
+        // Exact 1:1 BitChord In-Tournament Action Popup (Frosted Context Menu)
+        TournamentContextMenu(
+            visible = showContextMenu,
+            tournament = tournament,
+            bgBase = tokens.bgBase,
+            isSaved = isSaved,
+            alreadyJoined = alreadyJoined,
+            isCheckedIn = myParticipant?.checkedIn == true,
+            alertArmed = alertArmed,
+            shortCode = shortCode,
+            localHazeState = detailHazeState,
+            onDismiss = { showContextMenu = false },
+            onToggleSave = {
+                val next = !isSaved
+                isSaved = next
+                prefs.edit().putBoolean("saved_match_${tournament.id}", next).apply()
+                onToast(if (next) "Saved ${tournament.title} to favorites." else "Removed from saved matches.")
+            },
+            onCheckInOrJoin = {
+                if (alreadyJoined) {
+                    val next = myParticipant?.checkedIn != true
+                    onToggleCheckIn(next)
+                } else if (isAccountSuspended) {
+                    onToast("Joining matches is locked while your account is suspended.")
+                } else {
+                    preferredJoinSlot = firstAvailableSlot
+                    showJoinModal = true
+                }
+            },
+            onShare = {
+                VelorixUtils.shareText(
+                    context = context,
+                    subject = "${tournament.title} • VeloRix Esports",
+                    text = "Join ${tournament.title} (${tournament.game}) on VeloRix!\nPrize Pool: ₹${tournament.prizePool.toInt()}\nCode: #$shortCode\nSlots: ${tournament.filledSlots}/${tournament.maxSlots}"
+                )
+            },
+            onPrimaryLobbyAction = {
+                if (alreadyJoined) showMatchPassModal = true
+                else if (isAccountSuspended) {
+                    onToast("Joining matches is locked while your account is suspended.")
+                } else {
+                    preferredJoinSlot = firstAvailableSlot
+                    showJoinModal = true
+                }
+            },
+            onToggleAlert = {
+                val next = !alertArmed
+                alertArmed = next
+                prefs.edit().putBoolean("match_alert_${tournament.id}", next).apply()
+                onToast(if (next) "Match alert armed!" else "Match alert muted.")
+            },
+            onCopyCode = {
+                VelorixUtils.copyToClipboard(context, "Tournament Code", shortCode)
+                onToast("Copied tournament code #$shortCode")
+            },
+            onRoomAction = {
+                if (tournament.roomId.isNotBlank()) {
+                    VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId, sensitive = true)
+                    onToast("Room ID ${tournament.roomId} copied!")
+                } else {
+                    onCheckRoomNow()
+                }
+            },
+            onInviteSquad = {
+                VelorixUtils.shareText(
+                    context = context,
+                    subject = "Squad Invite • ${tournament.title}",
+                    text = "Drop in with my squad for ${tournament.title} (#$shortCode) on VeloRix Esports!"
+                )
+            },
+            onOpenLobbyChat = { activeTab = TournamentDetailTab.LOBBY_CHAT },
+            onOpenPrizePool = { activeTab = TournamentDetailTab.PRIZE_POOL },
+            onOpenRules = { activeTab = TournamentDetailTab.RULES },
+            onAddToCalendar = {
+                val ok = VelorixUtils.addMatchToCalendar(
+                    context = context,
+                    title = tournament.title,
+                    description = "VeloRix ${tournament.game} Match (#$shortCode) • Prize Pool ₹${tournament.prizePool.toInt()}",
+                    location = "VeloRix Custom Room",
+                    startMillis = tournament.startTimeMillis
+                )
+                if (!ok) onToast("No calendar app found on this device.")
+            }
+        )
+    }
+}
+
+@Composable
+private fun HeroMetricCol(
+    label: String,
+    value: String,
+    accent: Color,
+    alignment: Alignment.Horizontal
+) {
+    Column(horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            fontFamily = InterFont,
+            color = Color(0xFF94A3B8),
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp
+        )
+        Text(
+            text = value,
+            fontFamily = OrbitronFont,
+            color = accent,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
+private fun CredentialTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onCopy: () -> Unit
+) {
+    val tilePress = remember { MutableInteractionSource() }
+    Surface(
+        color = Color(0xCC0B1114),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, VelorixArenaAccents.Cyan.copy(alpha = 0.38f)),
+        modifier = modifier
+            .velorixPressSpringScale(tilePress, 0.95f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(interactionSource = tilePress, indication = null, onClick = onCopy)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(label, fontFamily = InterFont, color = Color(0xFF94A3B8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = value,
+                    color = VelorixArenaAccents.Cyan,
+                    fontFamily = OrbitronFont,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ContentCopy,
+                contentDescription = "Copy $label",
+                tint = VelorixArenaAccents.Cyan,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun JoinedPlayerRosterCard(
+    participant: TournamentParticipant,
+    isMe: Boolean,
+    photoUrl: String?,
+    panelSurface: Color,
+    panelBorder: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initials = remember(participant.username, participant.inGameName) {
+        val parts = (participant.username.ifBlank { participant.inGameName })
+            .trim()
+            .split(" ", "_", "-")
+            .filter { it.isNotBlank() }
+        when {
+            parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
+            parts.isNotEmpty() -> parts[0].take(2).uppercase()
+            else -> "VX"
+        }
+    }
+
+    Surface(
+        color = panelSurface,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            1.dp,
+            if (isMe) VelorixArenaAccents.Emerald.copy(alpha = 0.35f) else panelBorder
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag("joined_player_card_${participant.slotNumber}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFF1A4358), Color(0xFF121D2B)))
+                    )
+                    .border(
+                        1.5.dp,
+                        if (isMe) VelorixArenaAccents.Emerald else VelorixArenaAccents.SkyBlue.copy(alpha = 0.6f),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!photoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = photoUrl,
+                        contentDescription = participant.username,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = initials,
+                        fontFamily = OrbitronFont,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        text = participant.username.ifBlank { participant.inGameName },
+                        fontFamily = InterFont,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isMe) {
+                        StatusChip("YOU", VelorixArenaAccents.Emerald)
+                    }
+                    if (participant.checkedIn) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(VelorixArenaAccents.Emerald)
+                        )
+                    }
+                }
+                Text(
+                    text = "IGN: ${participant.inGameName.ifBlank { participant.username }} • UID: ${participant.freeFireId.ifBlank { "N/A" }}",
+                    fontFamily = InterFont,
+                    color = Color(0xFF94A3B8),
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                color = Color.White.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text(
+                    text = "#${participant.slotNumber}",
+                    fontFamily = OrbitronFont,
+                    color = Color.White,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "View Player",
+                tint = Color(0xFF94A3B8),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MatchSpecRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFont,
+            color = Color(0xFF94A3B8),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = value,
+            fontFamily = InterFont,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun StandingPayoutRow(
+    label: String,
+    amount: String,
+    showDivider: Boolean = true
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                fontFamily = InterFont,
+                color = Color(0xFFCBD5E1),
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = amount,
+                fontFamily = OrbitronFont,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+        }
+    }
+}
+
+@Composable
+private fun ExpandableRoomVaultFloatingCard(
+    tournament: Tournament,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onCheckAgain: () -> Unit,
+    onCopyCredentials: () -> Unit,
+    onLaunchGame: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val unlocked = tournament.roomId.isNotBlank()
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(unlocked, tournament.startTimeMillis) {
+        if (!unlocked && tournament.startTimeMillis > 0L) {
+            while (true) {
+                nowMillis = System.currentTimeMillis()
+                delay(1000L)
+            }
+        }
+    }
+
+    val matchRemainingMs = (tournament.startTimeMillis - nowMillis).coerceAtLeast(0L)
+    // Match the 2-minute reveal gate window when close, or T-15m when earlier
+    val revealGateOffsetMs = if (matchRemainingMs in 1L..15L * 60_000L && matchRemainingMs > 2L * 60_000L) 2L * 60_000L else 15L * 60_000L
+    val revealRemainingMs = (matchRemainingMs - revealGateOffsetMs).coerceAtLeast(0L)
+    fun formatCountdown(ms: Long): String {
+        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+        val hrs = totalSec / 3600L
+        val mins = (totalSec % 3600L) / 60L
+        val secs = totalSec % 60L
+        return if (hrs > 0L) {
+            String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
+        } else {
+            String.format(Locale.US, "%02d:%02d", mins, secs)
+        }
+    }
+    val hasActiveCountdown = !unlocked && tournament.startTimeMillis > nowMillis && revealRemainingMs > 0L
+    val revealCountdownStr = formatCountdown(revealRemainingMs)
+    val matchCountdownStr = formatCountdown(matchRemainingMs)
+
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "vault_chevron"
+    )
+    val accentPrimary by animateColorAsState(
+        targetValue = if (unlocked) VelorixArenaAccents.Emerald else VelorixArenaAccents.Gold,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "vault_accent_primary"
+    )
+    val accentSecondary by animateColorAsState(
+        targetValue = if (unlocked) Color(0xFF06B6D4) else Color(0xFFF59E0B),
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "vault_accent_secondary"
+    )
+
+    val borderBrush = Brush.linearGradient(
+        colors = listOf(
+            accentSecondary.copy(alpha = 0.88f),
+            accentPrimary.copy(alpha = 0.65f),
+            accentSecondary.copy(alpha = 0.88f)
+        )
+    )
+    val shape = RoundedCornerShape(22.dp)
+    val copyBothPress = remember { MutableInteractionSource() }
+    val launchPress = remember { MutableInteractionSource() }
+    val checkAgainPress = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xF0080D10))
+            .border(1.3.dp, borderBrush, shape)
+            .velorixCardResize()
+            .testTag("expandable_room_vault_card")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggleExpand)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(accentPrimary.copy(alpha = 0.16f))
+                        .border(1.dp, accentPrimary.copy(alpha = 0.48f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VelorixIconSwap(
+                        showSecond = unlocked,
+                        iconA = {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "Awaiting Room Credentials",
+                                tint = VelorixArenaAccents.Gold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        iconB = {
+                            Icon(
+                                imageVector = Icons.Default.Key,
+                                contentDescription = "Room Unlocked",
+                                tint = VelorixArenaAccents.Emerald,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    AnimatedContent(
+                        targetState = unlocked to hasActiveCountdown,
+                        transitionSpec = {
+                            (fadeIn(tween(240)) + slideInVertically { it / 2 }) togetherWith
+                                (fadeOut(tween(150)) + slideOutVertically { -it / 2 })
+                        },
+                        label = "vault_header_title"
+                    ) { (isUnlocked, countingDown) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .velorixAmbientPulse(
+                                        enabled = true,
+                                        minAlpha = 0.45f,
+                                        maxAlpha = 1f,
+                                        minScale = 0.9f,
+                                        maxScale = 1.28f,
+                                        durationMs = if (isUnlocked) 1100 else 1550
+                                    )
+                                    .clip(CircleShape)
+                                    .background(accentPrimary)
+                            )
+                            if (isUnlocked) {
+                                Text(
+                                    text = "Room Unlocked • Live",
+                                    fontFamily = InterFont,
+                                    color = accentPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (countingDown) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Unlocks in ",
+                                        fontFamily = InterFont,
+                                        color = accentPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    VelorixNumberPopIn(
+                                        text = revealCountdownStr,
+                                        color = accentPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = TextStyle(fontFamily = OrbitronFont, fontFeatureSettings = "tnum")
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Window Open • Awaiting Host",
+                                    fontFamily = InterFont,
+                                    color = accentPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    AnimatedContent(
+                        targetState = unlocked to (tournament.startTimeMillis > nowMillis),
+                        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) },
+                        label = "vault_header_subtitle"
+                    ) { (isUnlocked, beforeStart) ->
+                        Text(
+                            text = when {
+                                isUnlocked -> "Room ID: ${tournament.roomId} • Tap to copy & launch"
+                                beforeStart -> "Match starts in $matchCountdownStr"
+                                else -> "Checking host broadcast • T-15 Vault active"
+                            },
+                            fontFamily = InterFont,
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowUp,
+                    contentDescription = if (expanded) "Collapse Room Vault" else "Expand Room Vault",
+                    tint = Color(0xFFCBD5E1),
+                    modifier = Modifier
+                        .size(22.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 360f)
+                ) + fadeIn(tween(200)),
+                exit = shrinkVertically(tween(200, easing = FastOutSlowInEasing)) + fadeOut(tween(150))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            StatusChip("LIVE SYNC", VelorixArenaAccents.Emerald)
+                            StatusChip(if (unlocked) "CREDENTIALS" else "T-15 VAULT", VelorixArenaAccents.Cyan)
+                        }
+                        AnimatedContent(
+                            targetState = if (unlocked) "ROOM LIVE" else if (hasActiveCountdown) "T-$revealCountdownStr" else "MATCH LIVE",
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                            label = "vault_gate_label"
+                        ) { gateText ->
+                            Text(
+                                text = gateText,
+                                fontFamily = OrbitronFont,
+                                color = accentPrimary,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    AnimatedContent(
+                        targetState = unlocked,
+                        transitionSpec = {
+                            (fadeIn(tween(260)) + scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+                            )) togetherWith
+                                (fadeOut(tween(160)) + scaleOut(targetScale = 0.97f, animationSpec = tween(160)))
+                        },
+                        label = "vault_body_swap"
+                    ) { isUnlocked ->
+                        if (isUnlocked) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    CredentialTile(
+                                        label = "ROOM ID",
+                                        value = tournament.roomId,
+                                        modifier = Modifier.weight(1f),
+                                        onCopy = onCopyCredentials
+                                    )
+                                    CredentialTile(
+                                        label = "PASSWORD",
+                                        value = tournament.roomPassword.ifBlank { "OPEN" },
+                                        modifier = Modifier.weight(1f),
+                                        onCopy = onCopyCredentials
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.08f),
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .velorixPressSpringScale(copyBothPress, 0.955f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable(interactionSource = copyBothPress, indication = null, onClick = onCopyCredentials)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Copy Both", fontFamily = InterFont, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .velorixPressSpringScale(launchPress, 0.955f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .velorixShimmerSweep(
+                                                enabled = true,
+                                                sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.24f),
+                                                durationMs = 2400,
+                                                pauseMs = 1300
+                                            )
+                                            .clickable(interactionSource = launchPress, indication = null, onClick = onLaunchGame)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Color(0xFF09090B), modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Launch Game", fontFamily = InterFont, color = Color(0xFF09090B), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Surface(
+                                color = Color(0xFF101316),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, VelorixArenaAccents.Gold.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = if (hasActiveCountdown) "Countdown to Reveal Active" else "2-Minute Reveal Window Active",
+                                        fontFamily = InterFont,
+                                        color = VelorixArenaAccents.Gold,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Waiting for host broadcast. Credentials unlock automatically here as soon as Room ID goes live.",
+                                        fontFamily = InterFont,
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp
+                                    )
+                                    if (hasActiveCountdown) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    text = "Reveals in ",
+                                                    fontFamily = InterFont,
+                                                    color = Color(0xFFE2E8F0),
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                VelorixNumberPopIn(
+                                                    text = revealCountdownStr,
+                                                    color = VelorixArenaAccents.Gold,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    style = TextStyle(fontFamily = OrbitronFont, fontFeatureSettings = "tnum")
+                                                )
+                                            }
+                                            Text(
+                                                text = "Match in $matchCountdownStr",
+                                                fontFamily = InterFont,
+                                                color = Color(0xFF94A3B8),
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.08f),
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(44.dp)
+                                            .velorixPressSpringScale(checkAgainPress, 0.96f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable(interactionSource = checkAgainPress, indication = null, onClick = onCheckAgain)
+                                            .testTag("vault_check_again_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Refresh,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(Modifier.width(7.dp))
+                                            Text(
+                                                text = "Check Again Now",
+                                                fontFamily = InterFont,
+                                                color = Color.White,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,85 +1,201 @@
-# VeloRix Esports — Master Admin Panel Prompt (`ADMIN_PROMPT.md`)
+# VeloRix Esports — Ultimate Web Admin Panel Master Prompt (`ADMIN_PROMPT.md`)
 
-> Copy and paste this complete prompt when building, updating, or syncing the **VeloRix Admin Panel** so it stays 100% aligned with the **VeloRix Android Client (`com.tournaments.velorix` • `V1-0.0-Dev`)**.
+> Copy and paste this complete prompt into your **Web Admin Panel** project so it stays **100% synced** with the live **VeloRix Android Player App (`com.tournaments.velorix` • `V1-0.0-Dev`)** and makes day-to-day tournament, wallet, and player ops **effortless from any desktop or mobile browser**.
 
 ---
 
 ## Master Prompt (Copy-Paste Ready)
 
 ```text
-You are engineering the official VeloRix Esports Admin Panel connected to the same Firebase project (Cloud Firestore + Firebase Realtime Database + Firebase Auth + Cloud Storage) as the native Android player app (`com.tournaments.velorix`, version `V1-0.0-Dev`).
+You are building/upgrading the official **VeloRix Esports Web Admin Panel** — a fast, mobile-first, zero-friction web dashboard connected directly to the **exact same live Firebase backend** as the native Android player app (`com.tournaments.velorix`, version `V1-0.0-Dev`).
 
-### 1. Core Architecture & Single Source of Truth (SSOT)
-- Primary SSOT: Cloud Firestore, mirrored to Firebase Realtime Database for low-latency listeners.
-- Every state-changing admin action MUST update `global_app_state/latest` with `{ eventId, eventType, source: "ADMIN_PANEL", tournamentId, affectedUserId, lastUpdatedAt, version }` so all connected Android clients refresh instantaneously via `SyncManager`.
-- Enforce strict admin authorization via `system_config.allowedAdminUids` and Firebase Security Rules. Never hardcode API keys or secrets.
+Your #1 goal is **MINIMUM ADMIN EFFORT**: every routine task (creating matches, pushing room ID/pass, verifying UTR deposits, paying withdrawals, settling prizes with tied ranks, replying to tickets, publishing banners) must be doable in **1–2 clicks** from either a phone browser or a desktop, with atomic Firestore batches so the Android app updates instantaneously and admins never have to copy-paste IDs or manually edit multiple records.
 
-### 2. Live Board UI Announcement Banner Manager
-The Android Home screen renders a compact, dismissible Board UI Announcement Card (12dp rounded card, leading shield-star icon, title, description, optional full-width CTA button, smooth blur+scale+fade entrance/exit animations, adaptive Light & Dark mode).
-- The client NEVER shows placeholder/random text — the banner ONLY appears when an Admin publishes a live announcement.
-- Dismissal is tracked client-side by unique `id` (`SharedPreferences`), so ALWAYS generate a brand-new unique `id` whenever publishing a new announcement.
-- Support TWO ways for Admins to publish announcements:
-  1. **Structured Announcement Banner (`/banners/{bannerId}`):**
-     - `id`: string (unique per announcement, e.g. `ann_20261209_01`)
-     - `title`: string (concise, max 2 lines)
-     - `subtitle`: string (short 1–3 line description)
-     - `description`: string (fallback details if `subtitle` is blank)
-     - `ctaText`: string (optional full-width secondary button label)
-     - `category`: `"ANNOUNCEMENT"` (also accepts `"BROADCAST"`, `"ALERT"`, `"NOTICE"`)
-     - `badgeText`: `"ANNOUNCEMENT"`
-     - `actionType`: `"TOURNAMENT"` | `"WALLET"` | `"NOTIFICATIONS"` | `"URL"`
-     - `targetId`: tournament ID (when `actionType == "TOURNAMENT"`), `https://...` URL (when `actionType == "URL"`), or empty
-     - `active`: boolean (`true` to display, `false` to immediately hide across all clients)
-     - `order`: number (lower renders first)
-  2. **Broadcast Announcement Notification (`/notifications/{notifId}`):**
-     - `id`: string (unique)
-     - `title`: string
-     - `message`: string
-     - `type`: `"ANNOUNCEMENT"` (also triggers on `"BROADCAST"`, `"SYSTEM"`, `"UPDATE"`)
-     - `tournamentId`: optional string (if set, CTA becomes `"View Match"` and opens that tournament directly; otherwise `"Open Alerts"`)
-     - `isRead`: `false`
-     - `timestamp`: epoch ms
+---
 
-### 3. Tournament Lifecycle, Live Rosters & Tied-Rank Settlement
-- Manage tournaments in `tournaments/{tournamentId}` with states: `DRAFT`, `UPCOMING`, `LOBBY_LOCKED`, `LIVE`, `VERIFICATION`, `COMPLETED`, `CANCELLED`.
-- Subscribe live (`onSnapshot`) to `admin_match_rosters/{tournamentId}` and `admin_match_rosters/{tournamentId}/players/{uid}` (plus `tournaments/{tournamentId}/participants/{uid}` and `tournament_registrations/{tournamentId}_{uid}`) so admins select registered players directly without typing names manually.
-- Time-Gated Room Credentials (T-15 Rule): Admin sets `roomId` and `roomPass` on `tournaments/{tournamentId}`.
-- Settlement & Tied Ranks: Support assigning the exact same rank (`1st`, `2nd`, `3rd`, etc.) to multiple players with `tieBreakMode: "SPLIT_TIED_POOL"`, writing full `standings[]` to `tournament_history/{tournamentId}` and atomically crediting winners' wallets.
+### 1. Exact Live Firebase Backend & Auth Rules (CRITICAL — DO NOT CHANGE)
+- **Firebase Project ID:** `velorix-tournaments`
+- **NAMED Cloud Firestore Database ID:** `ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36`
+  - **CRITICAL:** In the Firebase Web SDK you MUST initialize with the **named database ID**, NOT `(default)` and NOT Realtime Database:
+    `const db = getFirestore(app, "ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36");`
+  - There is NO Realtime Database (`global_app_state`, `admin_match_rosters`, `tournament_history`, `tournament_registrations`, `admin_requests`, `reports` DO NOT EXIST in this live backend).
+- **Admin Authentication:** Google Sign-In (`signInWithPopup` / `signInWithRedirect` on mobile). `firestore.rules` enforces `isAdmin()` strictly as:
+  `request.auth.token.email_verified == true && request.auth.token.email == 'anantisback47@gmail.com'`
+  - Immediately show a clean "Unauthorized Account" screen with a 1-click Sign Out button if any other Google account signs in.
+- **Constants & Defaults:**
+  - Default Merchant UPI: `veloxyra.anant@fam` (`Velorix Esports`)
+  - Support Email: `service.veloxyra@gmail.com`
+  - Automated Payment Webhook Cloud Function: `macrodroidPaymentWebhook` (region: `asia-south1`)
+- **Timestamp Rule (MANDATORY):** Every `createdAt`, `updatedAt`, and `joinedAt` field written to Firestore MUST use `serverTimestamp()` (Firestore `Timestamp`), **never** epoch milliseconds (`Date.now()`). `firestore.rules` rejects non-timestamp values or future timestamps (`ts is timestamp && ts <= request.time`).
+- **Real-Time Sync:** Use Firestore `onSnapshot` listeners across all live queues (deposits, withdrawals, tournaments, active rosters, support tickets, system config) with live count badges on navigation tabs.
+- **Secrets:** Never hardcode Firebase API keys or secrets outside standard environment variables (`.env` / `import.meta.env`).
 
-### 4. Wallet Escrow, UPI UTR Verification & Tactile Receipt Data
-- Manage deposits, entry fees, prize payouts, refunds, and withdrawals in `transactions/{txId}` and user balances in `users/{uid}`.
-- Every transaction record MUST include clean fields for the Android app's Tactile Receipt Printer dialog:
-  - `id`, `userId`, `amount` (Double), `type` (`DEPOSIT`, `WITHDRAWAL`, `ENTRY_FEE`, `PRIZE`, `REFUND`, `BONUS`), `status` (`COMPLETED`, `PENDING`, `FAILED`, `REJECTED`), `detail` (clear human-readable description including UTR/Tournament ID), `timestamp` (epoch ms).
-- Enforce UTR anti-replay checks and atomic balance updates so double-credits are impossible.
+---
 
-### 5. Frictionless 1-Step Onboarding & Player Profile Management
-- New players complete a single-step onboarding screen in the Android app (optional 1-tap Skip, Gamertag, optional Free Fire UID, inline Light/Dark/System theme pill, +10 welcome tokens) writing `fullName`, `username`, `inGameName`, `freeFireId`, `ageVerified: true`, `legalConsentAccepted: true`, `legalConsentTimestamp`, and `themeMode` (`"DARK"`, `"LIGHT"`, `"SYSTEM"`) to `users/{uid}`.
-- Admin user management must allow viewing/editing these fields, inspecting ban/suspension status, VPN warnings, and reviewing DPDP Act 2023 queues at `/account_deletion_requests/{uid}` and `/data_export_logs/{exportId}`.
+### 2. Exact Live 12-Collection Firestore Schema (100% Parity with `firestore.rules` & `VelorixModels.kt`)
 
-### 6. Unified Request Hub & My Tickets
-- Monitor and reply in real time to all user submissions across `admin_requests/all`, `support_tickets/{ticketId}` (`VRX-XXXXXX`, statuses `OPEN` → `IN REVIEW` → `RESOLVED`), `reports/{reportId}`, and banner feedback submissions.
+Match every collection name, field name, enum value, and validation bound **verbatim**:
 
-### 7. System Config, Maintenance Killswitch, OTA & Client Health
-- Control `/system_config`: `isMaintenance`, `maintenanceMessage`, `maintenanceUntil`, `allowedAdminUids`, `upiId`, `upiMerchantName`, `forceUpdate`, `latestVersion`, `apkDownloadUrl`.
-- Support OTA live patches (`publishOtaLivePatch`) and real-time situation previews (`AdminSituationTesterSheet`).
-- Client UX alignment notes (live in Android `V1-0.0-Dev`):
-  - Full Light & Dark mode parity across all screens + dynamic edge-to-edge notch & status bar color/icon syncing.
-  - Pure-Compose Liquid Glass interactive switches across Profile, Settings, Liquid Glass Settings, Support, and Admin Tester screens.
-  - Smooth ScrollFade indicators on Wallet & Notification lists (real data only).
-  - Debounced default-network connectivity monitoring (no false offline banners on cellular/Wi-Fi handoff).
+1. **`users/{userId}`**
+   - Fields: `username` (str <=60), `email` (str <=160), `balance` (number), `winningBalance` (number), `bonusBalance` (number), `tokens` (int), `loginStreak` (int), `lastLoginClaimDate` (str), `freeFireId` (str <=32), `inGameName` (str <=40), `bio` (str <=200), `upiId` (str <=80), `referralCode` (str), `referredBy` (str), `referralCount` (int), `referralEarnings` (number), `matchesPlayed` (int), `totalKills` (int), `totalWins` (int), `role` (`"PLAYER"` | `"ADMIN"`), `banned` (bool), `banReason` (str), `suspended` (bool), `suspendReason` (str), `state` (str <=60; restricted Indian states: `Assam`, `Odisha`, `Telangana`, `Andhra Pradesh`, `Nagaland`, `Sikkim`), `ageVerified` (bool), `legalConsentAccepted` (bool), `coolingOffUntil` (number epoch ms), `createdAt` (`Timestamp`), `updatedAt` (`Timestamp`).
+   - Playable VT formula shown in Android: `balance + winningBalance + bonusBalance`.
 
-### 8. Official Bottom Navigation Bar Iconography & Brand SVG Vectors (Mandatory Parity)
-Use these **exact** custom SVG vectors on the **Admin Panel Bottom Navigation Bar** for all 4 primary tabs — do NOT substitute generic Material/Lucide icons:
-- **Home icon** → **Home Dashboard** (overview, live KPIs, announcements, system health)
-- **Fire / Flame icon** → **Matches Management** (tournaments, live rosters, room credentials, settlement)
-- **Wallet icon** → **Wallet Management** (escrow ledger, UPI UTR verification, deposits, withdrawals, receipts)
-- **Profile icon** → **Profile Management** (player profiles, bans/suspensions, DPDP deletion/export queues, admin account)
+2. **`tournaments/{tournamentId}`**
+   - Required by rules: `title` (str <=100), `game` (str <=40), `format` (str <=40), `entryFee` (num 0..50000), `prizePool` (num 0..500000), `maxSlots` (int 2..100), `filledSlots` (int 0..maxSlots), `status`, `createdAt` (`Timestamp`), `updatedAt` (`Timestamp`).
+   - Optional fields read by Android: `mapType` (default `"Bermuda"`), `perspective` (default `"TPP"`), `rank1Prize`, `rank2Prize`, `rank3Prize`, `rank4To10Prize`, `killBounty`, `dateTimeStr` (display string), `startTimeMillis` (long epoch ms), `roomId` (str), **`roomPassword`** (str — **NOT** `roomPass`!), `rules` (str), `customRuleBadge` (str), `bannerUrl` (str).
+   - **Exact `status` enum:** `UPCOMING` | `LOBBY_LOCKED` | `LIVE_SCRIM` | `VERIFICATION` | `COMPLETED` | `CANCELLED` (do **NOT** write `DRAFT` or `LIVE`).
 
-**Bottom Nav Bar Interaction & Styling Spec (matching the Android Client):**
-- Render the **Unfilled (Outline)** SVG when a tab is inactive and the **Filled** SVG when active, using `currentColor` so icons adapt seamlessly to Light & Dark mode.
-- Animate the state change between Unfilled and Filled with a smooth **blur-to-unblur crossfade** (`~280ms`, ease-in-out, slight blur peaking at the 50% midpoint with subtle scale morph).
-- Display the **tab name label ONLY when that specific page is open/active** (hide labels on inactive tabs).
-- On the **Profile Management** bottom nav button, display the user's/admin's **frameless circular profile picture** (no border/ring frame, generously sized) when a profile photo is applied, falling back to the Profile Management SVG below when no photo is set.
+3. **`tournaments/{tournamentId}/participants/{uid}`**
+   - Required: `userId` (str <=128), `username` (str <=60), `inGameName` (str <=40), `slotNumber` (int 1..100), `joinedAt` (`Timestamp`).
+   - Optional/Settlement fields: `freeFireId`, `kills` (int), `rank` (int), `prizeWon` (num), `checkedIn` (bool), `verified` (bool), `tierLabel`, `bio`, `matchesPlayed` (int), `wins` (int), `avatarUrl`.
+
+4. **`tournaments/{tournamentId}/lobby_messages/{msgId}`**
+   - Required: `userId`, `username`, `inGameName`, `slotNumber` (int 0..100; use `0` for admin/system), `channel` (`"ALL"` | `"SQUAD"` | `"TACTICAL"` | `"PINNED"`), `text` (str <=500), `createdAt` (`Timestamp`).
+   - Optional: `isPinned` (bool), `isSystemBot` (bool).
+
+5. **`transactions/{txId}`**
+   - Required: `userId`, `type` (`"DEPOSIT"` | `"WITHDRAWAL"` | `"ENTRY_FEE"` | `"PRIZE"` | `"TOKEN_CONVERSION"` | `"DAILY_REWARD"` | `"REFERRAL_BONUS"`), `amount` (num >0 && <=100000), `status` (`"COMPLETED"` | `"PENDING"` | `"FAILED"`), **`title`** (str <=140 — **NOT** `detail`!), `createdAt` (`Timestamp` — **NOT** epoch ms!).
+   - Optional: `referenceId` (str <=80), `utrNumber` (str <=32).
+
+6. **`deposit_orders/{orderId}`**
+   - Required: `userId`, `orderCode` (str <=32), `baseAmount` (num 10..50000), `exactAmount` (num where `baseAmount <= exactAmount < baseAmount + 1`), `upiId` (str <=80), `status` (`"PENDING"` | `"UTR_SUBMITTED"` | `"COMPLETED"` | `"REJECTED"` | `"EXPIRED"` | `"CANCELLED"`), `createdAt` (`Timestamp`), `updatedAt` (`Timestamp`).
+   - Optional: `utrNumber` (12-digit numeric string when submitted).
+
+7. **`withdrawal_requests/{reqId}`**
+   - Required: `userId`, `amount` (num 50..10000), `upiId` (str <=80), `status` (`"PENDING"` | `"PAID"` | `"REJECTED"`), `createdAt` (`Timestamp`), `updatedAt` (`Timestamp`).
+
+8. **`support_tickets/{ticketId}`**
+   - Required: `userId`, `ticketCode` (str <=32, e.g. `VRX-XXXXXX`), `category` (`"SUPPORT"` | `"BAN_APPEAL"` | `"DEPOSIT_DISPUTE"` | `"WITHDRAWAL"` | `"MATCH_DISPUTE"`), `subject` (str <=120), `message` (str <=1500), `status` (`"OPEN"` | `"IN_REVIEW"` | `"RESOLVED"`), `createdAt` (`Timestamp`), `updatedAt` (`Timestamp`).
+   - Optional: `adminReply` (str <=1500).
+
+9. **`banners/{bannerId}`**
+   - Fields: `title`, `subtitle`, `actionLabel` (default `"Explore"`), `actionType` (`"TOURNAMENT"` | `"WALLET"` | `"SUPPORT"` | `"NONE"`), `active` (bool), `createdAt` (`Timestamp`).
+   - Always generate a **new unique document ID** per new announcement so clients that dismissed an old banner see the new one.
+
+10. **`leaderboard/{entryId}`**
+    - Fields: `userId`, `username`, `game`, `wins` (int), `kills` (int), `earnings` (num), `updatedAt` (`Timestamp`).
+    - Tip: use `${gameKey}_${userId}` as deterministic doc ID so updates never duplicate rows.
+
+11. **`system_config/global`** (single document!)
+    - Fields: `upiId` (str), `merchantName` (str), **`maintenanceMode`** (bool — **NOT** `isMaintenance`!), `maintenanceMessage` (str), `minAppVersionCode` (int), `macrodroidEnabled` (bool), `updatedAt` (`Timestamp`).
+
+12. **`notifications/{notifId}`**
+    - Fields: `userId` (str; `""` when `isBroadcast == true`), `isBroadcast` (bool), `title` (str), **`body`** (str — **NOT** `message`!), `type` (`"ROOM_REVEAL"` | `"ANNOUNCEMENT"` | `"WALLET"` | `"SYSTEM"`), `actionRoute` (`"HOME"` | `"MATCHES"` | `"WALLET"` | `"PROFILE"` | or a specific `tournamentId`), `createdAt` (`Timestamp`).
+
+---
+
+### 3. Zero-Effort Admin Workflows (Atomic 1-Click Automation)
+
+Design every page so an admin can run the entire esports platform in seconds with minimal typing:
+
+1. **Dashboard (Home Tab) — Instant Command Center**
+   - Top live KPI strip: **Action Needed** counts (`UTR_SUBMITTED` deposits, `PENDING` withdrawals, `OPEN` tickets, `LIVE_SCRIM`/`VERIFICATION` matches), Total Prize Pool Active, Total Users.
+   - **Quick Actions bar** (1 click each): `+ New Match`, `Push Room ID/Pass`, `Approve Deposits`, `Broadcast Notice`, `Maintenance Toggle`.
+   - **Live Banner Publisher** with **inline mobile card preview** matching the Android Home Board UI card (`title`, `subtitle`, `actionLabel`, `actionType`, `active` switch). One-click preset chips (e.g., *"Room ID Live"*, *"Weekend Mega Scrim"*, *"Maintenance Alert"*) + instant Active/Hide toggle.
+   - **Live System Health card** wired to `system_config/global` (`maintenanceMode`, `macrodroidEnabled`, `upiId`, `merchantName`, `minAppVersionCode`) with dirty-state Save bar and confirmation modal before turning Maintenance Mode ON.
+
+2. **Matches Management (Fire Tab) — Templates, Room Push & Auto-Settle**
+   - **1-Click Match Templates & Duplicate Match:** Save/reuse presets (*"FF Max Squad • Bermuda"*, *"CS 4v4 Clash"*, *"Lone Wolf 1v1"*, *"BGMI Classic Erangel"*, *"CODM TDM"*). One-click **Clone** copies rules, prizes, map, and format while bumping start time +24h and resetting `filledSlots: 0`, `status: "UPCOMING"`, `roomId: ""`, `roomPassword: ""`.
+   - **1-Click Status Stepper:** Visual status pill progression (`UPCOMING` → `LOBBY_LOCKED` → `LIVE_SCRIM` → `VERIFICATION` → `COMPLETED` | `CANCELLED`) with automatic confirmation for destructive `CANCELLED` (offering **1-click Auto-Refund All Participants** back to `users.balance` + `transactions` records).
+   - **1-Click "Push Room ID & Pass" Action:** Single compact modal/drawer where admin enters `roomId` and `roomPassword` and clicks **Push Now**. One atomic `writeBatch` executes all 4 steps automatically:
+     1. Updates `tournaments/{id}` with `roomId`, `roomPassword`, `status: "LOBBY_LOCKED"`, `updatedAt: serverTimestamp()`.
+     2. Posts a pinned system message in `tournaments/{id}/lobby_messages` (`channel: "PINNED"`, `isPinned: true`, `isSystemBot: true`, `slotNumber: 0`).
+     3. Creates a broadcast `notifications` doc (`type: "ROOM_REVEAL"`, `isBroadcast: true`, `actionRoute: tournamentId`).
+     4. Copies a clean formatted share card (Room ID / Pass / Time) to clipboard for WhatsApp/Telegram/Discord!
+   - **Live Roster & Visual Auto-Settle Engine:**
+     - Real-time table/cards reading `tournaments/{id}/participants` with quick check-in toggle, search by IGN/UID/slot, and inline `kills` & `rank` stepper inputs.
+     - **Auto-Prize Calculator:** Automatically computes each player's payout from `rank1Prize`, `rank2Prize`, `rank3Prize`, `rank4To10Prize` + `kills * killBounty`, AND automatically **splits tied ranks equally** when two or more players share the same rank!
+     - Live total-check bar (`Calculated Payout` vs `Declared Prize Pool`) with warning badge if over budget.
+     - **1-Click "Settle & Pay All Winners" button** (atomic `writeBatch` / chunked batches <=400 ops): updates each participant's `rank`/`kills`/`prizeWon`, increments winner `users/{uid}` (`winningBalance`, `matchesPlayed`, `totalKills`, `totalWins`), creates `transactions` (`type: "PRIZE"`, `status: "COMPLETED"`, `title: "Prize — <matchTitle> (#<rank>)"`), upserts `leaderboard/{game}_{uid}`, creates personal `notifications` (`type: "WALLET"`), and marks tournament `status: "COMPLETED"`.
+     - **CSV Export** for tournament standings & quick **Paste/Pin Lobby Announcement** bar.
+
+3. **Wallet & Escrow Management (Wallet Tab) — Zero-Friction UTR & Payout Queues**
+   - **Sliding Pill Sub-Tabs:** `Deposits`, `Withdrawals`, `Ledger`.
+   - **Smart Deposit Queue (`deposit_orders`):**
+     - Automatically sorts **`UTR_SUBMITTED` first**, highlighted with a crisp amber/green badge, showing `orderCode`, `exactAmount` (with the unique paisa tail bolded for instant UPI bank-statement matching!), `baseAmount`, `utrNumber` (with 1-click Copy), player username/IGN, and age timer.
+     - **Duplicate UTR Warning:** Client-side check across all `deposit_orders` and `transactions` immediately flags any repeated 12-digit UTR in red so double-credits are impossible.
+     - **1-Click Approve Deposit** (atomic `runTransaction`): verifies order is still `PENDING` or `UTR_SUBMITTED`, flips `status: "COMPLETED"`, increments `users/{uid}.balance` by `baseAmount`, creates `transactions` (`type: "DEPOSIT"`, `status: "COMPLETED"`, `title: "UPI Deposit • <orderCode>"`, `referenceId: orderCode`, `utrNumber`), and sends a `WALLET` notification to the user.
+     - **1-Click Reject Deposit:** flips `status: "REJECTED"` with quick reason chips (*"UTR Not Found"*, *"Amount Mismatch"*, *"Duplicate Screenshot"*), and sends a `WALLET` notification explaining why.
+   - **Smart Withdrawal Queue (`withdrawal_requests`):**
+     - Shows player UPI ID with **1-click Copy UPI** + **1-click Open UPI Deep Link** (`upi://pay?pa=<upiId>&am=<amount>&cu=INR`) so an admin on a phone can pay directly from GPay/PhonePe/Paytm and come right back to tap **Mark Paid**!
+     - **1-Click Mark Paid** (atomic): flips `status: "PAID"` and writes/updates `transactions` (`type: "WITHDRAWAL"`, `status: "COMPLETED"`).
+     - **1-Click Reject & Auto-Refund** (atomic): flips `status: "REJECTED"`, refunds `amount` back to `users/{uid}.winningBalance`, logs refund `transactions` record, and notifies user.
+   - **Ledger Viewer (`transactions`):** Search by UID/title/UTR, filter by `type` & `status`, click any row for a clean receipt drawer matching the Android Tactile Receipt card, plus CSV export.
+
+4. **Players & Support Management (Profile Tab)**
+   - **Sliding Pill Sub-Tabs:** `Players`, `Support Tickets`, `Admin Settings`.
+   - **Fast Player Directory (`users`):** Instant search by `inGameName`, `username`, `freeFireId`, `email`, or `uid`. Filter pills: `All`, `Banned`, `Suspended`, `Restricted State`.
+     - Slide-over detail drawer showing balances (`balance`, `winningBalance`, `bonusBalance`, `tokens`), career stats, referral metrics, UPI ID, state compliance status, and **1-click quick actions**:
+       - **Adjust VT / Bonus / Tokens** (requires reason note; atomically updates `users` + logs matching `transactions` record so audit trail is always intact!).
+       - **Suspend / Unsuspend** & **Ban / Unban** with canned reason chips (*"Emulator Detected"*, *"Teaming"*, *"Payment Abuse"*, *"Fair Play Review"*).
+       - **Send Direct Alert** (creates targeted `notifications` doc).
+       - **Reset Free Fire UID** or toggle `role` (careful confirm dialog).
+   - **Fast Support Desk (`support_tickets`):**
+     - Live queue filtered by `OPEN`, `IN_REVIEW`, `RESOLVED`, and category (`BAN_APPEAL`, `DEPOSIT_DISPUTE`, `WITHDRAWAL`, `MATCH_DISPUTE`, `SUPPORT`).
+     - **1-Click Canned Reply Chips** (e.g., *"UTR verified & credited"*, *"Please share 12-digit UTR"*, *"Withdrawal sent to your UPI"*, *"Appeal reviewed — unbanned"*, *"Match replay under verification"*).
+     - Click reply chip → auto-fills `adminReply` → one tap **Save & Mark Resolved** (also sends a `SYSTEM` notification to the user with the ticket code!).
+   - **Admin Settings:** Theme toggle (`Dark` / `Light` / `System`), sound/toast prefs, compact density toggle, signed-in admin card, and shortcut cheat-sheet.
+
+---
+
+### 4. Power-Admin Ergonomics (Built to Save Time Daily)
+- **Command Palette (`Cmd/Ctrl + K`):** Jump instantly to any match, player, ticket, deposit order, or trigger actions (*"New Match"*, *"Push Room ID"*, *"Toggle Maintenance"*, *"Approve Next UTR"*).
+- **Optimistic UI + Instant Undo Toasts:** Show clear success/error toasts with retry on network blips; require a crisp inline confirm modal only for irreversible or money-moving actions.
+- **Mobile-Browser Excellence:** Every table gracefully turns into swipe-friendly stacked cards on `< 768px` widths with `>= 44px` tap targets, so an admin can approve a UTR or push a room password comfortably with one thumb from their phone!
+- **Auto-Save Drafts:** Save unsaved tournament creation drafts to `localStorage` so closing the tab never loses progress.
+- **Zero Dead Buttons:** Every button, filter, export, and toggle MUST be wired to real live Firestore queries/writes — no mock rows, no fake analytics charts.
+
+---
+
+### 5. Visual Design & Bottom Navigation Parity (GFF Devanagari + Liquid Glass)
+- **Typography:** Load and use **`GFF Devanagari`** as the primary UI typeface across headings, labels, body, and numeric counters (`tabular-nums` for VT balances, UTRs, slot numbers, and countdowns) to match the Android client 1:1.
+- **Theme Parity:** Match the Android **Obsidian Dark** (`#050507` ground, `#101015` elevated card, subtle `1px` specular hairline border, crisp `#FFFFFF` ink, Emerald `#34D399` success, Amber `#FBBF24` warning, Rose `#FB7185` error) and **Porcelain Light** (`#F5F6FA` ground, `#FFFFFF` card) themes with instant switching and zero harsh neon clutter.
+- **Navigation Shell:**
+  - **Desktop (`>= 1024px`):** Clean collapsible left rail with the exact 4 primary tabs + live count pills + quick action CTA.
+  - **Mobile / Tablet (`< 1024px`):** Floating **BitChord-style Liquid Glass Bottom Navigation Bar** — translucent frosted pill container (`backdrop-filter: blur(22px) saturate(165%)`, subtle specular top inner highlight, smooth sliding active selection capsule) housing **`Home`**, **`Matches`**, and **`Wallet`**, paired with a **detached circular `Profile` orb** on the right displaying the admin's frameless circular Google photo (falling back to the custom Profile SVG below when no photo is present).
+- **Motion & Scroll Transitions:**
+  - **Progressive Top Nav Bar Fade & Blur Transition (Mandatory — Matches Android Profile Settings):**
+    - Place a fixed/sticky top header (`position: sticky; top: 0; z-index: 40;`) with an overlaid **multi-stop vertical fade & progressive blur scrim** extending softly below the header height (`calc(var(--header-h) + 22px)`) so scrolled cards, KPI strips, and table rows **melt smoothly underneath the top bar with zero hard horizontal cut line**.
+    - Reference CSS recipe:
+      ```css
+      .top-nav-scrim {
+        position: sticky; /* or fixed top: 0 left: 0 right: 0 */
+        top: 0;
+        z-index: 40;
+        pointer-events: none;
+        height: calc(64px + 22px);
+        background: linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--page-bg) 96%, transparent) 0%,
+          color-mix(in srgb, var(--page-bg) 86%, transparent) 35%,
+          color-mix(in srgb, var(--page-bg) 42%, transparent) 68%,
+          transparent 100%
+        );
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        mask-image: linear-gradient(to bottom, #000 52%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, #000 52%, transparent 100%);
+      }
+      .top-nav-scrim > * { pointer-events: auto; }
+      ```
+    - Content starts directly beneath the header in flow with matching top scroll padding so on initial load the header sits cleanly above content, and as the admin scrolls down, headings, cards, and action rows dissolve upward behind the soft frosted fade without clipping abruptly.
+  - **Thinking Orbs Loading State (`thinking-orbs` parity):** Use semantic dotted 2D-canvas orbs (`working`, `searching`, `solving`, `connecting`, `weaving`) instead of generic spinning circles across Firestore queue loads, settlement actions, and search states.
+  - **Skeleton-to-Data Blur Crossfade (`.t-skel`):** Loop a soft skeleton pulse (`1.0 → 0.5 → 1.0`, `1000ms`) paired with a live Thinking Orb pill while loading, then crossfade & unblur (`3.5px → 0px`, `scale 0.982 → 1.0`, `400ms cubic-bezier(0.22, 1, 0.36, 1)`) directly into real Firestore rows/cards with zero layout jump.
+  - Smooth **sliding pill indicator** (`250ms cubic-bezier(0.22, 1, 0.36, 1)`) on all tab bars and filter strips.
+  - **Texts reveal** (`500ms` staggered fade + `12px` lift + `3px` blur-to-crisp) on view headlines/KPIs.
+  - **Blur-to-unblur crossfade** (`~280ms`, ease-in-out) between unfilled & filled SVG nav icons; show text label **only** on the active tab (inside the floating pill / orb).
+  - Respect `prefers-reduced-motion: reduce`.
+
+---
+
+### 6. Official Bottom Navigation Bar Iconography & Brand SVG Vectors (Mandatory Parity)
+Use these **exact** custom SVG vectors on the **Admin Panel Navigation** for all 4 primary tabs — do NOT substitute generic Material/Lucide icons:
+- **Home icon** → **Home Dashboard** (KPIs, banners, system config, quick actions)
+- **Fire / Flame icon** → **Matches Management** (tournaments, templates, room push, live rosters, auto-settlement)
+- **Wallet icon** → **Wallet Management** (UTR deposit queue, UPI withdrawal queue, receipt ledger)
+- **Profile icon** → **Players & Support** (player directory, VT adjustments, bans/suspensions, support tickets, settings)
+
+Render the **Unfilled (Outline)** SVG when inactive and the **Filled** SVG when active using `currentColor` so icons adapt seamlessly to Light & Dark mode.
 
 #### 1. Home Dashboard — Unfilled (Inactive)
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -130,10 +246,21 @@ Use these **exact** custom SVG vectors on the **Admin Panel Bottom Navigation Ba
   <path d="M5 18.5714C5 16.0467 7.0467 14 9.57143 14H14.4286C16.9533 14 19 16.0467 19 18.5714C19 20.465 17.465 22 15.5714 22H8.42857C6.53502 22 5 20.465 5 18.5714Z" fill="currentColor"/>
 </svg>
 
-### 9. Security & Supply Chain Standards
+### 7. Security, Auditability & Supply Chain Standards
+- Enforce Google Sign-In verified email check (`anantisback47@gmail.com`) in both UI routing and Firestore Security Rules (`isAdmin()`).
+- Log every balance adjustment, deposit approval/rejection, withdrawal payout/refund, and match settlement as an immutable `transactions` entry with `serverTimestamp()`.
+- Protect against double-credits/double-refunds with Firestore `runTransaction` and client-side duplicate 12-digit UTR checks.
 - Keep `.github/dependabot.yml`, `SECURITY.md` (`service.veloxyra@gmail.com`), and `.github/CODEOWNERS` active and enforced on protected branches.
 ```
 
 ---
 
-<sub>Synchronized with **VeloRix Android Client `V1-0.0-Dev`** (`com.tournaments.velorix`) • Maintained by **VX-ANANT**.</sub>
+## Quick Verification Checklist (Run After Updating Your Web Admin Panel)
+- [ ] Firebase Web SDK connects to **named database** `ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36` (not `(default)`).
+- [ ] Admin Google Sign-In accepts only verified `anantisback47@gmail.com`.
+- [ ] All date fields written by the Web Admin use `serverTimestamp()`.
+- [ ] Room credentials write `roomPassword` (not `roomPass`), tournaments use `LIVE_SCRIM` (not `LIVE`), transactions use `title` (not `detail`), notifications use `body` (not `message`), and `system_config/global` uses `maintenanceMode` (not `isMaintenance`).
+- [ ] 1-click Deposit Approve, Withdrawal Reject+Refund, Room Push, and Match Settle all use atomic transactions/batches and reflect instantly inside the Android app.
+- [ ] Mobile viewport (`< 768px`) displays the frosted BitChord-style bottom dock with all 4 exact SVG icons and the detached circular Profile orb.
+
+<sub>Synchronized with **VeloRix Android Client `V1-0.0-Dev`** (`com.tournaments.velorix`) • Live Named Firestore Schema • Maintained by **VX-ANANT**.</sub>

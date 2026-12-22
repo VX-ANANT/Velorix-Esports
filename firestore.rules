@@ -1,0 +1,339 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'anantisback47@gmail.com';
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserCreate(data) {
+      return data.keys().hasAll([
+          'username', 'email', 'balance', 'winningBalance', 'bonusBalance',
+          'tokens', 'role', 'banned', 'suspended', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.username, 60) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.balance is number && data.balance == 0 &&
+        data.winningBalance is number && data.winningBalance == 0 &&
+        data.bonusBalance is number && data.bonusBalance == 0 &&
+        data.tokens is int && data.tokens == 0 &&
+        data.role == 'PLAYER' &&
+        data.banned == false &&
+        data.suspended == false &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOwnerUserUpdate(existing, incoming) {
+      let changed = incoming.diff(existing).affectedKeys();
+      let allowedKeys = [
+        'username', 'freeFireId', 'inGameName', 'bio', 'upiId', 'state',
+        'ageVerified', 'legalConsentAccepted', 'coolingOffUntil',
+        'loginStreak', 'lastLoginClaimDate', 'tokens', 'bonusBalance',
+        'balance', 'winningBalance', 'matchesPlayed', 'updatedAt'
+      ];
+      let immutablePreserved =
+        incoming.role == existing.role &&
+        incoming.banned == existing.banned &&
+        incoming.suspended == existing.suspended &&
+        incoming.createdAt == existing.createdAt &&
+        (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
+      let safeBalances =
+        incoming.balance is number && incoming.balance >= 0 && incoming.balance <= existing.balance &&
+        incoming.winningBalance is number && incoming.winningBalance >= 0 && incoming.winningBalance <= existing.winningBalance &&
+        incoming.bonusBalance is number && incoming.bonusBalance >= 0 &&
+        incoming.tokens is int && incoming.tokens >= 0 &&
+        // Bonus balance can only increase when exchanging at least 10 tokens per 1 VT bonus
+        (incoming.bonusBalance <= existing.bonusBalance ||
+          (existing.tokens - incoming.tokens) + 0.01 >= (incoming.bonusBalance - existing.bonusBalance) * 10) &&
+        // Tokens can increase by at most 50 per daily streak claim
+        (incoming.tokens - existing.tokens) <= 50;
+      return changed.hasOnly(allowedKeys) &&
+        immutablePreserved &&
+        safeBalances &&
+        isNonEmptyString(incoming.username, 60) &&
+        isOptionalString(incoming, 'freeFireId', 32) &&
+        isOptionalString(incoming, 'inGameName', 40) &&
+        isOptionalString(incoming, 'bio', 200) &&
+        isOptionalString(incoming, 'upiId', 80) &&
+        isOptionalString(incoming, 'state', 60) &&
+        isValidTimestamp(incoming.updatedAt);
+    }
+
+    function isValidParticipant(data) {
+      return data.keys().hasAll(['userId', 'username', 'inGameName', 'slotNumber', 'joinedAt']) &&
+        isNonEmptyString(data.userId, 128) &&
+        isNonEmptyString(data.username, 60) &&
+        isNonEmptyString(data.inGameName, 40) &&
+        data.slotNumber is int && data.slotNumber >= 1 && data.slotNumber <= 100 &&
+        isValidTimestamp(data.joinedAt);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'type', 'amount', 'status', 'title', 'createdAt']) &&
+        isNonEmptyString(data.userId, 128) &&
+        data.type in ['DEPOSIT', 'WITHDRAWAL', 'ENTRY_FEE', 'PRIZE', 'TOKEN_CONVERSION', 'DAILY_REWARD', 'REFERRAL_BONUS'] &&
+        data.amount is number && data.amount > 0 && data.amount <= 100000 &&
+        data.status in ['COMPLETED', 'PENDING', 'FAILED'] &&
+        isNonEmptyString(data.title, 140) &&
+        isOptionalString(data, 'referenceId', 80) &&
+        isOptionalString(data, 'utrNumber', 32) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDepositOrder(data) {
+      return data.keys().hasAll([
+          'userId', 'orderCode', 'baseAmount', 'exactAmount', 'upiId', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.userId, 128) &&
+        isNonEmptyString(data.orderCode, 32) &&
+        data.baseAmount is number && data.baseAmount >= 10 && data.baseAmount <= 50000 &&
+        data.exactAmount is number && data.exactAmount >= data.baseAmount && data.exactAmount < data.baseAmount + 1 &&
+        isNonEmptyString(data.upiId, 80) &&
+        data.status in ['PENDING', 'UTR_SUBMITTED', 'COMPLETED', 'REJECTED', 'EXPIRED', 'CANCELLED'] &&
+        isOptionalString(data, 'utrNumber', 32) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.keys().hasAll(['userId', 'amount', 'upiId', 'status', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.userId, 128) &&
+        data.amount is number && data.amount >= 50 && data.amount <= 10000 &&
+        isNonEmptyString(data.upiId, 80) &&
+        data.status in ['PENDING', 'PAID', 'REJECTED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['userId', 'ticketCode', 'category', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.userId, 128) &&
+        isNonEmptyString(data.ticketCode, 32) &&
+        data.category in ['SUPPORT', 'BAN_APPEAL', 'DEPOSIT_DISPUTE', 'WITHDRAWAL', 'MATCH_DISPUTE'] &&
+        isNonEmptyString(data.subject, 120) &&
+        isNonEmptyString(data.message, 1500) &&
+        data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED'] &&
+        isOptionalString(data, 'adminReply', 1500) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTournament(data) {
+      return data.keys().hasAll([
+          'title', 'game', 'format', 'entryFee', 'prizePool', 'maxSlots', 'filledSlots', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.title, 100) &&
+        isNonEmptyString(data.game, 40) &&
+        isNonEmptyString(data.format, 40) &&
+        data.entryFee is number && data.entryFee >= 0 && data.entryFee <= 50000 &&
+        data.prizePool is number && data.prizePool >= 0 && data.prizePool <= 500000 &&
+        data.maxSlots is int && data.maxSlots >= 2 && data.maxSlots <= 100 &&
+        data.filledSlots is int && data.filledSlots >= 0 && data.filledSlots <= data.maxSlots &&
+        data.status in ['UPCOMING', 'LOBBY_LOCKED', 'LIVE_SCRIM', 'VERIFICATION', 'COMPLETED', 'CANCELLED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserCreate(request.resource.data);
+      allow update: if isAdmin() || (isOwner(userId) && isValidOwnerUserUpdate(resource.data, request.resource.data));
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /tournaments/{tournamentId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidTournament(request.resource.data);
+      allow delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSlots', 'updatedAt']) &&
+        request.resource.data.filledSlots is int &&
+        request.resource.data.filledSlots == resource.data.filledSlots + 1 &&
+        request.resource.data.filledSlots <= resource.data.maxSlots &&
+        isValidTimestamp(request.resource.data.updatedAt)
+      );
+
+      match /participants/{participantId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() &&
+          participantId == request.auth.uid &&
+          request.resource.data.userId == request.auth.uid &&
+          isValidParticipant(request.resource.data);
+        allow update: if isAdmin() || (
+          isSignedIn() &&
+          participantId == request.auth.uid &&
+          resource.data.userId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn']) &&
+          request.resource.data.checkedIn is bool
+        );
+        allow delete: if isAdmin();
+      }
+
+      match /lobby_messages/{msgId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() &&
+          request.resource.data.userId == request.auth.uid &&
+          isNonEmptyString(request.resource.data.username, 60) &&
+          isNonEmptyString(request.resource.data.inGameName, 40) &&
+          request.resource.data.slotNumber is int &&
+          request.resource.data.slotNumber >= 0 && request.resource.data.slotNumber <= 100 &&
+          request.resource.data.channel in ['ALL', 'SQUAD', 'TACTICAL', 'PINNED'] &&
+          isNonEmptyString(request.resource.data.text, 500) &&
+          isValidTimestamp(request.resource.data.createdAt);
+        allow update, delete: if isAdmin();
+      }
+
+      // Live Room ID & Password push subcollection: readable only by registered participants or Admin.
+      match /room_credentials/{credId} {
+        allow read: if isSignedIn() && (
+          isAdmin() ||
+          exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid))
+        );
+        allow write: if isAdmin();
+      }
+    }
+
+    // Targeted per-user account alerts (INFO | WARNING | SUSPENDED).
+    // Client can ONLY update acknowledgedAt on non-SUSPENDED alerts owned by them.
+    match /users/{userId}/alerts/{alertId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        resource.data.severity != 'SUSPENDED' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acknowledgedAt']) &&
+        isValidTimestamp(request.resource.data.acknowledgedAt)
+      );
+    }
+
+    // Admin-controlled global configuration (system_status, android_release). Read-only for clients.
+    match /app_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Admin manual broadcasts (ALL_USERS | SPECIFIC_USER | TOURNAMENT). Read-only for targeted clients.
+    match /broadcasts/{broadcastId} {
+      allow get, list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.targetAudience == 'ALL_USERS' ||
+        (resource.data.targetAudience == 'SPECIFIC_USER' && resource.data.targetId == request.auth.uid) ||
+        (resource.data.targetAudience == 'TOURNAMENT' &&
+          resource.data.targetId is string &&
+          exists(/databases/$(database)/documents/tournaments/$(resource.data.targetId)/participants/$(request.auth.uid)))
+      );
+      allow write: if isAdmin();
+    }
+
+    match /transactions/{txId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidTransaction(request.resource.data) &&
+        (isAdmin() || (
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.type in ['ENTRY_FEE', 'WITHDRAWAL', 'TOKEN_CONVERSION', 'DAILY_REWARD']
+        ));
+      allow update, delete: if isAdmin();
+    }
+
+    match /deposit_orders/{orderId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'PENDING' &&
+        isValidDepositOrder(request.resource.data);
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        resource.data.status == 'PENDING' &&
+        isValidTimestamp(request.resource.data.updatedAt) &&
+        (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utrNumber', 'status', 'updatedAt']) &&
+            request.resource.data.status == 'UTR_SUBMITTED' &&
+            request.resource.data.utrNumber is string &&
+            request.resource.data.utrNumber.matches('^[0-9]{12}$')
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            request.resource.data.status == 'CANCELLED'
+          )
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /withdrawal_requests/{reqId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'PENDING' &&
+        isValidWithdrawal(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'OPEN' &&
+        isValidTicket(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /banners/{bannerId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /leaderboard/{entryId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /system_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow get, list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.isBroadcast == true ||
+        isAdmin()
+      );
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

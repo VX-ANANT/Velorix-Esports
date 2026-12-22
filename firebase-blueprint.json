@@ -1,0 +1,257 @@
+{
+  "databaseId": "ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36",
+  "entities": {
+    "UserProfile": {
+      "collection": "users/{userId}",
+      "description": "Authenticated player profile, VT wallet balances, combat tokens, daily streak, referral stats, and PROG/DPDP compliance state.",
+      "fields": {
+        "username": "string",
+        "email": "string",
+        "balance": "number",
+        "winningBalance": "number",
+        "bonusBalance": "number",
+        "tokens": "integer",
+        "loginStreak": "integer",
+        "lastLoginClaimDate": "string",
+        "freeFireId": "string",
+        "inGameName": "string",
+        "bio": "string",
+        "upiId": "string",
+        "referralCode": "string",
+        "referredBy": "string",
+        "referralCount": "integer",
+        "referralEarnings": "number",
+        "matchesPlayed": "integer",
+        "totalKills": "integer",
+        "totalWins": "integer",
+        "role": "string (PLAYER | ADMIN)",
+        "banned": "boolean",
+        "banReason": "string",
+        "suspended": "boolean",
+        "suspendReason": "string",
+        "state": "string",
+        "ageVerified": "boolean",
+        "legalConsentAccepted": "boolean",
+        "coolingOffUntil": "integer",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Tournament": {
+      "collection": "tournaments/{tournamentId}",
+      "description": "Esports tournament event with entry fee, rank prize breakdown, kill bounty, slot capacity, and room credentials.",
+      "fields": {
+        "title": "string",
+        "game": "string",
+        "format": "string",
+        "mapType": "string",
+        "perspective": "string",
+        "entryFee": "number",
+        "prizePool": "number",
+        "rank1Prize": "number",
+        "rank2Prize": "number",
+        "rank3Prize": "number",
+        "rank4To10Prize": "number",
+        "killBounty": "number",
+        "maxSlots": "integer",
+        "filledSlots": "integer",
+        "dateTimeStr": "string",
+        "startTimeMillis": "integer",
+        "status": "string (UPCOMING | LOBBY_LOCKED | LIVE_SCRIM | VERIFICATION | COMPLETED | CANCELLED)",
+        "roomId": "string",
+        "roomPassword": "string",
+        "rules": "string",
+        "customRuleBadge": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "TournamentParticipant": {
+      "collection": "tournaments/{tournamentId}/participants/{participantId}",
+      "description": "Joined player slot record for a specific tournament.",
+      "fields": {
+        "userId": "string",
+        "username": "string",
+        "inGameName": "string",
+        "freeFireId": "string",
+        "slotNumber": "integer",
+        "kills": "integer",
+        "rank": "integer",
+        "prizeWon": "number",
+        "joinedAt": "timestamp"
+      }
+    },
+    "Transaction": {
+      "collection": "transactions/{txId}",
+      "description": "Immutable financial ledger record for deposits, withdrawals, tournament entry fees, prizes, and token rewards.",
+      "fields": {
+        "userId": "string",
+        "type": "string (DEPOSIT | WITHDRAWAL | ENTRY_FEE | PRIZE | TOKEN_CONVERSION | DAILY_REWARD | REFERRAL_BONUS)",
+        "amount": "number",
+        "status": "string (COMPLETED | PENDING | FAILED)",
+        "title": "string",
+        "referenceId": "string",
+        "utrNumber": "string",
+        "createdAt": "timestamp"
+      }
+    },
+    "DepositOrder": {
+      "collection": "deposit_orders/{orderId}",
+      "description": "UPI deposit order with unique paise amount for MacroDroid auto-matching and manual 12-digit UTR verification.",
+      "fields": {
+        "userId": "string",
+        "orderCode": "string",
+        "baseAmount": "number",
+        "exactAmount": "number",
+        "upiId": "string",
+        "status": "string (PENDING | UTR_SUBMITTED | COMPLETED | REJECTED | EXPIRED)",
+        "utrNumber": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "WithdrawalRequest": {
+      "collection": "withdrawal_requests/{reqId}",
+      "description": "UPI payout request from user Winnings Wallet (50 VT - 10,000 VT).",
+      "fields": {
+        "userId": "string",
+        "amount": "number",
+        "upiId": "string",
+        "status": "string (PENDING | PAID | REJECTED)",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "SupportTicket": {
+      "collection": "support_tickets/{ticketId}",
+      "description": "VRX-prefixed support, dispute, or ban appeal ticket.",
+      "fields": {
+        "userId": "string",
+        "ticketCode": "string",
+        "category": "string (SUPPORT | BAN_APPEAL | DEPOSIT_DISPUTE | WITHDRAWAL | MATCH_DISPUTE)",
+        "subject": "string",
+        "message": "string",
+        "status": "string (OPEN | IN_REVIEW | RESOLVED)",
+        "adminReply": "string",
+        "createdAt": "timestamp",
+        "updatedAt": "timestamp"
+      }
+    },
+    "Banner": {
+      "collection": "banners/{bannerId}",
+      "description": "Real-time admin announcement banner shown on Home.",
+      "fields": {
+        "title": "string",
+        "subtitle": "string",
+        "actionLabel": "string",
+        "actionType": "string (TOURNAMENT | WALLET | SUPPORT | NONE)",
+        "active": "boolean",
+        "createdAt": "timestamp"
+      }
+    },
+    "LeaderboardEntry": {
+      "collection": "leaderboard/{entryId}",
+      "description": "Season hall-of-fame standings entry.",
+      "fields": {
+        "userId": "string",
+        "username": "string",
+        "game": "string",
+        "wins": "integer",
+        "kills": "integer",
+        "earnings": "number",
+        "updatedAt": "timestamp"
+      }
+    },
+    "SystemConfig": {
+      "collection": "system_config/{docId}",
+      "description": "Global platform configuration including UPI VPA, maintenance mode, and MacroDroid toggle.",
+      "fields": {
+        "upiId": "string",
+        "merchantName": "string",
+        "maintenanceMode": "boolean",
+        "maintenanceMessage": "string",
+        "minAppVersionCode": "integer",
+        "macrodroidEnabled": "boolean",
+        "updatedAt": "timestamp"
+      }
+    },
+    "NotificationItem": {
+      "collection": "notifications/{notifId}",
+      "description": "Real-time player-targeted or global broadcast notification alerts displayed in the Minimal Dark Glass popup and Notification Center.",
+      "fields": {
+        "userId": "string",
+        "isBroadcast": "boolean",
+        "title": "string",
+        "body": "string",
+        "type": "string (ROOM_REVEAL | ANNOUNCEMENT | WALLET | SYSTEM)",
+        "actionRoute": "string",
+        "createdAt": "timestamp"
+      }
+    },
+    "SystemStatus": {
+      "collection": "app_config/system_status",
+      "description": "Admin-controlled maintenance kill-switch with resume countdown and admin bypass.",
+      "fields": {
+        "maintenanceMode": "boolean",
+        "title": "string",
+        "message": "string",
+        "estimatedResumeAt": "integer",
+        "allowAdminBypass": "boolean"
+      }
+    },
+    "AndroidRelease": {
+      "collection": "app_config/android_release",
+      "description": "Admin-controlled optional or mandatory APK release metadata with SHA-256 verification.",
+      "fields": {
+        "latestVersionCode": "integer",
+        "latestVersionName": "string",
+        "minSupportedVersionCode": "integer",
+        "isMandatory": "boolean",
+        "apkDownloadUrl": "string",
+        "apkSizeMb": "string",
+        "sha256Checksum": "string",
+        "releaseTitle": "string",
+        "changelog": "array<string>",
+        "pushedAt": "integer"
+      }
+    },
+    "AdminBroadcast": {
+      "collection": "broadcasts/{broadcastId}",
+      "description": "Manual Admin Push broadcast targeting all users, a specific user, or joined tournament participants.",
+      "fields": {
+        "id": "string",
+        "targetAudience": "string (ALL_USERS | SPECIFIC_USER | TOURNAMENT)",
+        "targetId": "string",
+        "category": "string (OFFICIAL_ALERT | ANNOUNCEMENT | URGENT | PROMO | PRIZE | MATCH_UPDATE)",
+        "title": "string",
+        "message": "string",
+        "bannerImageUrl": "string",
+        "deepLinkRoute": "string",
+        "showFloatingBanner": "boolean",
+        "createdAt": "integer"
+      }
+    },
+    "UserAlert": {
+      "collection": "users/{userId}/alerts/{alertId}",
+      "description": "Targeted account alert (INFO | WARNING | SUSPENDED). Clients may only write acknowledgedAt on non-SUSPENDED alerts.",
+      "fields": {
+        "id": "string",
+        "severity": "string (INFO | WARNING | SUSPENDED)",
+        "title": "string",
+        "message": "string",
+        "requiresAcknowledgement": "boolean",
+        "acknowledgedAt": "timestamp"
+      }
+    },
+    "RoomCredentials": {
+      "collection": "tournaments/{matchId}/room_credentials/{credId}",
+      "description": "Live room ID and password credentials readable strictly by joined tournament participants or Admin.",
+      "fields": {
+        "roomId": "string",
+        "roomPassword": "string",
+        "publishedAt": "integer",
+        "publishedByAdmin": "string"
+      }
+    }
+  }
+}

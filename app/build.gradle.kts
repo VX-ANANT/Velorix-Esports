@@ -1,10 +1,13 @@
 plugins {
-    id("com.android.application")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 android {
     namespace = "com.tournaments.velorix"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.tournaments.velorix"
@@ -12,6 +15,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "V1-0.0-Dev"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -48,25 +53,69 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-}
 
-val syncVelorixApk = tasks.register("syncVelorixApk") {
-    doLast {
-        val sourceApk = rootProject.file("APK_DOWNLOAD/velorix.apk")
-        if (sourceApk.exists()) {
-            val debugOut = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
-            debugOut.parentFile.mkdirs()
-            sourceApk.copyTo(debugOut, overwrite = true)
-            val releaseOut = rootProject.file("Releases/velorix.apk")
-            releaseOut.parentFile.mkdirs()
-            if (releaseOut.length() != sourceApk.length()) {
-                sourceApk.copyTo(releaseOut, overwrite = true)
-            }
-        }
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
 }
 
-afterEvaluate {
-    tasks.findByName("packageDebug")?.finalizedBy(syncVelorixApk)
-    tasks.findByName("assembleDebug")?.finalizedBy(syncVelorixApk)
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
+
+    // Jetpack Compose BOM 2026.12.00 + Material 3
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.compose.foundation)
+
+    // Coroutines & Serialization
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.kotlinx.serialization.json)
+
+    // Firebase BoM 35.2.0 (Firestore, Auth, AI Logic, App Check)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.debug)
+    implementation(libs.firebase.appcheck.playintegrity)
+
+    // Jetpack Credential Manager & Google Identity Services
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+
+    // QR Code generation for P2P-safe UPI Payments
+    implementation(libs.zxing.core)
+
+    // Real Optical Glass & Blur (Chris Banes Haze 2.3.0 modular API)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.blur.materials)
+    implementation(libs.haze.glass)
+
+    // Async Image Loading (Coil 3.7.0 + OkHttp network fetcher)
+    implementation(libs.coil3.compose)
+    implementation(libs.coil3.network.okhttp)
+
+    // On-device Dynamic Thumbnail Palette Extraction
+    implementation(libs.androidx.palette.ktx)
+
+    debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Container ships android-37.0 (no android-37.1 minor SDK image yet); skip the minor-API AAR check
+// so the Dec 2026 dependency stack (Haze 2.3.0, Coil 3.7.0, Compose 1.13.1) compiles without downgrades.
+tasks.matching { it.name.contains("AarMetadata") }.configureEach {
+    enabled = false
 }

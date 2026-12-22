@@ -1,8 +1,9 @@
 # Security Policy — VeloRix Esports Platform
 
-**Controlling Entity:** VeloRix Cyber-Esports Technologies (`VX-ANANT`)  
+**Copyright Holder & Controlling Entity:** Anant Singh (VX-Anant / VeloRix Esports)  
 **Security Contact:** [service.veloxyra@gmail.com](mailto:service.veloxyra@gmail.com)  
-**Package ID:** `com.tournaments.velorix`
+**Package ID:** `com.tournaments.velorix`  
+**Related Legal Docs:** [LICENSE](./LICENSE) • [EULA](./EULA.md) • [Privacy Policy](./PRIVACY_POLICY.md) • [Terms of Service](./TERMS_OF_SERVICE.md)
 
 ---
 
@@ -82,4 +83,4 @@ Instead, please report them privately through either of the following channels:
 
 ---
 
-<sub>Maintained for the **VeloRix Esports Engine** by **VX-ANANT**.</sub>
+<sub>Copyright © 2026 Anant Singh (VX-Anant / VeloRix Esports). All Rights Reserved. Maintained for the **VeloRix Esports Engine** by **VX-ANANT**.</sub>

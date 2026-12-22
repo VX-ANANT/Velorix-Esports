@@ -1,9 +1,10 @@
 # VELORIX CIPHER-DEFENSE & DPDP DATA SOVEREIGNTY CHARTER
 
-**Operational Epoch:** September 19, 2026  
+**Operational Epoch:** December 15, 2026  
 **Security Clearance Version:** 4.2.0-SENTINEL  
-**Controlling Entity:** VeloRix Cyber-Esports Technologies (Command Operator: VX-ANANT)  
+**Copyright Holder & Controlling Entity:** Anant Singh (VX-Anant / VeloRix Esports)  
 **Chief Data Sentry & Grievance Arbiter:** [service.veloxyra@gmail.com](mailto:service.veloxyra@gmail.com)  
+**Related Legal Documents:** [Proprietary License](./LICENSE) • [APK EULA](./EULA.md) • [Terms of Service](./TERMS_OF_SERVICE.md) • [Security Policy](./SECURITY.md) • [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
 
 ---
 
@@ -95,4 +96,4 @@ In compliance with Rule 3(2) of the Information Technology (Intermediary Guideli
 - **Response Timeline:** All inquiries, grievances, or legal data requests are acknowledged within 24 hours and addressed within 15 business days.
 
 ---
-<sub>This document is binding upon all participants of the VeloRix Esports Platform.</sub>
+<sub>Copyright © 2026 Anant Singh (VX-Anant / VeloRix Esports). All Rights Reserved. This document is binding upon all participants of the VeloRix Esports Platform.</sub>

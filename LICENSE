@@ -1,0 +1,89 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Anant Singh (VX-Anant / VeloRix Esports).
+All Rights Reserved.
+
+================================================================================
+1. OWNERSHIP & EXCLUSIVE RIGHTS
+================================================================================
+
+This repository and all of its contents — including, without limitation, source
+code, compiled Android packages (APKs), build scripts, architecture documents,
+UI layouts, shaders, sound effects, configuration files, and documentation
+(collectively, the "Software") — are the exclusive proprietary intellectual
+property of Anant Singh (VX-Anant / VeloRix Esports) ("Licensor").
+
+Visibility of this repository on GitHub ("source-available" viewing) does NOT
+grant any open-source license, implied license, or public-domain dedication.
+
+================================================================================
+2. PROHIBITED USES
+================================================================================
+
+Without prior express written permission signed by the Licensor, no individual,
+organization, or automated system may:
+
+  (a) Copy, clone for commercial or derivative redistribution, fork for
+      re-publication, modify, adapt, translate, or create derivative works
+      based upon the Software;
+  (b) Redistribute, sublicense, sell, rent, lease, publish, host, or make
+      available the Software or any portion of it to any third party;
+  (c) Use any portion of the Software to build, train, operate, or support a
+      competing tournament, esports, wallet, or gaming application;
+  (d) Remove, obscure, or alter any copyright, trademark, attribution, or
+      proprietary notices contained within the Software.
+
+Viewing this repository for personal inspection, security auditing under
+SECURITY.md, or filing bug reports does not confer any right to copy, reuse,
+or redistribute the Software.
+
+================================================================================
+3. BRAND, TRADEMARKS & VISUAL ASSETS
+================================================================================
+
+The "VeloRix", "VeloRix Esports", "VeloRix Tournaments", and "VX-ANANT" names,
+along with all app icons, logos, crests, hero banners, screenshots, marketing
+artwork, custom drawables, and audio assets contained in this repository are
+proprietary brand assets owned exclusively by Anant Singh (VX-Anant / VeloRix
+Esports). They may NOT be copied, reproduced, modified, or reused in any form
+without prior written consent.
+
+================================================================================
+4. END-USER APK DISTRIBUTION (EULA)
+================================================================================
+
+Official compiled Android APK releases distributed by the Licensor through
+GitHub Releases are governed by the companion End-User License Agreement
+(EULA.md), which grants end users a limited, revocable, non-transferable
+license solely to install and run unmodified official VeloRix builds for
+personal participation on the VeloRix Esports Platform.
+
+================================================================================
+5. THIRD-PARTY OPEN-SOURCE COMPONENTS
+================================================================================
+
+This Software incorporates third-party open-source libraries, SDKs, icons, and
+typography distributed under their respective licenses (such as Apache License
+2.0 and MIT License). Those third-party components remain subject to their own
+license terms and copyright notices, which are reproduced in full in
+THIRD_PARTY_NOTICES.md and inside the VeloRix Android application under
+About -> Open-Source Notices.
+
+================================================================================
+6. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+================================================================================
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR
+IN CONNECTION WITH THE SOFTWARE.
+
+================================================================================
+7. LICENSING & LEGAL CONTACT
+================================================================================
+
+For commercial licensing inquiries, asset permissions, or legal notices:
+  Copyright Holder : Anant Singh (VX-Anant / VeloRix Esports)
+  Contact Email    : service.veloxyra@gmail.com
+  Repository       : https://github.com/VX-ANANT/Velorix-tournaments
