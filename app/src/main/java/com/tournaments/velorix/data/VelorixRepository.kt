@@ -927,7 +927,7 @@ class VelorixRepository(context: Context) {
             val userRef = db.collection("users").document(uid)
             val privateDocs = runCatching { userRef.collection("private").get().await().documents }.getOrDefault(emptyList())
             val batch = db.batch()
-            privateDocs.forEach { batch.delete(it.ref) }
+            privateDocs.forEach { batch.delete(it.reference) }
             batch.delete(userRef)
             batch.commit().await()
             runCatching { user.delete().await() }
