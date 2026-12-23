@@ -386,16 +386,9 @@ fun TournamentDetailsScreen(
         Modifier
     }
 
-    val modalBlurModifier = if (
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        !reduceDynamicBlur &&
-        !disableBlendEffects &&
-        (previewParticipant != null || showContextMenu)
-    ) {
-        Modifier.blur(if (showContextMenu) 20.dp else 18.dp)
-    } else {
-        Modifier
-    }
+    // Avoid stacking Modifier.blur directly on the LazyColumn that owns .hazeSource/.layerBackdrop
+    // (causes RenderNode recording crashes on Android 14–16 / HyperOS when opening overlays).
+    val modalBlurModifier = Modifier
 
     Box(
         modifier = Modifier
@@ -2347,7 +2340,7 @@ private fun ExpandableRoomVaultFloatingCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (isDark) Color(0xF0080D10) else Color(0xF7FFFFFF))
+            .background(if (isDark) Color(0xFA080D10) else Color(0xFCFFFFFF))
             .border(1.3.dp, borderBrush, shape)
             .velorixCardResize()
             .testTag("expandable_room_vault_card")

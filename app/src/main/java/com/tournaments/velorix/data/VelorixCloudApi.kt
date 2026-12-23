@@ -70,7 +70,11 @@ object VelorixCloudApi {
                 if (code !in 200..299) {
                     val serverMsg = json?.optJSONObject("error")?.optString("message")
                         ?.takeIf { it.isNotBlank() }
-                        ?: "Server request failed ($code)."
+                        ?: if (code == 404) {
+                            "Backend function '$functionName' is not deployed yet (404). Deploy Firebase Functions to activate this action."
+                        } else {
+                            "Server request failed ($code)."
+                        }
                     return@withContext Result.failure(IllegalStateException(serverMsg))
                 }
 
