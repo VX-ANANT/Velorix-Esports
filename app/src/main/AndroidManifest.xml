@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
         <!-- Supported UPI apps for P2P payment launch -->
@@ -92,6 +93,14 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.tournaments.velorix.ACTION_MUTE_HOURLY_INVITES" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".fcm.VelorixHourlyInviteReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

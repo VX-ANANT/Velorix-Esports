@@ -45,9 +45,11 @@ object VelorixFcmManager {
             .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_ALL_PLAYERS): ${it.message}") }
 
         if (isHourlyInvitesEnabled(appContext)) {
+            VelorixHourlyInviteScheduler.scheduleIfEnabled(appContext)
             runCatching { messaging.subscribeToTopic(TOPIC_HOURLY_INVITES).await() }
                 .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_HOURLY_INVITES): ${it.message}") }
         } else {
+            VelorixHourlyInviteScheduler.cancel(appContext)
             runCatching { messaging.unsubscribeFromTopic(TOPIC_HOURLY_INVITES).await() }
         }
 
@@ -65,9 +67,11 @@ object VelorixFcmManager {
             .edit().putBoolean(PREF_HOURLY_INVITES, enabled).apply()
         val messaging = FirebaseMessaging.getInstance()
         if (enabled) {
+            VelorixHourlyInviteScheduler.scheduleIfEnabled(appContext)
             messaging.subscribeToTopic(TOPIC_HOURLY_INVITES)
                 .addOnFailureListener { Log.w(TAG, "Hourly topic subscribe failed: ${it.message}") }
         } else {
+            VelorixHourlyInviteScheduler.cancel(appContext)
             messaging.unsubscribeFromTopic(TOPIC_HOURLY_INVITES)
                 .addOnFailureListener { Log.w(TAG, "Hourly topic unsubscribe failed: ${it.message}") }
         }

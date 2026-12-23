@@ -349,34 +349,206 @@ class VelorixRepository(context: Context) {
             return Result.failure(IllegalStateException("Your Voluntary Cooling-Off period is active."))
         }
 
-        val payload = JSONObject().apply {
-            put("tournamentId", tournament.id)
-            put("inGameName", cleanIgn)
-            put("freeFireId", cleanGameId)
-            if (preferredSlot != null && preferredSlot > 0) {
-                put("preferredSlot", preferredSlot)
-            }
-        }
-        return VelorixCloudApi.callFunction("joinTournamentSecure", payload).map { res ->
-            val fee = res.optDouble("entryFee", tournament.entryFee)
-            val txId = res.optString("transactionId").ifBlank { "FREE-${tournament.id}" }
-            TransactionRecord(
-                id = txId,
-                userId = uid,
-                type = "ENTRY_FEE",
-                amount = fee,
-                status = "COMPLETED",
-                title = if (fee > 0.0) "Entry: ${tournament.title.take(100)}" else "Free Entry: ${tournament.title.take(100)}",
-                referenceId = tournament.id
+        val tourneyRef = db.collection("tournaments").document(tournament.id)
+        val participantsCol = tourneyRef.collection("participants")
+        val partRef = participantsCol.docSafe(uid)
+        val userRef = db.collection("users").document(uid)
+        val txRef = db.collection("transactions").document()
+        val notifRef = db.collection("notifications").document()
+
+        return try {
+            // Pre-read taken slots outside transaction (Firestore client SDK transactions only read DocumentReferences)
+            val takenSlots = participantsCol.get().await().documents.mapNotNull { doc ->
+                val raw = doc.get("slotNumber")
+                when (raw) {
+                    is Number -> raw.toInt()
+                    is String -> raw.trim().toIntOrNull()
+                    else -> null
+                }?.takeIf { it >= 1 }
+            }.toSet()
+
+            val feeResult = db.runTransaction { txn ->
+                val tSnap = txn.get(tourneyRef)
+                val uSnap = txn.get(userRef)
+                val pSnap = txn.get(partRef)
+
+                if (!tSnap.exists()) throw IllegalStateException("Tournament not found.")
+                if (!uSnap.exists()) throw IllegalStateException("Player profile not initialized.")
+                if (uSnap.getBoolean("banned") == true) {
+                    throw IllegalStateException("Your account is restricted from joining matches.")
+                }
+                if (uSnap.getBoolean("suspended") == true) {
+                    throw IllegalStateException("Joining matches is paused while your account is suspended.")
+                }
+                if (pSnap.exists()) {
+                    throw IllegalStateException("You have already joined this tournament.")
+                }
+
+                val status = (tSnap.getString("status") ?: "UPCOMING").uppercase()
+                if (status != "UPCOMING") {
+                    throw IllegalStateException("Registration for this lobby is closed.")
+                }
+
+                val maxSlots = ((tSnap.get("maxSlots") as? Number)?.toInt() ?: tournament.maxSlots).coerceAtLeast(2)
+                val currentFilled = ((tSnap.get("filledSlots") as? Number)?.toInt() ?: takenSlots.size).coerceAtLeast(0)
+                if (currentFilled >= maxSlots) {
+                    throw IllegalStateException("Lobby is full.")
+                }
+
+                val chosenSlot = if (preferredSlot != null && preferredSlot in 1..maxSlots && preferredSlot !in takenSlots) {
+                    preferredSlot
+                } else {
+                    (1..maxSlots).firstOrNull { it !in takenSlots }
+                        ?: throw IllegalStateException("No open slots remain.")
+                }
+
+                val entryFee = round2((tSnap.get("entryFee") as? Number)?.toDouble() ?: tournament.entryFee)
+                val bal = round2((uSnap.get("balance") as? Number)?.toDouble() ?: 0.0)
+                val winBal = round2((uSnap.get("winningBalance") as? Number)?.toDouble() ?: 0.0)
+                val bonusBal = round2((uSnap.get("bonusBalance") as? Number)?.toDouble() ?: 0.0)
+                val matchesPlayed = ((uSnap.get("matchesPlayed") as? Number)?.toInt() ?: 0)
+
+                val maxBonusUse = round2(entryFee * 0.20)
+                val bonusUsed = round2(min(bonusBal, maxBonusUse))
+                var remaining = round2(entryFee - bonusUsed)
+                val depositUsed = round2(min(bal, remaining))
+                remaining = round2(remaining - depositUsed)
+                val winningUsed = round2(min(winBal, remaining))
+                remaining = round2(remaining - winningUsed)
+
+                if (remaining > 0.009) {
+                    throw IllegalStateException("Insufficient VT balance. Add funds in Wallet to join.")
+                }
+
+                val nextFilled = currentFilled + 1
+                val title = (tSnap.getString("title") ?: tournament.title).take(100)
+                val username = (uSnap.getString("username") ?: cleanIgn).take(60)
+
+                txn.update(
+                    tourneyRef,
+                    mapOf(
+                        "filledSlots" to nextFilled,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.set(
+                    partRef,
+                    mapOf(
+                        "userId" to uid,
+                        "username" to username,
+                        "inGameName" to cleanIgn,
+                        "freeFireId" to cleanGameId,
+                        "slotNumber" to chosenSlot,
+                        "kills" to 0,
+                        "rank" to 0,
+                        "prizeWon" to 0.0,
+                        "checkedIn" to false,
+                        "verified" to false,
+                        "paid" to true,
+                        "paymentStatus" to if (entryFee > 0.0) "PAID" else "FREE",
+                        "resultFinalized" to false,
+                        "feePaid" to entryFee,
+                        "depositUsed" to depositUsed,
+                        "winningUsed" to winningUsed,
+                        "bonusUsed" to bonusUsed,
+                        "joinedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.update(
+                    userRef,
+                    mapOf(
+                        "balance" to round2((bal - depositUsed).coerceAtLeast(0.0)),
+                        "winningBalance" to round2((winBal - winningUsed).coerceAtLeast(0.0)),
+                        "bonusBalance" to round2((bonusBal - bonusUsed).coerceAtLeast(0.0)),
+                        "matchesPlayed" to matchesPlayed + 1,
+                        "inGameName" to cleanIgn,
+                        "freeFireId" to cleanGameId,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                if (entryFee > 0.0) {
+                    txn.set(
+                        txRef,
+                        mapOf(
+                            "userId" to uid,
+                            "type" to "ENTRY_FEE",
+                            "amount" to entryFee,
+                            "status" to "COMPLETED",
+                            "title" to "Entry: $title".take(140),
+                            "referenceId" to tournament.id,
+                            "utrNumber" to "",
+                            "createdAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                txn.set(
+                    notifRef,
+                    mapOf(
+                        "userId" to uid,
+                        "isBroadcast" to false,
+                        "type" to "MATCH_JOINED",
+                        "title" to "Slot #$chosenSlot Confirmed",
+                        "body" to "You're locked into $title. Room ID & Password unlock exclusively for joined & paid players before start.",
+                        "actionRoute" to "TOURNAMENT:${tournament.id}",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                entryFee
+            }.await()
+
+            Result.success(
+                TransactionRecord(
+                    id = if (feeResult > 0.0) txRef.id else "FREE-${tournament.id}",
+                    userId = uid,
+                    type = "ENTRY_FEE",
+                    amount = feeResult,
+                    status = "COMPLETED",
+                    title = if (feeResult > 0.0) "Entry: ${tournament.title.take(100)}" else "Free Entry: ${tournament.title.take(100)}",
+                    referenceId = tournament.id
+                )
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "tournaments/${tournament.id}/participants/$uid")
+            Result.failure(e)
         }
     }
 
     suspend fun leaveTournament(tournamentId: String): Result<Double> {
-        try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val payload = JSONObject().put("tournamentId", tournamentId.trim())
-        return VelorixCloudApi.callFunction("leaveTournamentSecure", payload)
-            .map { res -> res.optDouble("refunded", 0.0) }
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val cleanId = tournamentId.trim()
+        val tourneyRef = db.collection("tournaments").document(cleanId)
+        val partRef = tourneyRef.collection("participants").document(uid)
+        return try {
+            val refunded = db.runTransaction { txn ->
+                val tSnap = txn.get(tourneyRef)
+                val pSnap = txn.get(partRef)
+                if (!tSnap.exists() || !pSnap.exists()) throw IllegalStateException("Enrollment record not found.")
+                val status = (tSnap.getString("status") ?: "UPCOMING").uppercase()
+                if (status != "UPCOMING") throw IllegalStateException("Cannot leave a locked or completed match.")
+                val feePaid = round2((pSnap.get("feePaid") as? Number)?.toDouble() ?: 0.0)
+                if (feePaid > 0.0) {
+                    throw IllegalStateException("Contact Support to request a refund for a paid entry slot.")
+                }
+                val filled = ((tSnap.get("filledSlots") as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+                txn.delete(partRef)
+                txn.update(
+                    tourneyRef,
+                    mapOf(
+                        "filledSlots" to (filled - 1).coerceAtLeast(0),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                0.0
+            }.await()
+            Result.success(refunded)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "tournaments/$cleanId/participants/$uid")
+            Result.failure(e)
+        }
     }
 
     suspend fun createDepositOrder(baseAmount: Double, config: SystemAppConfig): Result<DepositOrder> {
@@ -482,46 +654,186 @@ class VelorixRepository(context: Context) {
     suspend fun requestWithdrawal(amount: Double, upiId: String): Result<TransactionRecord> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val cleanUpi = upiId.trim().take(80)
-        if (amount < 50.0 || amount > 10000.0) {
+        val cleanAmt = round2(amount)
+        if (cleanAmt < 50.0 || cleanAmt > 10000.0) {
             return Result.failure(IllegalArgumentException("Withdrawals must be between 50 VT and 10,000 VT."))
         }
         if (!cleanUpi.contains("@") || cleanUpi.length < 5) {
             return Result.failure(IllegalArgumentException("Enter a valid UPI ID (e.g. name@upi)."))
         }
-        val payload = JSONObject()
-            .put("amount", amount)
-            .put("upiId", cleanUpi)
-        return VelorixCloudApi.callFunction("requestWithdrawalSecure", payload).map { res ->
-            TransactionRecord(
-                id = res.optString("transactionId").ifBlank { "WD-${System.currentTimeMillis()}" },
-                userId = uid,
-                type = "WITHDRAWAL",
-                amount = res.optDouble("amount", amount),
-                status = "PENDING",
-                title = "UPI Payout to ${res.optString("upiId").ifBlank { cleanUpi }}",
-                referenceId = res.optString("requestId")
+
+        val userRef = db.collection("users").document(uid)
+        val reqRef = db.collection("withdrawal_requests").document()
+        val txRef = db.collection("transactions").document()
+        return try {
+            db.runTransaction { txn ->
+                val uSnap = txn.get(userRef)
+                if (!uSnap.exists()) throw IllegalStateException("Profile not found.")
+                if (uSnap.getBoolean("banned") == true) {
+                    throw IllegalStateException("Your account is restricted from withdrawing.")
+                }
+                if (uSnap.getBoolean("suspended") == true) {
+                    throw IllegalStateException("Withdrawals are paused while your account is suspended.")
+                }
+                val winBal = round2((uSnap.get("winningBalance") as? Number)?.toDouble() ?: 0.0)
+                if (winBal < cleanAmt) {
+                    throw IllegalStateException("Insufficient Winnings Balance (${VelorixUtils.formatVt(winBal)} available).")
+                }
+                txn.update(
+                    userRef,
+                    mapOf(
+                        "winningBalance" to round2(winBal - cleanAmt),
+                        "upiId" to cleanUpi,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.set(
+                    reqRef,
+                    mapOf(
+                        "userId" to uid,
+                        "amount" to cleanAmt,
+                        "upiId" to cleanUpi,
+                        "status" to "PENDING",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.set(
+                    txRef,
+                    mapOf(
+                        "userId" to uid,
+                        "type" to "WITHDRAWAL",
+                        "amount" to cleanAmt,
+                        "status" to "PENDING",
+                        "title" to "UPI Payout to $cleanUpi",
+                        "referenceId" to reqRef.id,
+                        "utrNumber" to "",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+
+            Result.success(
+                TransactionRecord(
+                    id = txRef.id,
+                    userId = uid,
+                    type = "WITHDRAWAL",
+                    amount = cleanAmt,
+                    status = "PENDING",
+                    title = "UPI Payout to $cleanUpi",
+                    referenceId = reqRef.id
+                )
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "withdrawal_requests/${reqRef.id}")
+            Result.failure(e)
         }
     }
 
     suspend fun claimDailyLoginStreak(profile: UserProfile): Result<Int> {
-        try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val today = VelorixUtils.todayDateKey()
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val today = istDateKey(0)
+        val yesterday = istDateKey(-1)
         if (profile.lastLoginClaimDate == today) {
             return Result.failure(IllegalStateException("Today's check-in reward is already claimed."))
         }
-        return VelorixCloudApi.callFunction("claimDailyCheckInSecure")
-            .map { res -> res.optInt("rewardTokens", 10) }
+
+        val userRef = db.collection("users").document(uid)
+        val txRef = db.collection("transactions").document()
+        return try {
+            val reward = db.runTransaction { txn ->
+                val uSnap = txn.get(userRef)
+                if (!uSnap.exists()) throw IllegalStateException("Player profile not initialized.")
+                val lastClaim = (uSnap.getString("lastLoginClaimDate") ?: "").trim()
+                if (lastClaim == today) {
+                    throw IllegalStateException("Today's check-in reward is already claimed.")
+                }
+                val prevStreak = (uSnap.get("loginStreak") as? Number)?.toInt() ?: 0
+                val nextStreak = if (lastClaim == yesterday) (prevStreak + 1).coerceAtMost(365) else 1
+                val currTokens = (uSnap.get("tokens") as? Number)?.toInt() ?: 0
+                val bonusTokens = 10
+
+                txn.update(
+                    userRef,
+                    mapOf(
+                        "tokens" to currTokens + bonusTokens,
+                        "loginStreak" to nextStreak,
+                        "lastLoginClaimDate" to today,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.set(
+                    txRef,
+                    mapOf(
+                        "userId" to uid,
+                        "type" to "DAILY_REWARD",
+                        "amount" to bonusTokens.toDouble(),
+                        "status" to "COMPLETED",
+                        "title" to "Daily Check-In (+$bonusTokens Tokens · ${nextStreak}d Streak)",
+                        "referenceId" to today,
+                        "utrNumber" to "",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                bonusTokens
+            }.await()
+            Result.success(reward)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
+            Result.failure(e)
+        }
     }
 
     suspend fun convertCombatTokens(tokensToConvert: Int): Result<Double> {
-        try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         if (tokensToConvert < 10 || tokensToConvert % 10 != 0) {
             return Result.failure(IllegalArgumentException("Convert in multiples of 10 Tokens (10 Tokens = 1 VT Bonus)."))
         }
-        val payload = JSONObject().put("tokens", tokensToConvert)
-        return VelorixCloudApi.callFunction("convertTokensSecure", payload)
-            .map { res -> res.optDouble("bonusCredit", tokensToConvert / 10.0) }
+        val bonusCredit = round2(tokensToConvert / 10.0)
+        val userRef = db.collection("users").document(uid)
+        val txRef = db.collection("transactions").document()
+        return try {
+            db.runTransaction { txn ->
+                val uSnap = txn.get(userRef)
+                if (!uSnap.exists()) throw IllegalStateException("Profile not found.")
+                val currTokens = (uSnap.get("tokens") as? Number)?.toInt() ?: 0
+                if (currTokens < tokensToConvert) {
+                    throw IllegalStateException("Not enough tokens ($currTokens available).")
+                }
+                val currBonus = round2((uSnap.get("bonusBalance") as? Number)?.toDouble() ?: 0.0)
+                txn.update(
+                    userRef,
+                    mapOf(
+                        "tokens" to currTokens - tokensToConvert,
+                        "bonusBalance" to round2(currBonus + bonusCredit),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                txn.set(
+                    txRef,
+                    mapOf(
+                        "userId" to uid,
+                        "type" to "TOKEN_CONVERSION",
+                        "amount" to bonusCredit,
+                        "status" to "COMPLETED",
+                        "title" to "Converted $tokensToConvert Tokens -> ${bonusCredit.toInt()} VT Bonus",
+                        "referenceId" to "TOK-$tokensToConvert",
+                        "utrNumber" to "",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+            Result.success(bonusCredit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
+            Result.failure(e)
+        }
     }
 
     suspend fun updateProfileDetails(
@@ -608,9 +920,24 @@ class VelorixRepository(context: Context) {
     }
 
     suspend fun deleteAccountData(): Result<Unit> {
-        try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        return VelorixCloudApi.callFunction("deleteUserAccountSecure").map {
+        val user = Firebase.auth.currentUser
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+        val uid = user.uid
+        return try {
+            val userRef = db.collection("users").document(uid)
+            val privateDocs = runCatching { userRef.collection("private").get().await().documents }.getOrDefault(emptyList())
+            val batch = db.batch()
+            privateDocs.forEach { batch.delete(it.reference) }
+            batch.delete(userRef)
+            batch.commit().await()
+            runCatching { user.delete().await() }
             runCatching { Firebase.auth.signOut() }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "users/$uid")
+            Result.failure(e)
         }
     }
 
@@ -627,7 +954,8 @@ class VelorixRepository(context: Context) {
         val cleanUid = freeFireId.trim().take(32)
         val cleanState = state.trim().take(60).ifBlank { "Maharashtra" }
         return try {
-            db.collection("users").document(uid).update(
+            val userRef = db.collection("users").document(uid)
+            userRef.update(
                 mapOf(
                     "username" to cleanName,
                     "inGameName" to cleanIgn,
@@ -639,10 +967,9 @@ class VelorixRepository(context: Context) {
                 )
             ).await()
             val grantedTokens = if (claimWelcomeBonus) {
-                VelorixCloudApi.callFunction("claimDailyCheckInSecure")
-                    .getOrNull()
-                    ?.optInt("rewardTokens", 0)
-                    ?: 0
+                val snap = userRef.get().await()
+                val existingProfile = FirestoreSafeParsers.userProfile(snap) ?: UserProfile(id = uid)
+                claimDailyLoginStreak(existingProfile).getOrDefault(0)
             } else {
                 0
             }
@@ -653,5 +980,16 @@ class VelorixRepository(context: Context) {
             handleFirestoreError(e, OperationType.UPDATE, "users/$uid")
             Result.failure(e)
         }
+    }
+
+    private fun com.google.firebase.firestore.CollectionReference.docSafe(id: String) = document(id)
+
+    private fun round2(n: Double): Double = kotlin.math.round(n * 100.0) / 100.0
+
+    private fun istDateKey(offsetDays: Int): String {
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }
+        return sdf.format(java.util.Date(System.currentTimeMillis() + offsetDays * 86_400_000L))
     }
 }
