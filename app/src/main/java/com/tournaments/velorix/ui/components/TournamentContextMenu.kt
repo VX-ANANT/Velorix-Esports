@@ -153,62 +153,36 @@ fun TournamentContextMenu(
         )
     }
 
+    val isDark = com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme.current
     val solidFallback = reduceBlur || disableBlend
-    val baseSurfaceColor = if (solidFallback) Color(0xFF16161A) else bgBase.copy(alpha = 0.62f)
-    val borderColor = Color.White.copy(alpha = 0.14f)
-    val topDivider = Color.White.copy(alpha = 0.10f)
-    val groupDivider = Color.White.copy(alpha = 0.08f)
+    val baseSurfaceColor = if (isDark) {
+        if (solidFallback) Color(0xFF16161A) else bgBase.copy(alpha = 0.90f)
+    } else {
+        if (solidFallback) Color(0xFFFDFDFF) else Color(0xFFFDFDFF).copy(alpha = 0.94f)
+    }
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
+    val topDivider = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
+    val groupDivider = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
 
-    val containerGlass = when {
-        solidFallback -> Modifier
-            .clip(menuShape)
-            .background(baseSurfaceColor)
-            .border(1.dp, borderColor, menuShape)
-        localHazeState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val menuStyle = remember(bgBase, baseSurfaceColor) {
-                HazeBlurStyle {
-                    backgroundColor(bgBase)
-                    blurRadius(24.dp)
-                    colorEffects(listOf(HazeColorEffect.tint(baseSurfaceColor)))
-                    noiseFactor(0.03f)
-                }
-            }
-            Modifier
-                .clip(menuShape)
-                .hazeBlur(
-                    input = HazeInput.Sources(localHazeState),
-                    style = menuStyle
-                )
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.08f),
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.03f)
-                        )
-                    )
-                )
-                .bitChordInnerBevel()
-                .bitChordSpecularRim(menuShape)
-        }
-        else -> Modifier
-            .clip(menuShape)
-            .background(bgBase.copy(alpha = 0.86f))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.07f),
-                        Color.Transparent
-                    )
+    // Render crisp frosted surface without recursively sampling detailHazeState during overlay blur
+    // to prevent Android 14–16 / HyperOS RenderNode crashes when tapping the ⋮ menu.
+    val containerGlass = Modifier
+        .clip(menuShape)
+        .background(baseSurfaceColor)
+        .background(
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isDark) 0.07f else 0.55f),
+                    Color.Transparent
                 )
             )
-            .border(1.dp, borderColor, menuShape)
-    }
+        )
+        .border(1.dp, borderColor, menuShape)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.42f * p))
+            .background(Color.Black.copy(alpha = (if (isDark) 0.48f else 0.28f) * p))
             .clickable(
                 enabled = visible,
                 interactionSource = remember { MutableInteractionSource() },
@@ -257,7 +231,7 @@ fun TournamentContextMenu(
                 QuickIconStripItem(
                     icon = if (isSaved) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                     label = if (isSaved) "Saved" else "Save Match",
-                    accentTint = if (isSaved && !disableBlend) Color(0xFFF59E0B) else Color.White,
+                    accentTint = if (isSaved && !disableBlend) Color(0xFFF59E0B) else velorixModalInk(),
                     testTag = "ctx_quick_save",
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -273,7 +247,7 @@ fun TournamentContextMenu(
                         isCheckedIn -> "Ready"
                         else -> "Check-In"
                     },
-                    accentTint = if (isCheckedIn && !disableBlend) Color(0xFF22C55E) else Color.White,
+                    accentTint = if (isCheckedIn && !disableBlend) Color(0xFF22C55E) else velorixModalInk(),
                     testTag = "ctx_quick_checkin",
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -285,7 +259,7 @@ fun TournamentContextMenu(
                 QuickIconStripItem(
                     icon = Icons.Rounded.Share,
                     label = "Share",
-                    accentTint = Color.White,
+                    accentTint = velorixModalInk(),
                     testTag = "ctx_quick_share",
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -434,7 +408,7 @@ private fun QuickIconStripItem(
         )
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.90f),
+            color = velorixModalInk(),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -463,14 +437,14 @@ private fun ContextMenuActionRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White,
+            tint = velorixModalInk(),
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -479,7 +453,7 @@ private fun ContextMenuActionRow(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    color = Color.White.copy(alpha = 0.60f),
+                    color = velorixModalMuted(),
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
