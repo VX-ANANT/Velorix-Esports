@@ -132,7 +132,7 @@ import com.tournaments.velorix.ui.components.velorixModalBorder
 import com.tournaments.velorix.ui.components.velorixModalCtaBg
 import com.tournaments.velorix.ui.components.velorixModalCtaInk
 import com.tournaments.velorix.ui.components.velorixModalHairline
-import com.tournaments.velorix.ui.components.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.components.velorixModalInk
 import com.tournaments.velorix.ui.components.velorixModalMuted
 import com.tournaments.velorix.ui.components.velorixModalTile

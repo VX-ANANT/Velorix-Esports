@@ -820,7 +820,7 @@ fun MissionsDirectiveModal(
     val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
     val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
     val tileBg = if (isDark) Color.White.copy(alpha = 0.04f) else Color(0xFFF2F2F7)
-    val tileBorder = if (isDark) tileBorder else Color.Black.copy(alpha = 0.08f)
+    val tileBorder = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
     val trackBg = if (isDark) Color(0xFF1D2028) else Color(0xFFE2E8F0)
     val accentBtnBg = if (isDark) Color.White else Color(0xFF0F172A)
     val accentBtnInk = if (isDark) Color(0xFF09090B) else Color.White
