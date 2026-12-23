@@ -72,6 +72,29 @@
                 android:resource="@xml/widget_hyperos_match_card_info" />
         </receiver>
 
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="velorix_arena_invites" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+
+        <service
+            android:name=".fcm.VelorixFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".fcm.VelorixNotificationActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.tournaments.velorix.ACTION_MUTE_HOURLY_INVITES" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
