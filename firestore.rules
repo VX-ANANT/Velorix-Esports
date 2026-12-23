@@ -244,13 +244,30 @@ service cloud.firestore {
           isSignedIn() &&
           participantId == request.auth.uid &&
           request.resource.data.userId == request.auth.uid &&
-          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING' &&
           isValidParticipant(request.resource.data) &&
           (!('rank' in request.resource.data) || request.resource.data.rank == 0) &&
           (!('kills' in request.resource.data) || request.resource.data.kills == 0) &&
           (!('prizeWon' in request.resource.data) || request.resource.data.prizeWon == 0) &&
           (!('resultFinalized' in request.resource.data) || request.resource.data.resultFinalized == false) &&
-          (!('paid' in request.resource.data) || request.resource.data.paid == true)
+          (!('paid' in request.resource.data) || request.resource.data.paid == true) &&
+          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING' &&
+          getAfter(/databases/$(database)/documents/tournaments/$(tournamentId)).data.filledSlots ==
+            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'filledSlots') + 1 &&
+          (
+            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') <= 0 ||
+            (
+              request.resource.data.feePaid is number &&
+              request.resource.data.feePaid >= numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') - 0.01 &&
+              (
+                (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance') +
+                 numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') +
+                 numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance')) -
+                (numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance') +
+                 numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') +
+                 numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance'))
+              ) >= numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') - 0.01
+            )
+          )
         );
         allow update: if isAdmin() || (
           isSignedIn() &&
@@ -263,7 +280,10 @@ service cloud.firestore {
           isSignedIn() &&
           participantId == request.auth.uid &&
           resource.data.userId == request.auth.uid &&
-          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING'
+          numOrZero(resource.data, 'feePaid') == 0 &&
+          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING' &&
+          getAfter(/databases/$(database)/documents/tournaments/$(tournamentId)).data.filledSlots ==
+            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'filledSlots') - 1
         );
       }
 
@@ -413,7 +433,10 @@ service cloud.firestore {
         isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.isBroadcast == false &&
-        request.resource.data.type == 'MATCH_JOINED'
+        request.resource.data.type == 'MATCH_JOINED' &&
+        isNonEmptyString(request.resource.data.title, 120) &&
+        isNonEmptyString(request.resource.data.body, 400) &&
+        isValidTimestamp(request.resource.data.createdAt)
       );
       allow update, delete: if isAdmin();
     }
