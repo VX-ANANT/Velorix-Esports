@@ -681,9 +681,13 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // Keep HyperOS Radar Widget live whenever Firestore tournaments or live room_credentials update
+    // Keep HyperOS Radar Widget and free hourly invite cache live whenever Firestore tournaments update
     LaunchedEffect(effectiveTournaments) {
         VelorixHyperOsWidgetProvider.syncMatchesToWidget(context.applicationContext, effectiveTournaments)
+        com.tournaments.velorix.fcm.VelorixHourlyInviteScheduler.cacheOpenTournaments(
+            context.applicationContext,
+            effectiveTournaments
+        )
 
         val currentUnlocked = effectiveTournaments
             .filter { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" }
