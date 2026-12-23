@@ -661,6 +661,7 @@ fun VelorixBitChordDialog(
     windowAlpha: Float = 0.91f,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isDark = LocalVelorixDarkTheme.current
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val reducedMotion = remember(context) { isVelorixReducedMotionEnabled(context) }
@@ -708,8 +709,21 @@ fun VelorixBitChordDialog(
 
         val p = enterProgress.value.coerceIn(0f, 1f)
         val inv = 1f - p
-        val scrimBaseAlpha = if (reduceBlur) 0.74f else 0.36f
-        val effectiveWindowAlpha = if (reduceBlur) 0.96f else windowAlpha.coerceIn(0.88f, 0.95f)
+        val scrimBaseAlpha = if (isDark) {
+            if (reduceBlur) 0.74f else 0.36f
+        } else {
+            if (reduceBlur) 0.42f else 0.24f
+        }
+        val effectiveWindowAlpha = if (isDark) {
+            if (reduceBlur) 0.96f else windowAlpha.coerceIn(0.88f, 0.95f)
+        } else {
+            if (reduceBlur) 0.98f else windowAlpha.coerceIn(0.92f, 0.97f)
+        }
+        val cardBaseColor = if (isDark) {
+            Color.Black.copy(alpha = effectiveWindowAlpha)
+        } else {
+            Color(0xFFFDFDFF).copy(alpha = effectiveWindowAlpha)
+        }
 
         Box(
             modifier = Modifier
@@ -726,7 +740,7 @@ fun VelorixBitChordDialog(
             contentAlignment = Alignment.Center
         ) {
             val shape = remember { ContinuousCornerShape(28.dp) }
-            val borderBrush = remember(accentBorderColor) {
+            val borderBrush = remember(accentBorderColor, isDark) {
                 if (accentBorderColor != null) {
                     Brush.verticalGradient(
                         listOf(
@@ -735,12 +749,20 @@ fun VelorixBitChordDialog(
                             accentBorderColor.copy(alpha = 0.34f)
                         )
                     )
-                } else {
+                } else if (isDark) {
                     Brush.verticalGradient(
                         listOf(
                             Color.White.copy(alpha = 0.22f),
                             Color.White.copy(alpha = 0.08f),
                             Color.White.copy(alpha = 0.14f)
+                        )
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.10f),
+                            Color.Black.copy(alpha = 0.05f),
+                            Color.Black.copy(alpha = 0.08f)
                         )
                     )
                 }
@@ -770,15 +792,19 @@ fun VelorixBitChordDialog(
                     .shadow(
                         elevation = 28.dp,
                         shape = shape,
-                        ambientColor = Color.Black.copy(alpha = 0.72f),
-                        spotColor = Color.Black.copy(alpha = 0.72f)
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.18f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.22f)
                     )
                     .clip(shape)
-                    .background(Color.Black.copy(alpha = effectiveWindowAlpha))
+                    .background(cardBaseColor)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (reduceBlur) 0.02f else 0.045f),
+                                if (isDark) {
+                                    Color.White.copy(alpha = if (reduceBlur) 0.02f else 0.045f)
+                                } else {
+                                    Color.White.copy(alpha = if (reduceBlur) 0.35f else 0.65f)
+                                },
                                 Color.Transparent,
                                 Color.Transparent
                             )
@@ -794,21 +820,25 @@ fun VelorixBitChordDialog(
                         indication = null
                     ) { /* absorb */ }
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
+                CompositionLocalProvider(LocalContentColor provides velorixModalInk()) {
+                    Column(
                         modifier = Modifier
-                            .width(38.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.24f))
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    content()
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(38.dp)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.16f)
+                                )
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        content()
+                    }
                 }
             }
         }

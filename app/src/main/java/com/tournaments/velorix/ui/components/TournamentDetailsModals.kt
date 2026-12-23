@@ -1017,7 +1017,7 @@ fun JoinTournamentBitChordModal(
                             val slotBorder by animateColorAsState(
                                 targetValue = when {
                                     isChosen -> VelorixCyan
-                                    isTaken -> Color.White.copy(alpha = 0.04f)
+                                    isTaken -> velorixModalHairline()
                                     else -> velorixModalBorder()
                                 },
                                 animationSpec = tween(200),
@@ -1027,7 +1027,7 @@ fun JoinTournamentBitChordModal(
                                 targetValue = when {
                                     isTaken -> VelorixTextSecondary.copy(alpha = 0.35f)
                                     isChosen -> Color.White
-                                    else -> Color(0xFFD0D5DD)
+                                    else -> velorixModalInk()
                                 },
                                 animationSpec = tween(200),
                                 label = "slot_pick_text_$slot"
@@ -1300,6 +1300,7 @@ fun PlayerProfilePreviewModal(
     val displayIgn = participant.inGameName.ifBlank { participant.username.ifBlank { "Player" } }
     val displayUid = participant.freeFireId.ifBlank { "Not Linked" }
 
+    val isDark = LocalVelorixDarkTheme.current
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val blurIntensity = LocalVelorixGlassBlurIntensity.current.coerceIn(0f, 1f)
     val enterScale = remember { Animatable(0.91f) }
@@ -1347,7 +1348,7 @@ fun PlayerProfilePreviewModal(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                color = Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f),
+                color = if (isDark) Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f) else Color(0xFFFDFDFF).copy(alpha = if (reduceBlur) 0.98f else 0.94f),
                 shape = RoundedCornerShape(28.dp),
                 border = BorderStroke(1.dp, velorixModalBorder()),
                 shadowElevation = 28.dp,
@@ -1467,7 +1468,7 @@ fun PlayerProfilePreviewModal(
                                 Text(
                                     text = initials,
                                     fontFamily = OrbitronFont,
-                                    color = velorixModalInk(),
+                                    color = Color.White,
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -1494,7 +1495,7 @@ fun PlayerProfilePreviewModal(
                             Text(
                                 text = tierText,
                                 fontFamily = OrbitronFont,
-                                color = Color(0xFFFBBF24),
+                                color = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp,
@@ -1516,7 +1517,7 @@ fun PlayerProfilePreviewModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF060809))
+                            .background(velorixModalTile())
                             .border(1.dp, velorixModalHairline(), RoundedCornerShape(18.dp))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1564,7 +1565,7 @@ fun PlayerProfilePreviewModal(
                                     .minimumInteractiveComponentSize()
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .background(velorixModalHairline())
                                     .clickable {
                                         VelorixUtils.performTactileTick(view)
                                         VelorixUtils.copyToClipboard(context, "In-Game Name", displayIgn)
@@ -1619,7 +1620,7 @@ fun PlayerProfilePreviewModal(
                                     .minimumInteractiveComponentSize()
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .background(velorixModalHairline())
                                     .clickable(enabled = participant.freeFireId.isNotBlank()) {
                                         VelorixUtils.performTactileTick(view)
                                         VelorixUtils.copyToClipboard(context, "Player UID", participant.freeFireId)

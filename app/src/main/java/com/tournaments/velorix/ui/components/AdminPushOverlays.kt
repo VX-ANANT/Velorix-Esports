@@ -240,7 +240,7 @@ fun MaintenanceModeOverlay(
                             "VeloRix servers are being upgraded for peak tournament performance."
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFCBD5E1),
+                        color = velorixModalMuted(),
                         textAlign = TextAlign.Center,
                         lineHeight = 20.sp
                     )
@@ -256,7 +256,7 @@ fun MaintenanceModeOverlay(
                                 text = "Resuming in ${formatCountdownHms(remainingMs)}",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFA3B5),
+                                color = if (LocalVelorixDarkTheme.current) Color(0xFFFFA3B5) else Color(0xFFBE123C),
                                 letterSpacing = 0.6.sp,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
                             )
@@ -272,7 +272,7 @@ fun MaintenanceModeOverlay(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = velorixModalCtaBg(),
                             contentColor = velorixModalCtaInk(),
-                            disabledContainerColor = Color.White.copy(alpha = 0.4f)
+                            disabledContainerColor = velorixModalBorder()
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -410,15 +410,15 @@ fun UpdateAvailableDialog(
 
                         if (release.apkSizeMb.isNotBlank()) {
                             Surface(
-                                color = Color.White.copy(alpha = 0.09f),
+                                color = velorixModalHairline(),
                                 shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                                border = BorderStroke(1.dp, velorixModalBorder())
                             ) {
                                 Text(
                                     text = release.apkSizeMb,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFE2E8F0),
+                                    color = velorixModalInk(),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
@@ -457,7 +457,7 @@ fun UpdateAvailableDialog(
                                 text = release.latestVersionName.ifBlank { "Build #${release.latestVersionCode}" },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
+                                color = velorixModalInk()
                             )
                         }
                     }
@@ -496,7 +496,7 @@ fun UpdateAvailableDialog(
                                     Text(
                                         text = bullet,
                                         fontSize = 13.sp,
-                                        color = Color(0xFFE2E8F0),
+                                        color = velorixModalInk(),
                                         lineHeight = 18.sp
                                     )
                                 }
@@ -525,7 +525,7 @@ fun UpdateAvailableDialog(
                                         text = "Downloading update...",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFCBD5E1)
+                                        color = velorixModalMuted()
                                     )
                                     Text(
                                         text = "${downloadState.percent}%",
@@ -560,7 +560,7 @@ fun UpdateAvailableDialog(
                                     text = "Verifying SHA-256 package integrity...",
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFFE2E8F0)
+                                    color = velorixModalInk()
                                 )
                             }
                         }
@@ -615,8 +615,8 @@ fun UpdateAvailableDialog(
                                     onLater()
                                 },
                                 shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                border = BorderStroke(1.dp, velorixModalBorder()),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = velorixModalInk()),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -640,7 +640,7 @@ fun UpdateAvailableDialog(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = velorixModalCtaBg(),
                                 contentColor = velorixModalCtaInk(),
-                                disabledContainerColor = Color.White.copy(alpha = 0.35f)
+                                disabledContainerColor = velorixModalBorder()
                             ),
                             modifier = Modifier
                                 .weight(if (!isMandatory && !isBusy) 1.25f else 1f)
@@ -760,7 +760,7 @@ fun AccountAlertModal(
                                 }
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFE2E8F0),
+                            color = velorixModalMuted(),
                             textAlign = TextAlign.Center,
                             lineHeight = 20.sp
                         )
@@ -947,7 +947,7 @@ fun AdminFloatingBanner(
                             Text(
                                 text = item.message,
                                 fontSize = 11.5.sp,
-                                color = Color(0xFFCBD5E1),
+                                color = velorixModalMuted(),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -972,7 +972,7 @@ fun AdminFloatingBanner(
                                 text = item.actionLabel,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (item.isRoomLive) VelorixEmerald else Color.White,
+                                color = if (item.isRoomLive) VelorixEmerald else velorixModalInk(),
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                             )
                         }

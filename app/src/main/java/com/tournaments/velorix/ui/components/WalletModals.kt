@@ -225,7 +225,7 @@ fun WithdrawWinningsBitChordModal(
                             shape = RoundedCornerShape(99.dp),
                             border = BorderStroke(
                                 1.2.dp,
-                                if (isSelected) accentColor else Color(0xFF282C38)
+                                if (isSelected) accentColor else velorixModalBorder()
                             ),
                             modifier = Modifier
                                 .clickable { upiInput = savedUpi }
@@ -277,7 +277,7 @@ fun WithdrawWinningsBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
+                    unfocusedBorderColor = velorixModalBorder(),
                     focusedContainerColor = velorixModalTile(),
                     unfocusedContainerColor = velorixModalTile(),
                     focusedTextColor = velorixModalInk(),
@@ -335,7 +335,7 @@ fun WithdrawWinningsBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
+                    unfocusedBorderColor = velorixModalBorder(),
                     focusedContainerColor = velorixModalTile(),
                     unfocusedContainerColor = velorixModalTile(),
                     focusedTextColor = velorixModalInk(),
@@ -453,7 +453,7 @@ fun ConvertTokensBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
+                    unfocusedBorderColor = velorixModalBorder(),
                     focusedContainerColor = velorixModalTile(),
                     unfocusedContainerColor = velorixModalTile(),
                     focusedTextColor = velorixModalInk(),
@@ -703,7 +703,7 @@ fun CardInfoSettingsBitChordModal(
                                     .background(Brush.linearGradient(theme.swatchColors))
                                     .border(
                                         width = if (active) 2.5.dp else 1.dp,
-                                        color = if (active) Color.White else velorixModalBorder(),
+                                        color = if (active) velorixModalInk() else velorixModalBorder(),
                                         shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -712,14 +712,14 @@ fun CardInfoSettingsBitChordModal(
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "Selected Theme",
-                                        tint = velorixModalInk(),
+                                        tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
                             Text(
                                 text = theme.shortName,
-                                color = if (active) Color.White else VelorixTextSecondary,
+                                color = if (active) velorixModalInk() else velorixModalMuted(),
                                 fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                             )

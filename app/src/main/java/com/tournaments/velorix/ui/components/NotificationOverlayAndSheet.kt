@@ -844,7 +844,7 @@ fun LegalAndAboutDialog(
                         .weight(1f)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.04f))
+                        .background(velorixModalTile())
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp)
                 ) {

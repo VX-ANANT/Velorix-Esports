@@ -1594,8 +1594,8 @@ private fun GeminiAiSettingsModal(
                     unfocusedBorderColor = velorixModalBorder(),
                     focusedTextColor = velorixModalInk(),
                     unfocusedTextColor = velorixModalInk(),
-                    focusedContainerColor = Color(0xFF0B0D12),
-                    unfocusedContainerColor = Color(0xFF0B0D12)
+                    focusedContainerColor = velorixModalTile(),
+                    unfocusedContainerColor = velorixModalTile()
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1609,7 +1609,7 @@ private fun GeminiAiSettingsModal(
                 OutlinedButton(
                     onClick = { noteDraft = "" },
                     border = BorderStroke(1.dp, velorixModalBorder()),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = velorixModalInk()),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
