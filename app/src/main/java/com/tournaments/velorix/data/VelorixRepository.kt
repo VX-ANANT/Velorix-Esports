@@ -84,42 +84,33 @@ class VelorixRepository(context: Context) {
 
     fun observeUserProfile(uid: String): Flow<UserProfile?> =
         db.collection("users").document(uid).snapshots().map { snap ->
-            if (!snap.exists()) null
-            else runCatching {
-                snap.toObject(UserProfile::class.java, ServerTimestampBehavior.ESTIMATE)
-                    ?.copy(id = snap.id)
-            }.getOrNull()
+            FirestoreSafeParsers.userProfile(snap)
         }
 
     fun observeTournaments(): Flow<List<Tournament>> =
+        // Query without server-side orderBy("createdAt") so documents added in Console without createdAt are never silently hidden
         db.collection("tournaments")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(40)
+            .limit(100)
             .snapshots()
             .map { snap ->
-                val parsed = snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        val base = doc.toObject(Tournament::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?: return@runCatching null
-                        val artworkUrl = TournamentArtworkResolver.extractFromSnapshot(doc, base.bannerUrl)
-                        base.copy(id = doc.id, bannerUrl = artworkUrl)
-                    }.getOrNull()
-                }
+                val parsed = snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.tournament(doc) }
+                    .sortedByDescending {
+                        it.createdAt?.toDate()?.time
+                            ?: it.updatedAt?.toDate()?.time
+                            ?: it.startTimeMillis
+                    }
                 TournamentArtworkResolver.enrichWithRtdbArtwork(parsed)
             }
 
     fun observeParticipants(tournamentId: String): Flow<List<TournamentParticipant>> =
         db.collection("tournaments").document(tournamentId)
             .collection("participants")
-            .orderBy("slotNumber", Query.Direction.ASCENDING)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(TournamentParticipant::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.participant(doc) }
+                    .sortedBy { it.slotNumber }
             }
 
     suspend fun fetchTournamentParticipantsOnce(tournamentId: String): Result<List<TournamentParticipant>> {
@@ -129,15 +120,11 @@ class VelorixRepository(context: Context) {
         return try {
             val snap = db.collection("tournaments").document(cleanId)
                 .collection("participants")
-                .orderBy("slotNumber", Query.Direction.ASCENDING)
                 .get()
                 .await()
-            val list = snap.documents.mapNotNull { doc ->
-                runCatching {
-                    doc.toObject(TournamentParticipant::class.java, ServerTimestampBehavior.ESTIMATE)
-                        ?.copy(id = doc.id)
-                }.getOrNull()
-            }
+            val list = snap.documents
+                .mapNotNull { doc -> FirestoreSafeParsers.participant(doc) }
+                .sortedBy { it.slotNumber }
             Result.success(list)
         } catch (e: CancellationException) {
             throw e
@@ -148,20 +135,13 @@ class VelorixRepository(context: Context) {
     }
 
     fun observeMyParticipations(uid: String, tournamentIds: List<String>): Flow<Map<String, TournamentParticipant>> {
-        val ids = tournamentIds.distinct().take(30)
+        val ids = tournamentIds.distinct().take(100)
         if (ids.isEmpty()) return flowOf(emptyMap())
         val flows = ids.map { tId ->
             db.collection("tournaments").document(tId)
                 .collection("participants").document(uid)
                 .snapshots()
-                .map { snap ->
-                    tId to if (snap.exists()) {
-                        runCatching {
-                            snap.toObject(TournamentParticipant::class.java, ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = snap.id)
-                        }.getOrNull()
-                    } else null
-                }
+                .map { snap -> tId to FirestoreSafeParsers.participant(snap) }
         }
         return combine(flows) { entries ->
             buildMap {
@@ -175,16 +155,12 @@ class VelorixRepository(context: Context) {
     fun observeLobbyMessages(tournamentId: String): Flow<List<LobbyChatMessage>> =
         db.collection("tournaments").document(tournamentId)
             .collection("lobby_messages")
-            .orderBy("createdAt", Query.Direction.ASCENDING)
-            .limit(80)
+            .limit(100)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(LobbyChatMessage::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.lobbyMessage(doc) }
+                    .sortedBy { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     suspend fun sendLobbyMessage(
@@ -243,7 +219,7 @@ class VelorixRepository(context: Context) {
         try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         return try {
             // Strictly read from Firestore-rule-protected `room_credentials` subcollection
-            // so only joined participants and admins can retrieve room credentials.
+            // so only paid & joined participants and admins can retrieve room credentials.
             val tourneyRef = db.collection("tournaments").document(tournamentId)
             val subCred = tourneyRef.collection("room_credentials").get().await()
                 .documents
@@ -265,55 +241,39 @@ class VelorixRepository(context: Context) {
     fun observeTransactions(uid: String): Flow<List<TransactionRecord>> =
         db.collection("transactions")
             .whereEqualTo("userId", uid)
-            .limit(50)
+            .limit(100)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(TransactionRecord::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.transaction(doc) }
+                    .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     fun observeDepositOrders(uid: String): Flow<List<DepositOrder>> =
         db.collection("deposit_orders")
             .whereEqualTo("userId", uid)
-            .limit(25)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(DepositOrder::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.depositOrder(doc) }
+                    .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     fun observeNotifications(uid: String): Flow<List<NotificationItem>> {
         val personalFlow = db.collection("notifications")
             .whereEqualTo("userId", uid)
-            .limit(20)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(NotificationItem::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }
+                snap.documents.mapNotNull { doc -> FirestoreSafeParsers.notificationItem(doc) }
             }
         val broadcastFlow = db.collection("notifications")
             .whereEqualTo("isBroadcast", true)
-            .limit(20)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(NotificationItem::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }
+                snap.documents.mapNotNull { doc -> FirestoreSafeParsers.notificationItem(doc) }
             }
         return combine(personalFlow, broadcastFlow) { personal, broadcast ->
             (personal + broadcast)
@@ -325,66 +285,50 @@ class VelorixRepository(context: Context) {
     fun observeWithdrawals(uid: String): Flow<List<WithdrawalRequest>> =
         db.collection("withdrawal_requests")
             .whereEqualTo("userId", uid)
-            .limit(25)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(WithdrawalRequest::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.withdrawal(doc) }
+                    .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     fun observeSupportTickets(uid: String): Flow<List<SupportTicket>> =
         db.collection("support_tickets")
             .whereEqualTo("userId", uid)
-            .limit(25)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(SupportTicket::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.supportTicket(doc) }
+                    .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     fun observeBanners(): Flow<List<BannerItem>> =
         db.collection("banners")
-            .limit(15)
+            .limit(50)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(BannerItem::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }.filter { it.active }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.banner(doc) }
+                    .filter { it.active }
                     .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
     fun observeLeaderboard(): Flow<List<LeaderboardEntry>> =
+        // Query without server-side orderBy("earnings") so manually added docs without earnings are never hidden
         db.collection("leaderboard")
-            .orderBy("earnings", Query.Direction.DESCENDING)
-            .limit(30)
+            .limit(100)
             .snapshots()
             .map { snap ->
-                snap.documents.mapNotNull { doc ->
-                    runCatching {
-                        doc.toObject(LeaderboardEntry::class.java, ServerTimestampBehavior.ESTIMATE)
-                            ?.copy(id = doc.id)
-                    }.getOrNull()
-                }
+                snap.documents
+                    .mapNotNull { doc -> FirestoreSafeParsers.leaderboardEntry(doc) }
+                    .sortedByDescending { it.earnings }
             }
 
     fun observeSystemConfig(): Flow<SystemAppConfig> =
         db.collection("system_config").document("global").snapshots().map { snap ->
-            if (!snap.exists()) SystemAppConfig()
-            else runCatching {
-                snap.toObject(SystemAppConfig::class.java, ServerTimestampBehavior.ESTIMATE)
-                    ?.copy(id = snap.id)
-            }.getOrNull() ?: SystemAppConfig()
+            FirestoreSafeParsers.systemConfig(snap)
         }
 
     suspend fun joinTournament(

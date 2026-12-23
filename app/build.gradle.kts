@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.firebase.ai)
     implementation(libs.firebase.appcheck.debug)
     implementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.firebase.messaging)
 
     // Jetpack Credential Manager & Google Identity Services
     implementation(libs.androidx.credentials)

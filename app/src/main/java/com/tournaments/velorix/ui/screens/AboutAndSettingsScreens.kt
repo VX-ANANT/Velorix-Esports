@@ -1207,6 +1207,64 @@ fun AppSettingsAndInfoScreen(
             }
         }
 
+        // NOTIFICATIONS & HOURLY INVITES
+        item {
+            var hourlyInvitesOn by remember {
+                mutableStateOf(com.tournaments.velorix.fcm.VelorixFcmManager.isHourlyInvitesEnabled(context))
+            }
+            var roomAlertsOn by remember {
+                mutableStateOf(com.tournaments.velorix.fcm.VelorixFcmManager.isRoomAlertsEnabled(context))
+            }
+            SectionHeaderLabel("PUSH NOTIFICATIONS & INVITES")
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                color = cardBg,
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, cardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Hourly Play Invites", color = textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Interactive reminders every hour highlighting open prize lobbies", color = textMuted, fontSize = 11.5.sp)
+                        }
+                        VelorixLiquidToggle(
+                            checked = hourlyInvitesOn,
+                            onCheckedChange = {
+                                hourlyInvitesOn = it
+                                com.tournaments.velorix.fcm.VelorixFcmManager.setHourlyInvitesEnabled(context, it)
+                            },
+                            modifier = Modifier.testTag("settings_hourly_invites_toggle")
+                        )
+                    }
+
+                    HorizontalDivider(color = cardBorder)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Room ID & Winner Alerts", color = textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Instant Room ID/Pass (joined & paid only) + Victory Card alerts", color = textMuted, fontSize = 11.5.sp)
+                        }
+                        VelorixLiquidToggle(
+                            checked = roomAlertsOn,
+                            onCheckedChange = {
+                                roomAlertsOn = it
+                                com.tournaments.velorix.fcm.VelorixFcmManager.setRoomAlertsEnabled(context, it)
+                            },
+                            modifier = Modifier.testTag("settings_room_alerts_toggle")
+                        )
+                    }
+                }
+            }
+        }
+
         // SPECIFICATIONS & DIAGNOSTICS
         item {
             SectionHeaderLabel("SPECIFICATIONS & DIAGNOSTICS")

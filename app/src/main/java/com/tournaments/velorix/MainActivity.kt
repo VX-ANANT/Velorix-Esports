@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -15,6 +16,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.tournaments.velorix.data.VelorixCrashReporter
 import com.tournaments.velorix.data.VelorixNotificationHelper
+import com.tournaments.velorix.fcm.VelorixFcmManager
+import com.tournaments.velorix.ui.components.WinnerCelebrationDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -167,6 +170,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private var pendingDeepLinkRoute by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -176,6 +182,7 @@ class MainActivity : ComponentActivity() {
         // Configure Firebase App Check with launch intent BEFORE any UI or Firebase calls
         configureAppCheck(this, intent)
         VelorixNotificationHelper.ensureChannels(this)
+        pendingDeepLinkRoute = extractRouteFromIntent(intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -210,6 +217,8 @@ class MainActivity : ComponentActivity() {
 
                 VelorixRootApp(
                     themeMode = themeMode,
+                    pendingDeepLinkRoute = pendingDeepLinkRoute,
+                    onDeepLinkConsumed = { pendingDeepLinkRoute = null },
                     onChangeThemeMode = { mode ->
                         themeMode = mode
                         prefs.edit().putString("theme_mode", mode).apply()
@@ -217,6 +226,32 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractRouteFromIntent(intent)?.let { pendingDeepLinkRoute = it }
+    }
+
+    private fun extractRouteFromIntent(intent: Intent?): String? {
+        if (intent == null) return null
+        val fromExtra = intent.getStringExtra("velorix_route")
+            ?: intent.getStringExtra("actionRoute")
+        if (!fromExtra.isNullOrBlank()) return fromExtra.trim()
+        val data = intent.data ?: return null
+        if (data.scheme.equals("velorixtournaments", ignoreCase = true)) {
+            val host = data.host.orEmpty()
+            val path = data.lastPathSegment.orEmpty()
+            if (host.equals("tournament", ignoreCase = true) && path.isNotBlank()) {
+                return "TOURNAMENT:$path"
+            }
+            if (host.equals("result", ignoreCase = true) && path.isNotBlank()) {
+                return "RESULT:$path"
+            }
+            if (host.isNotBlank()) return host.uppercase()
+        }
+        return null
     }
 
     override fun onResume() {
@@ -287,6 +322,8 @@ private fun isDeviceOnline(context: Context): Boolean {
 @Composable
 private fun VelorixRootApp(
     themeMode: String,
+    pendingDeepLinkRoute: String?,
+    onDeepLinkConsumed: () -> Unit,
     onChangeThemeMode: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -378,9 +415,12 @@ private fun VelorixRootApp(
                         uid = user.uid,
                         photoUrl = user.photoUrl?.toString(),
                         themeMode = themeMode,
+                        pendingDeepLinkRoute = pendingDeepLinkRoute,
+                        onDeepLinkConsumed = onDeepLinkConsumed,
                         onChangeThemeMode = onChangeThemeMode,
                         onSignOut = {
                             scope.launch {
+                                VelorixFcmManager.unregisterOnSignOut(context, user.uid)
                                 safeGoogleSignOut(context)
                             }
                         }
@@ -436,6 +476,8 @@ private fun VelorixAuthenticatedShell(
     uid: String,
     photoUrl: String?,
     themeMode: String,
+    pendingDeepLinkRoute: String?,
+    onDeepLinkConsumed: () -> Unit,
     onChangeThemeMode: (String) -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -491,7 +533,9 @@ private fun VelorixAuthenticatedShell(
         profile?.role.equals("ADMIN", ignoreCase = true) ||
             (profile?.email ?: authEmail).equals(ADMIN_EMAIL, ignoreCase = true)
     }
-    val joinedMatchIds = remember(myParticipations) { myParticipations.keys }
+    val joinedMatchIds = remember(myParticipations) {
+        myParticipations.filterValues { it.isEligibleForRoom }.keys
+    }
 
     DisposableEffect(adminPushController, uid) {
         adminPushController.start(uid, isCurrentUserAdmin)
@@ -521,10 +565,10 @@ private fun VelorixAuthenticatedShell(
         contract = ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
-    LaunchedEffect(joinedMatchIds) {
-        adminPushController.syncJoinedMatches(joinedMatchIds)
+    // Register FCM token & topic subscriptions on every sign-in and prompt POST_NOTIFICATIONS once
+    LaunchedEffect(uid) {
+        VelorixFcmManager.syncTokenAndTopics(context, uid)
         if (
-            joinedMatchIds.isNotEmpty() &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !VelorixNotificationHelper.hasNotificationPermission(context) &&
             !prefs.getBoolean("notif_perm_prompted_$uid", false)
@@ -534,14 +578,18 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
+    LaunchedEffect(joinedMatchIds) {
+        adminPushController.syncJoinedMatches(joinedMatchIds)
+    }
+
     LaunchedEffect(tournaments, joinedMatchIds) {
         adminPushController.syncFallbackTournamentRoomFields(tournaments, joinedMatchIds)
     }
 
-    // Play room-unlock SFX and post native Android tray notification strictly for joined matches
+    // Play room-unlock SFX and post native Android tray notification strictly for joined & paid matches
     LaunchedEffect(adminPushController) {
         adminPushController.roomUnlockEvents.collect { creds ->
-            if (prefs.getBoolean("room_alerts_enabled", true)) {
+            if (prefs.getBoolean("room_alerts_enabled", true) && creds.matchId in joinedMatchIds) {
                 VelorixSoundEngine.play(context, VelorixSfx.ROOM_STAB)
                 val matchTitle = tournaments.firstOrNull { it.id == creds.matchId }?.title
                     ?.ifBlank { "Tournament Match" } ?: "Tournament Match"
@@ -556,7 +604,7 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // STRICT JOINED-ONLY GATE: strip Room ID & Password for any match the player has not joined (unless admin).
+    // STRICT JOINED & PAID-ONLY GATE: strip Room ID & Password for any match the player has not joined & paid for (unless admin).
     val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch, joinedMatchIds, isCurrentUserAdmin) {
         tournaments.map { t ->
             val canSeeRoom = isCurrentUserAdmin || t.id in joinedMatchIds
@@ -717,10 +765,55 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
+    var activeWinnerMatchId by remember { mutableStateOf<String?>(null) }
+    val celebratedResultPrefKey = "celebrated_result_ids_$uid"
+    var celebratedResultIds by remember(uid) {
+        mutableStateOf(prefs.getStringSet(celebratedResultPrefKey, emptySet())?.toSet().orEmpty())
+    }
+    val markResultCelebrated: (String) -> Unit = { matchId ->
+        if (matchId.isNotBlank() && matchId !in celebratedResultIds) {
+            val merged = (celebratedResultIds + matchId).toList().takeLast(200).toSet()
+            celebratedResultIds = merged
+            prefs.edit().putStringSet(celebratedResultPrefKey, merged).apply()
+        }
+    }
+
+    // Automatically display Winner Celebration Victory Card when host finalizes a player's rank/prize
+    LaunchedEffect(myParticipations, effectiveTournaments, celebratedResultIds) {
+        if (activeWinnerMatchId != null) return@LaunchedEffect
+        val uncelebrated = myParticipations.entries
+            .filter { (tId, part) ->
+                part.hasFinalizedResult &&
+                    (part.rank in 1..10 || part.prizeWon > 0.0) &&
+                    tId !in celebratedResultIds &&
+                    effectiveTournaments.any { it.id == tId }
+            }
+            .sortedWith(compareByDescending<Map.Entry<String, com.tournaments.velorix.data.TournamentParticipant>> { it.value.prizeWon }.thenBy { if (it.value.rank > 0) it.value.rank else 999 })
+            .firstOrNull()
+        if (uncelebrated != null) {
+            markResultCelebrated(uncelebrated.key)
+            activeWinnerMatchId = uncelebrated.key
+            VelorixSoundEngine.play(context, VelorixSfx.DEPOSIT_POWER)
+        }
+    }
+
     val handleRouteNavigation: (String) -> Unit = { route ->
         when {
+            route.startsWith("RESULT:") -> {
+                val targetId = route.removePrefix("RESULT:").trim()
+                if (targetId.isNotBlank() && myParticipations.containsKey(targetId)) {
+                    activeWinnerMatchId = targetId
+                } else if (targetId.isNotBlank()) {
+                    selectedTournamentId = targetId
+                }
+            }
             route.startsWith("TOURNAMENT:") -> {
-                selectedTournamentId = route.removePrefix("TOURNAMENT:")
+                selectedTournamentId = route.removePrefix("TOURNAMENT:").trim()
+            }
+            route.equals("MISSIONS", ignoreCase = true) -> {
+                selectedTournamentId = null
+                currentTab = VelorixTab.HOME
+                showMissionsDirective = true
             }
             route.equals("WALLET", ignoreCase = true) -> {
                 selectedTournamentId = null
@@ -742,6 +835,15 @@ private fun VelorixAuthenticatedShell(
                 currentTab = VelorixTab.HOME
             }
         }
+    }
+
+    LaunchedEffect(pendingDeepLinkRoute, effectiveTournaments.size) {
+        val route = pendingDeepLinkRoute?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (route.startsWith("RESULT:") && myParticipations.isEmpty() && effectiveTournaments.isEmpty()) {
+            return@LaunchedEffect
+        }
+        handleRouteNavigation(route)
+        onDeepLinkConsumed()
     }
 
     // Auto-close non-support popups/dialogs when a blocking P1-P3 admin gate activates
@@ -1510,5 +1612,24 @@ private fun VelorixAuthenticatedShell(
                 showDailyFirstOpenPopup = false
             }
         )
+
+        // Automatic Winner Celebration & Shareable Victory Poster Dialog
+        val winnerMatch = activeWinnerMatchId?.let { mId -> effectiveTournaments.firstOrNull { it.id == mId } }
+        val winnerPart = activeWinnerMatchId?.let { mId -> myParticipations[mId] }
+        if (winnerMatch != null && winnerPart != null) {
+            WinnerCelebrationDialog(
+                tournament = winnerMatch,
+                participant = winnerPart,
+                onOpenWallet = {
+                    selectedTournamentId = null
+                    currentTab = VelorixTab.WALLET
+                },
+                onToast = showUiToast,
+                onDismiss = {
+                    markResultCelebrated(winnerMatch.id)
+                    activeWinnerMatchId = null
+                }
+            )
+        }
     }
 }

@@ -127,8 +127,21 @@ data class TournamentParticipant(
     val matchesPlayed: Int = 0,
     val wins: Int = 0,
     val avatarUrl: String = "",
+    val paid: Boolean = true,
+    val paymentStatus: String = "PAID",
+    val feePaid: Double = 0.0,
+    val resultFinalized: Boolean = false,
     @ServerTimestamp val joinedAt: Timestamp? = null
-)
+) {
+    val isEligibleForRoom: Boolean
+        get() = paid &&
+            !paymentStatus.equals("REFUNDED", ignoreCase = true) &&
+            !paymentStatus.equals("UNPAID", ignoreCase = true) &&
+            !paymentStatus.equals("FAILED", ignoreCase = true)
+
+    val hasFinalizedResult: Boolean
+        get() = resultFinalized || rank > 0 || prizeWon > 0.0
+}
 
 @Keep
 @IgnoreExtraProperties
