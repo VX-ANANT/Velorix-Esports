@@ -243,9 +243,22 @@
         "acknowledgedAt": "timestamp"
       }
     },
+    "LatestInvite": {
+      "collection": "app_config/latest_invite",
+      "description": "Most recent hourly interactive FCM play invite dispatched to velorix_hourly_invites.",
+      "fields": {
+        "title": "string",
+        "body": "string",
+        "actionRoute": "string",
+        "actionLabel": "string",
+        "tournamentId": "string",
+        "type": "string (HOURLY_INVITE)",
+        "sentAt": "timestamp"
+      }
+    },
     "RoomCredentials": {
       "collection": "tournaments/{matchId}/room_credentials/{credId}",
-      "description": "Live room ID and password credentials readable strictly by joined tournament participants or Admin.",
+      "description": "Live room ID and password credentials readable strictly by paid & joined tournament participants or Admin.",
       "fields": {
         "roomId": "string",
         "roomPassword": "string",

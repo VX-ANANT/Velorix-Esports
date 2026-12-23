@@ -56,16 +56,16 @@ service cloud.firestore {
         'ageVerified', 'legalConsentAccepted', 'coolingOffUntil', 'updatedAt'
       ];
       let immutablePreserved =
-        incoming.role == existing.role &&
-        incoming.banned == existing.banned &&
-        incoming.suspended == existing.suspended &&
-        incoming.balance == existing.balance &&
-        incoming.winningBalance == existing.winningBalance &&
-        incoming.bonusBalance == existing.bonusBalance &&
-        incoming.tokens == existing.tokens &&
-        incoming.loginStreak == existing.loginStreak &&
-        incoming.matchesPlayed == existing.matchesPlayed &&
-        incoming.createdAt == existing.createdAt &&
+        (!('role' in existing) || incoming.role == existing.role) &&
+        (!('banned' in existing) || incoming.banned == existing.banned) &&
+        (!('suspended' in existing) || incoming.suspended == existing.suspended) &&
+        (!('balance' in existing) || incoming.balance == existing.balance) &&
+        (!('winningBalance' in existing) || incoming.winningBalance == existing.winningBalance) &&
+        (!('bonusBalance' in existing) || incoming.bonusBalance == existing.bonusBalance) &&
+        (!('tokens' in existing) || incoming.tokens == existing.tokens) &&
+        (!('loginStreak' in existing) || incoming.loginStreak == existing.loginStreak) &&
+        (!('matchesPlayed' in existing) || incoming.matchesPlayed == existing.matchesPlayed) &&
+        (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
         (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
       return changed.hasOnly(allowedKeys) &&
         immutablePreserved &&
@@ -90,7 +90,7 @@ service cloud.firestore {
     function isValidTransaction(data) {
       return data.keys().hasAll(['userId', 'type', 'amount', 'status', 'title', 'createdAt']) &&
         isNonEmptyString(data.userId, 128) &&
-        data.type in ['DEPOSIT', 'WITHDRAWAL', 'ENTRY_FEE', 'PRIZE', 'TOKEN_CONVERSION', 'DAILY_REWARD', 'REFERRAL_BONUS'] &&
+        data.type in ['DEPOSIT', 'WITHDRAWAL', 'ENTRY_FEE', 'PRIZE', 'REFUND', 'TOKEN_CONVERSION', 'DAILY_REWARD', 'REFERRAL_BONUS'] &&
         data.amount is number && data.amount > 0 && data.amount <= 100000 &&
         data.status in ['COMPLETED', 'PENDING', 'FAILED'] &&
         isNonEmptyString(data.title, 140) &&
@@ -197,11 +197,17 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
 
-      // Live Room ID & Password push subcollection: readable only by registered participants or Admin.
+      // Live Room ID & Password push subcollection: readable strictly by paid/joined participants or Admin.
       match /room_credentials/{credId} {
         allow read: if isSignedIn() && (
           isAdmin() ||
-          exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid))
+          (
+            exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
+            (!('paid' in get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data) ||
+              get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.paid != false) &&
+            (!('paymentStatus' in get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data) ||
+              get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.paymentStatus != 'REFUNDED')
+          )
         );
         allow write: if isAdmin();
       }

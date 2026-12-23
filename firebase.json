@@ -2,7 +2,8 @@
   "firestore": [
     {
       "database": "ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36",
-      "rules": "firestore.rules"
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
     }
   ],
   "functions": [
