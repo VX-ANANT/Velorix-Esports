@@ -128,6 +128,14 @@ import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.LocalVelorixGlassBlurIntensity
 import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
+import com.tournaments.velorix.ui.components.velorixModalBorder
+import com.tournaments.velorix.ui.components.velorixModalCtaBg
+import com.tournaments.velorix.ui.components.velorixModalCtaInk
+import com.tournaments.velorix.ui.components.velorixModalHairline
+import com.tournaments.velorix.ui.components.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.components.velorixModalInk
+import com.tournaments.velorix.ui.components.velorixModalMuted
+import com.tournaments.velorix.ui.components.velorixModalTile
 import com.tournaments.velorix.ui.components.VelorixEmptyVariant
 import com.tournaments.velorix.ui.components.VelorixInteractiveEmptyState
 import com.tournaments.velorix.ui.components.VelorixLiquidSlider
@@ -299,21 +307,21 @@ fun EsportsPassportQrModal(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(11.dp))
-                            .background(Color.White.copy(alpha = 0.09f))
-                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(11.dp)),
+                            .background(velorixModalHairline())
+                            .border(1.dp, velorixModalBorder(), RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_qr_code),
                             contentDescription = "Esports Passport",
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(19.dp)
                         )
                     }
                     Column {
                         Text(
                             text = "ESPORTS PASSPORT",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp
@@ -332,9 +340,9 @@ fun EsportsPassportQrModal(
 
             // Inner Verified Athlete Card
             Surface(
-                color = Color(0xFF12151D),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -360,7 +368,7 @@ fun EsportsPassportQrModal(
                             )
                             Text(
                                 text = "VERIFIED ATHLETE",
-                                color = Color.White,
+                                color = velorixModalInk(),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.7.sp
@@ -414,7 +422,7 @@ fun EsportsPassportQrModal(
 
                     Text(
                         text = handle,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -438,7 +446,7 @@ fun EsportsPassportQrModal(
                     ) {
                         Text(
                             text = "UID: $ffUid",
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = velorixModalInk(),
                             fontSize = 12.5.sp,
                             fontFamily = InterFont,
                             fontWeight = FontWeight.SemiBold
@@ -464,8 +472,8 @@ fun EsportsPassportQrModal(
                         VelorixUtils.copyToClipboard(context, "Esports Passport", summary)
                         onToast("Passport details copied!")
                     },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = velorixModalInk()),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -481,7 +489,7 @@ fun EsportsPassportQrModal(
                         val share = "Check out my official VeloRix Esports Passport!\nHandle: $handle\nIGN: $ign\nGame UID: $ffUid\n$passCode"
                         VelorixUtils.shareText(context, "VeloRix Esports Passport", share)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -546,13 +554,13 @@ fun ChooseAvatarBitChordModal(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color.White.copy(alpha = 0.09f)),
+                        .background(velorixModalHairline()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = velorixModalInk(), modifier = Modifier.size(18.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Choose Avatar", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Choose Avatar", color = velorixModalInk(), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("Select a look or upload from gallery", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
             }
@@ -580,10 +588,10 @@ fun ChooseAvatarBitChordModal(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color(0xFF151821),
-                    contentColor = Color.White
+                    containerColor = velorixModalTile(),
+                    contentColor = velorixModalInk()
                 ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
@@ -621,7 +629,7 @@ fun ChooseAvatarBitChordModal(
                                     .clip(RoundedCornerShape(14.dp))
                                     .border(
                                         width = if (selected) 2.dp else 1.dp,
-                                        color = if (selected) VelorixCyan else Color.White.copy(alpha = 0.12f),
+                                        color = if (selected) VelorixCyan else velorixModalBorder(),
                                         shape = RoundedCornerShape(14.dp)
                                     )
                                     .clickable { draftSelection = preset.key }
@@ -795,11 +803,12 @@ fun DeveloperInfoBitChordModal(
         ) {
             val modalMaxHeight = maxHeight * 0.86f
             val cardShape = RoundedCornerShape(28.dp)
+            val isDark = LocalVelorixDarkTheme.current
 
             Surface(
-                color = Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f),
+                color = if (isDark) Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f) else Color(0xFFFDFDFF).copy(alpha = if (reduceBlur) 0.98f else 0.94f),
                 shape = cardShape,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 shadowElevation = 24.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -842,16 +851,16 @@ fun DeveloperInfoBitChordModal(
                         fontSize = 21.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 16.dp)
                     )
 
                     // 3. Version Badge Pill (V1-8.8-Dev)
                     Surface(
-                        color = Color(0xFF1A202C),
+                        color = velorixModalTile(),
                         shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                        border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier.padding(top = 10.dp)
                     ) {
                         Text(
@@ -860,7 +869,7 @@ fun DeveloperInfoBitChordModal(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             letterSpacing = 0.4.sp,
-                            color = Color(0xFF94A3B8),
+                            color = velorixModalMuted(),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
@@ -872,16 +881,16 @@ fun DeveloperInfoBitChordModal(
                         fontFamily = InterFont,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFA1A1AA),
+                        color = velorixModalMuted(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, bottom = 10.dp)
                     )
 
                     Surface(
-                        color = Color(0xFF111114),
+                        color = velorixModalTile(),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                        border = BorderStroke(1.dp, velorixModalHairline()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
@@ -894,7 +903,7 @@ fun DeveloperInfoBitChordModal(
                             ) {
                                 openProfileExternalUrl(context, "https://github.com/VX-ANANT/Velorix-tournaments", onToast)
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
                                 iconRes = R.drawable.ic_architecture_nodes,
                                 iconSize = 20.dp,
@@ -904,7 +913,7 @@ fun DeveloperInfoBitChordModal(
                             ) {
                                 openProfileExternalUrl(context, "https://gitdiagram.com/VX-ANANT/Velorix-tournaments", onToast)
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
                                 iconRes = R.drawable.ic_discord,
                                 iconSize = 20.dp,
@@ -914,7 +923,7 @@ fun DeveloperInfoBitChordModal(
                             ) {
                                 openProfileExternalUrl(context, "https://discord.gg/ghvrpQAAC2", onToast)
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
                                 iconRes = R.drawable.ic_x_twitter,
                                 iconSize = 18.dp,
@@ -924,7 +933,7 @@ fun DeveloperInfoBitChordModal(
                             ) {
                                 openProfileExternalUrl(context, "https://x.com/Anant__sgh", onToast)
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
                                 iconRes = R.drawable.ic_instagram,
                                 iconSize = 20.dp,
@@ -944,16 +953,16 @@ fun DeveloperInfoBitChordModal(
                         fontFamily = InterFont,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFA1A1AA),
+                        color = velorixModalMuted(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, bottom = 10.dp)
                     )
 
                     Surface(
-                        color = Color(0xFF111114),
+                        color = velorixModalTile(),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                        border = BorderStroke(1.dp, velorixModalHairline()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
@@ -966,7 +975,7 @@ fun DeveloperInfoBitChordModal(
                             ) {
                                 openProfileExternalUrl(context, "https://patreon.com/Anant_sgh", onToast)
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
                                 iconRes = R.drawable.ic_upi_logo,
                                 iconSize = 20.dp,
@@ -1007,9 +1016,9 @@ fun DeveloperInfoBitChordModal(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            color = Color(0xFF16161A),
+                            color = velorixModalTile(),
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                            border = BorderStroke(1.dp, velorixModalBorder()),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -1035,7 +1044,7 @@ fun DeveloperInfoBitChordModal(
                                 Icon(
                                     imageVector = Icons.Outlined.StarOutline,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = velorixModalInk(),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -1044,13 +1053,13 @@ fun DeveloperInfoBitChordModal(
                                     fontFamily = InterFont,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
+                                    color = velorixModalInk()
                                 )
                             }
                         }
 
                         Surface(
-                            color = Color.White,
+                            color = velorixModalCtaBg(),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -1079,7 +1088,7 @@ fun DeveloperInfoBitChordModal(
                                     fontFamily = InterFont,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF09090B)
+                                    color = velorixModalCtaInk()
                                 )
                             }
                         }
@@ -1112,15 +1121,15 @@ private fun DevModalLinkRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF1A1A1F))
-                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
+                .background(velorixModalHairline())
+                .border(1.dp, velorixModalBorder(), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (tintIcon) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = title,
-                    tint = Color.White,
+                    tint = velorixModalInk(),
                     modifier = Modifier.size(iconSize)
                 )
             } else {
@@ -1139,7 +1148,7 @@ private fun DevModalLinkRow(
                 fontFamily = InterFont,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = velorixModalInk()
             )
             Spacer(Modifier.height(2.dp))
             VelorixTextStateSwap(
@@ -1236,13 +1245,13 @@ fun ReportRequestBitChordModal(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Submit Official Report",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Logged in Admin Panel for priority resolution",
-                        color = Color(0xFF94A3B8),
+                        color = velorixModalMuted(),
                         fontSize = 11.5.sp
                     )
                 }
@@ -1250,12 +1259,12 @@ fun ReportRequestBitChordModal(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close report",
-                        tint = Color(0xFFE2E8F0)
+                        tint = velorixModalInk()
                     )
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = velorixModalHairline())
 
             // 1. Contact (email/phone)
             ReportDarkField(
@@ -1266,7 +1275,7 @@ fun ReportRequestBitChordModal(
                     Icon(
                         imageVector = Icons.Rounded.Phone,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = velorixModalInk(),
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -1277,7 +1286,7 @@ fun ReportRequestBitChordModal(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = "When did this happen? (Incident Time) *",
-                    color = Color(0xFF9CA3AF),
+                    color = velorixModalMuted(),
                     fontSize = 11.5.sp,
                     modifier = Modifier.padding(start = 4.dp)
                 )
@@ -1289,7 +1298,7 @@ fun ReportRequestBitChordModal(
                         Icon(
                             imageVector = Icons.Rounded.Schedule,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -1306,7 +1315,7 @@ fun ReportRequestBitChordModal(
                     Icon(
                         imageVector = Icons.Rounded.LocalOffer,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = velorixModalInk(),
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -1324,7 +1333,7 @@ fun ReportRequestBitChordModal(
                     Icon(
                         imageVector = Icons.Rounded.Description,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = velorixModalInk(),
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -1347,7 +1356,7 @@ fun ReportRequestBitChordModal(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Priority Level",
-                    color = Color(0xFF9CA3AF),
+                    color = velorixModalMuted(),
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 2.dp)
                 )
@@ -1359,11 +1368,11 @@ fun ReportRequestBitChordModal(
                     listOf("Normal", "High", "Urgent").forEach { level ->
                         val active = selectedPriority == level
                         Surface(
-                            color = if (active) Color(0xFF1D63D8) else Color(0xFF0A0D12),
+                            color = if (active) Color(0xFF1D63D8) else velorixModalTile(),
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (active) Color(0xFF3B82F6) else Color.White.copy(alpha = 0.14f)
+                                color = if (active) Color(0xFF3B82F6) else velorixModalBorder()
                             ),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -1386,7 +1395,7 @@ fun ReportRequestBitChordModal(
                                 }
                                 Text(
                                     text = level,
-                                    color = if (active) Color.White else Color(0xFFCBD5E1),
+                                    color = if (active) Color.White else velorixModalInk(),
                                     fontSize = 12.sp,
                                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                                 )
@@ -1405,10 +1414,10 @@ fun ReportRequestBitChordModal(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFF07090D),
-                        contentColor = Color.White
+                        containerColor = velorixModalTile(),
+                        contentColor = velorixModalInk()
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -1439,10 +1448,10 @@ fun ReportRequestBitChordModal(
                     },
                     enabled = canSubmit,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF09090B),
-                        disabledContainerColor = Color.White.copy(alpha = 0.35f),
-                        disabledContentColor = Color(0xFF09090B).copy(alpha = 0.7f)
+                        containerColor = velorixModalCtaBg(),
+                        contentColor = velorixModalCtaInk(),
+                        disabledContainerColor = velorixModalBorder(),
+                        disabledContentColor = velorixModalMuted()
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -1471,9 +1480,9 @@ private fun ReportDarkField(
     testTag: String
 ) {
     Surface(
-        color = Color(0xFF05070A),
+        color = velorixModalTile(),
         shape = RoundedCornerShape(13.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+        border = BorderStroke(1.dp, velorixModalBorder()),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
@@ -1494,7 +1503,7 @@ private fun ReportDarkField(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        color = Color(0xFF94A3B8),
+                        color = velorixModalMuted(),
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
@@ -1505,7 +1514,7 @@ private fun ReportDarkField(
                     singleLine = singleLine,
                     maxLines = maxLines,
                     textStyle = TextStyle(
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     ),
@@ -1579,6 +1588,7 @@ fun MyTicketsBitChordModal(
         }
     }
 
+    val isDark = LocalVelorixDarkTheme.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1591,7 +1601,11 @@ fun MyTicketsBitChordModal(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFF060E12), Color(0xFF040507), Color(0xFF040507))
+                        colors = if (isDark) {
+                            listOf(Color(0xFF060E12), Color(0xFF040507), Color(0xFF040507))
+                        } else {
+                            listOf(Color(0xFFECFDF5), Color(0xFFF6F7FB), Color(0xFFF6F7FB))
+                        }
                     )
                 )
                 .statusBarsPadding()
@@ -1617,8 +1631,8 @@ fun MyTicketsBitChordModal(
                             .minimumInteractiveComponentSize()
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF11161F))
-                            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                            .background(velorixModalTile())
+                            .border(1.dp, velorixModalBorder(), CircleShape)
                             .clickable(onClick = onDismiss)
                             .testTag("tickets_back_button"),
                         contentAlignment = Alignment.Center
@@ -1626,7 +1640,7 @@ fun MyTicketsBitChordModal(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -1634,7 +1648,7 @@ fun MyTicketsBitChordModal(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Support & Request Tickets",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -1642,15 +1656,15 @@ fun MyTicketsBitChordModal(
                         )
                         Text(
                             text = "Live synced with VeloRix Admin Panel",
-                            color = Color(0xFF94A3B8),
+                            color = velorixModalMuted(),
                             fontSize = 11.5.sp
                         )
                     }
 
                     Surface(
-                        color = Color(0xFF07231E),
+                        color = if (isDark) Color(0xFF07231E) else Color(0xFFCCFBF1),
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color(0xFF14B8A6).copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, (if (isDark) Color(0xFF14B8A6) else Color(0xFF0D9488)).copy(alpha = 0.55f)),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(14.dp))
@@ -1665,12 +1679,12 @@ fun MyTicketsBitChordModal(
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = "Sync tickets",
-                                tint = Color(0xFF2DD4BF),
+                                tint = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0F766E),
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Sync",
-                                color = Color(0xFF2DD4BF),
+                                color = if (isDark) Color(0xFF2DD4BF) else Color(0xFF0F766E),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -1686,22 +1700,22 @@ fun MyTicketsBitChordModal(
                     TicketKpiCard(
                         count = openCount,
                         label = "OPEN",
-                        accent = Color(0xFFFACC15),
-                        bg = Color(0xFF171306),
+                        accent = if (isDark) Color(0xFFFACC15) else Color(0xFFB45309),
+                        bg = if (isDark) Color(0xFF171306) else Color(0xFFFEF9C3),
                         modifier = Modifier.weight(1f)
                     )
                     TicketKpiCard(
                         count = inReviewCount,
                         label = "IN REVIEW",
-                        accent = Color(0xFF38BDF8),
-                        bg = Color(0xFF06171E),
+                        accent = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
+                        bg = if (isDark) Color(0xFF06171E) else Color(0xFFE0F2FE),
                         modifier = Modifier.weight(1f)
                     )
                     TicketKpiCard(
                         count = resolvedCount,
                         label = "RESOLVED",
-                        accent = Color(0xFF10B981),
-                        bg = Color(0xFF051914),
+                        accent = if (isDark) Color(0xFF10B981) else Color(0xFF059669),
+                        bg = if (isDark) Color(0xFF051914) else Color(0xFFDCFCE7),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1724,11 +1738,11 @@ fun MyTicketsBitChordModal(
                     filters.forEach { (key, label) ->
                         val active = selectedFilter == key
                         Surface(
-                            color = if (active) Color(0xFF062528) else Color(0xFF0B0E14),
+                            color = if (active) (if (isDark) Color(0xFF062528) else Color(0xFFCCFBF1)) else velorixModalTile(),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (active) Color(0xFF14B8A6) else Color.White.copy(alpha = 0.12f)
+                                color = if (active) (if (isDark) Color(0xFF14B8A6) else Color(0xFF0D9488)) else velorixModalBorder()
                             ),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -1738,7 +1752,7 @@ fun MyTicketsBitChordModal(
                         ) {
                             Text(
                                 text = label,
-                                color = if (active) Color(0xFF2DD4BF) else Color(0xFFCBD5E1),
+                                color = if (active) (if (isDark) Color(0xFF2DD4BF) else Color(0xFF0F766E)) else velorixModalInk(),
                                 fontSize = 12.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
@@ -1766,14 +1780,14 @@ fun MyTicketsBitChordModal(
                         filteredTickets.forEach { ticket ->
                             val upperStatus = ticket.status.uppercase()
                             val statusColor = when {
-                                upperStatus.contains("RESOLVED") || upperStatus.contains("CLOSED") -> Color(0xFF10B981)
-                                upperStatus.contains("REVIEW") || upperStatus.contains("PENDING") -> Color(0xFF38BDF8)
-                                else -> Color(0xFFFACC15)
+                                upperStatus.contains("RESOLVED") || upperStatus.contains("CLOSED") -> if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+                                upperStatus.contains("REVIEW") || upperStatus.contains("PENDING") -> if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+                                else -> if (isDark) Color(0xFFFACC15) else Color(0xFFB45309)
                             }
                             val statusBg = when {
-                                upperStatus.contains("RESOLVED") || upperStatus.contains("CLOSED") -> Color(0xFF07281F)
-                                upperStatus.contains("REVIEW") || upperStatus.contains("PENDING") -> Color(0xFF0A2433)
-                                else -> Color(0xFF231D08)
+                                upperStatus.contains("RESOLVED") || upperStatus.contains("CLOSED") -> if (isDark) Color(0xFF07281F) else Color(0xFFDCFCE7)
+                                upperStatus.contains("REVIEW") || upperStatus.contains("PENDING") -> if (isDark) Color(0xFF0A2433) else Color(0xFFE0F2FE)
+                                else -> if (isDark) Color(0xFF231D08) else Color(0xFFFEF9C3)
                             }
                             val categoryLabel = when {
                                 ticket.category.contains("PAY", true) -> "Payout"
@@ -1789,9 +1803,9 @@ fun MyTicketsBitChordModal(
                             val expanded = expandedTicketId == ticket.id.ifBlank { ticket.ticketCode }
 
                             Surface(
-                                color = Color(0xFF0A0D12),
+                                color = if (isDark) Color(0xFF0A0D12) else Color.White,
                                 shape = RoundedCornerShape(18.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                                border = BorderStroke(1.dp, velorixModalBorder()),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .velorixCardResize()
@@ -1815,26 +1829,26 @@ fun MyTicketsBitChordModal(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Surface(
-                                                color = Color(0xFF14171F),
+                                                color = velorixModalTile(),
                                                 shape = RoundedCornerShape(8.dp),
-                                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                                                border = BorderStroke(1.dp, velorixModalBorder())
                                             ) {
                                                 Text(
                                                     text = ticket.ticketCode.ifBlank { "VRX-TICKET" },
-                                                    color = Color.White,
+                                                    color = velorixModalInk(),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                                                 )
                                             }
                                             Surface(
-                                                color = Color(0xFF102438),
+                                                color = if (isDark) Color(0xFF102438) else Color(0xFFE0F2FE),
                                                 shape = RoundedCornerShape(8.dp),
-                                                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.25f))
+                                                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.30f))
                                             ) {
                                                 Text(
                                                     text = categoryLabel,
-                                                    color = Color(0xFF60A5FA),
+                                                    color = if (isDark) Color(0xFF60A5FA) else Color(0xFF0369A1),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -1870,13 +1884,13 @@ fun MyTicketsBitChordModal(
 
                                     Text(
                                         text = ticket.subject,
-                                        color = Color.White,
+                                        color = velorixModalInk(),
                                         fontSize = 14.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = ticket.message,
-                                        color = Color(0xFFCBD5E1),
+                                        color = velorixModalMuted(),
                                         fontSize = 12.5.sp,
                                         lineHeight = 18.sp,
                                         maxLines = if (expanded) 12 else 2,
@@ -1885,14 +1899,14 @@ fun MyTicketsBitChordModal(
 
                                     if (expanded && ticket.adminReply.isNotBlank()) {
                                         Surface(
-                                            color = Color(0xFF062118),
+                                            color = if (isDark) Color(0xFF062118) else Color(0xFFECFDF5),
                                             shape = RoundedCornerShape(10.dp),
                                             border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Text(
                                                 text = "Admin Reply: ${ticket.adminReply}",
-                                                color = Color(0xFF6EE7B7),
+                                                color = if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857),
                                                 fontSize = 12.sp,
                                                 lineHeight = 17.sp,
                                                 modifier = Modifier.padding(11.dp)
@@ -1992,7 +2006,7 @@ private fun TicketKpiCard(
             )
             Text(
                 text = label,
-                color = Color(0xFFCBD5E1),
+                color = velorixModalMuted(),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp
@@ -2037,7 +2051,7 @@ fun RedeemVoucherBitChordModal(
                     Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = VelorixCyan, modifier = Modifier.size(20.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Redeem Code & Vouchers", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Redeem Code & Vouchers", color = velorixModalInk(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Drop codes will be enabled in an upcoming update", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 IconButton(onClick = onDismiss) {
@@ -2054,15 +2068,15 @@ fun RedeemVoucherBitChordModal(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixCyan,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                    disabledBorderColor = Color.White.copy(alpha = 0.10f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White.copy(alpha = 0.5f),
-                    disabledPlaceholderColor = VelorixTextSecondary.copy(alpha = 0.7f),
-                    focusedContainerColor = Color(0xFF0E1016),
-                    unfocusedContainerColor = Color(0xFF0E1016),
-                    disabledContainerColor = Color(0xFF0E1016)
+                    unfocusedBorderColor = velorixModalBorder(),
+                    disabledBorderColor = velorixModalBorder(),
+                    focusedTextColor = velorixModalInk(),
+                    unfocusedTextColor = velorixModalInk(),
+                    disabledTextColor = velorixModalMuted(),
+                    disabledPlaceholderColor = velorixModalMuted(),
+                    focusedContainerColor = velorixModalTile(),
+                    unfocusedContainerColor = velorixModalTile(),
+                    disabledContainerColor = velorixModalTile()
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -2079,8 +2093,8 @@ fun RedeemVoucherBitChordModal(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VelorixCyan,
                     contentColor = Color.Black,
-                    disabledContainerColor = Color.White.copy(alpha = 0.10f),
-                    disabledContentColor = Color.White.copy(alpha = 0.55f)
+                    disabledContainerColor = velorixModalBorder(),
+                    disabledContentColor = velorixModalMuted()
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -2125,7 +2139,7 @@ fun LiquidGlassSettingsBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Liquid Glass Engine", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Liquid Glass Engine", color = velorixModalInk(), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("Real-time Haze optical dock & glass-lens controls", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 IconButton(onClick = onDismiss) {
@@ -2139,7 +2153,7 @@ fun LiquidGlassSettingsBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Optical Liquid Glass Dock", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Optical Liquid Glass Dock", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Text("Live backdrop refraction on floating bar & live pass", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -2158,7 +2172,7 @@ fun LiquidGlassSettingsBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Frosted Performance Mode", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Frosted Performance Mode", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Text("Softer wide frost for lower GPU cost on older devices", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -2177,7 +2191,7 @@ fun LiquidGlassSettingsBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Reduce Dynamic Blur", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Reduce Dynamic Blur", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Text("Use crisp solid surfaces with glass hairline edge", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -2196,7 +2210,7 @@ fun LiquidGlassSettingsBitChordModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Progressive Blur", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Progressive Blur", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Text("Optical top status-bar blur that fades smoothly to crisp", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -2214,7 +2228,7 @@ fun LiquidGlassSettingsBitChordModal(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Backdrop Blur Intensity", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Backdrop Blur Intensity", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Text("${(blurStrength * 100).toInt()}%", color = VelorixCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 VelorixLiquidSlider(
@@ -2232,7 +2246,7 @@ fun LiquidGlassSettingsBitChordModal(
                     onToast("Liquid Glass settings applied!")
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2287,7 +2301,7 @@ fun LocalDiagnosticsAudioTesterModal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("System Diagnostics & Audio", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("System Diagnostics & Audio", color = velorixModalInk(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Local UI preview & studio WAV audition", color = VelorixTextSecondary, fontSize = 11.5.sp)
                 }
                 IconButton(onClick = onDismiss) {
@@ -2311,18 +2325,18 @@ fun LocalDiagnosticsAudioTesterModal(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Default.MusicNote, contentDescription = null, tint = VelorixAmethyst, modifier = Modifier.size(16.dp))
-                    Text("MJ Signature Audio Engine", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("MJ Signature Audio Engine", color = velorixModalInk(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Surface(color = VelorixAmethyst.copy(alpha = 0.22f), shape = RoundedCornerShape(999.dp)) {
-                    Text("STUDIO", color = Color(0xFFD8B4FE), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                    Text("STUDIO", color = if (LocalVelorixDarkTheme.current) Color(0xFFD8B4FE) else Color(0xFF6D28D9), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
 
             tracks.forEach { (title, cue, sfx) ->
                 Surface(
-                    color = Color(0xFF12151D),
+                    color = velorixModalTile(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    border = BorderStroke(1.dp, velorixModalHairline()),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -2335,7 +2349,7 @@ fun LocalDiagnosticsAudioTesterModal(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(title, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(title, color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                             Text(cue, color = VelorixTextSecondary, fontSize = 11.sp)
                         }
                         Box(
@@ -2345,7 +2359,7 @@ fun LocalDiagnosticsAudioTesterModal(
                                 .background(VelorixAmethyst.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Play $title", tint = Color.White, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Play $title", tint = velorixModalInk(), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
