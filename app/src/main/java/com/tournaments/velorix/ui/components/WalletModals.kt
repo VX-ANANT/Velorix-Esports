@@ -173,7 +173,7 @@ fun WithdrawWinningsBitChordModal(
         ) {
             Text(
                 text = "Withdraw Winnings",
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -221,11 +221,11 @@ fun WithdrawWinningsBitChordModal(
                     savedBeneficiaries.forEach { savedUpi ->
                         val isSelected = upiInput.equals(savedUpi, ignoreCase = true)
                         Surface(
-                            color = if (isSelected) accentColor.copy(alpha = 0.16f) else Color(0xFF141720),
+                            color = if (isSelected) accentColor.copy(alpha = 0.16f) else velorixModalTile(),
                             shape = RoundedCornerShape(99.dp),
                             border = BorderStroke(
                                 1.2.dp,
-                                if (isSelected) accentColor else Color(0xFF282C38)
+                                if (isSelected) accentColor else velorixModalBorder()
                             ),
                             modifier = Modifier
                                 .clickable { upiInput = savedUpi }
@@ -244,7 +244,7 @@ fun WithdrawWinningsBitChordModal(
                                 )
                                 Text(
                                     text = savedUpi,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -277,11 +277,11 @@ fun WithdrawWinningsBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
-                    focusedContainerColor = Color(0xFF151820),
-                    unfocusedContainerColor = Color(0xFF151820),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    unfocusedBorderColor = velorixModalBorder(),
+                    focusedContainerColor = velorixModalTile(),
+                    unfocusedContainerColor = velorixModalTile(),
+                    focusedTextColor = velorixModalInk(),
+                    unfocusedTextColor = velorixModalInk(),
                     focusedLabelColor = VelorixTextSecondary,
                     unfocusedLabelColor = VelorixTextSecondary
                 ),
@@ -335,11 +335,11 @@ fun WithdrawWinningsBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
-                    focusedContainerColor = Color(0xFF151820),
-                    unfocusedContainerColor = Color(0xFF151820),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = velorixModalBorder(),
+                    focusedContainerColor = velorixModalTile(),
+                    unfocusedContainerColor = velorixModalTile(),
+                    focusedTextColor = velorixModalInk(),
+                    unfocusedTextColor = velorixModalInk()
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -380,7 +380,7 @@ fun WithdrawWinningsBitChordModal(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF1B1E24),
+                        disabledContainerColor = velorixModalTile(),
                         disabledContentColor = Color(0xFF5D6675)
                     ),
                     modifier = Modifier
@@ -426,7 +426,7 @@ fun ConvertTokensBitChordModal(
         ) {
             Text(
                 text = "Convert Tokens to VT",
-                color = Color.White,
+                color = velorixModalInk(),
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -453,11 +453,11 @@ fun ConvertTokensBitChordModal(
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color(0xFF282C38),
-                    focusedContainerColor = Color(0xFF10131A),
-                    unfocusedContainerColor = Color(0xFF10131A),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    unfocusedBorderColor = velorixModalBorder(),
+                    focusedContainerColor = velorixModalTile(),
+                    unfocusedContainerColor = velorixModalTile(),
+                    focusedTextColor = velorixModalInk(),
+                    unfocusedTextColor = velorixModalInk(),
                     focusedLabelColor = VelorixTextSecondary,
                     unfocusedLabelColor = VelorixTextSecondary
                 ),
@@ -497,7 +497,7 @@ fun ConvertTokensBitChordModal(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF1B1E24),
+                        disabledContainerColor = velorixModalTile(),
                         disabledContentColor = Color(0xFF5D6675)
                     ),
                     modifier = Modifier
@@ -555,7 +555,7 @@ fun CardInfoSettingsBitChordModal(
             ) {
                 Text(
                     text = "Card Info & Settings",
-                    color = Color.White,
+                    color = velorixModalInk(),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -581,7 +581,7 @@ fun CardInfoSettingsBitChordModal(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = VelorixUtils.formatVtDecimal(totalBalance),
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -596,13 +596,13 @@ fun CardInfoSettingsBitChordModal(
                                 listOf(selectedTheme.cardBaseColor, selectedTheme.cardGlowColor)
                             )
                         )
-                        .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
+                        .border(0.8.dp, velorixModalBorder(), RoundedCornerShape(10.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     Text(
                         text = "VRX",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -618,7 +618,7 @@ fun CardInfoSettingsBitChordModal(
                     Text("Daily Payout Limit", color = VelorixTextSecondary, fontSize = 13.sp)
                     Text(
                         text = "${VelorixUtils.formatVt(dailyPayoutUsed)} / VT 10,000",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -628,7 +628,7 @@ fun CardInfoSettingsBitChordModal(
                         .fillMaxWidth()
                         .height(26.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF151821))
+                        .background(velorixModalTile())
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -658,7 +658,7 @@ fun CardInfoSettingsBitChordModal(
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = velorixModalHairline())
 
             // Card & Accent Theme Selector
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -669,7 +669,7 @@ fun CardInfoSettingsBitChordModal(
                 ) {
                     Text(
                         text = "Card & Accent Theme",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -703,7 +703,7 @@ fun CardInfoSettingsBitChordModal(
                                     .background(Brush.linearGradient(theme.swatchColors))
                                     .border(
                                         width = if (active) 2.5.dp else 1.dp,
-                                        color = if (active) Color.White else Color.White.copy(alpha = 0.18f),
+                                        color = if (active) velorixModalInk() else velorixModalBorder(),
                                         shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -719,7 +719,7 @@ fun CardInfoSettingsBitChordModal(
                             }
                             Text(
                                 text = theme.shortName,
-                                color = if (active) Color.White else VelorixTextSecondary,
+                                color = if (active) velorixModalInk() else velorixModalMuted(),
                                 fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                             )
@@ -728,7 +728,7 @@ fun CardInfoSettingsBitChordModal(
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = velorixModalHairline())
 
             // Card Holder & Player Identity
             Row(
@@ -736,7 +736,7 @@ fun CardInfoSettingsBitChordModal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Card Holder", color = VelorixTextSecondary, fontSize = 13.sp)
-                Text(holderUpper, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(holderUpper, color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
 
             Row(
@@ -744,7 +744,7 @@ fun CardInfoSettingsBitChordModal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Player Identity", color = VelorixTextSecondary, fontSize = 13.sp)
-                Text("IGN: $ign • UID: $uidDisplay", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("IGN: $ign • UID: $uidDisplay", color = velorixModalInk(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
 
             // ID-Derived Card Number with Copy
@@ -758,7 +758,7 @@ fun CardInfoSettingsBitChordModal(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = cardNumberFormatted,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.sp
@@ -780,7 +780,7 @@ fun CardInfoSettingsBitChordModal(
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = velorixModalHairline())
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -789,12 +789,12 @@ fun CardInfoSettingsBitChordModal(
                 Column {
                     Text("CVV", color = VelorixTextSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text(cvv, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(cvv, color = velorixModalInk(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("MEMBER / VALID", color = VelorixTextSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("09/26", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("09/26", color = velorixModalInk(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
 

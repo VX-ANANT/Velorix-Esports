@@ -28,6 +28,7 @@ import coil3.toBitmap
 import com.tournaments.velorix.R
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentArtworkResolver
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -39,7 +40,12 @@ data class TournamentThemeTokens(
     val panelSurface: Color,
     val accentTint: Color = VelorixArenaAccents.TealAccent,
     val panelBorder: Color = Color.White.copy(alpha = 0.12f),
-    val isLoaded: Boolean = false
+    val isLoaded: Boolean = false,
+    val isLight: Boolean = false,
+    val textPrimary: Color = Color.White,
+    val textSecondary: Color = Color.White.copy(alpha = 0.68f),
+    val chipBg: Color = Color.White.copy(alpha = 0.08f),
+    val dividerColor: Color = Color.White.copy(alpha = 0.08f)
 )
 
 object VelorixArenaAccents {
@@ -166,6 +172,7 @@ private suspend fun resolveTournamentColors(
 @Composable
 fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens {
     val context = LocalContext.current
+    val isDark = LocalVelorixDarkTheme.current
     val cacheKey = remember(tournament.bannerUrl, tournament.game) {
         val url = tournament.bannerUrl.trim()
         if (url.isNotEmpty()) url else "fallback_res_${R.drawable.img_mobile_hero_community}_${tournament.game}"
@@ -188,29 +195,66 @@ fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens
         isLoaded = true
     }
 
+    val rawBg = remember(targetColors.bgBase, isDark) {
+        if (isDark) {
+            targetColors.bgBase
+        } else {
+            val hsl = FloatArray(3)
+            ColorUtils.colorToHSL(targetColors.bgBase.toArgb(), hsl)
+            hsl[1] = hsl[1].coerceIn(0.14f, 0.36f)
+            hsl[2] = 0.96f
+            Color(ColorUtils.HSLToColor(hsl))
+        }
+    }
+    val rawAccent = remember(targetColors.accentTint, isDark) {
+        if (isDark) {
+            targetColors.accentTint
+        } else {
+            val hsl = FloatArray(3)
+            ColorUtils.colorToHSL(targetColors.accentTint.toArgb(), hsl)
+            hsl[1] = hsl[1].coerceIn(0.50f, 0.85f)
+            hsl[2] = hsl[2].coerceIn(0.32f, 0.44f)
+            Color(ColorUtils.HSLToColor(hsl))
+        }
+    }
+
     val animatedBgBase by animateColorAsState(
-        targetValue = targetColors.bgBase,
+        targetValue = rawBg,
         animationSpec = tween(durationMillis = 350),
         label = "arena_bg_base"
     )
     val animatedAccent by animateColorAsState(
-        targetValue = targetColors.accentTint,
+        targetValue = rawAccent,
         animationSpec = tween(durationMillis = 350),
         label = "arena_accent_tint"
     )
-    val targetDeep = Color(
-        red = animatedBgBase.red * 0.56f,
-        green = animatedBgBase.green * 0.56f,
-        blue = animatedBgBase.blue * 0.56f,
-        alpha = 1f
-    )
+    val targetDeep = if (isDark) {
+        Color(
+            red = animatedBgBase.red * 0.56f,
+            green = animatedBgBase.green * 0.56f,
+            blue = animatedBgBase.blue * 0.56f,
+            alpha = 1f
+        )
+    } else {
+        Color(
+            red = (animatedBgBase.red * 0.96f).coerceIn(0f, 1f),
+            green = (animatedBgBase.green * 0.96f).coerceIn(0f, 1f),
+            blue = (animatedBgBase.blue * 0.97f).coerceIn(0f, 1f),
+            alpha = 1f
+        )
+    }
     val animatedBgDeep by animateColorAsState(
         targetValue = targetDeep,
         animationSpec = tween(durationMillis = 350),
         label = "arena_bg_deep"
     )
+    val targetPanel = if (isDark) {
+        animatedBgBase.copy(alpha = 0.72f).compositeOver(VelorixArenaAccents.PanelBackdrop)
+    } else {
+        Color.White.copy(alpha = 0.94f)
+    }
     val animatedPanel by animateColorAsState(
-        targetValue = animatedBgBase.copy(alpha = 0.72f).compositeOver(VelorixArenaAccents.PanelBackdrop),
+        targetValue = targetPanel,
         animationSpec = tween(durationMillis = 350),
         label = "arena_panel_surface"
     )
@@ -220,8 +264,13 @@ fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens
         bgDeep = animatedBgDeep,
         panelSurface = animatedPanel,
         accentTint = animatedAccent,
-        panelBorder = Color.White.copy(alpha = 0.12f),
-        isLoaded = isLoaded
+        panelBorder = if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f),
+        isLoaded = isLoaded,
+        isLight = !isDark,
+        textPrimary = if (isDark) Color.White else Color(0xFF0F172A),
+        textSecondary = if (isDark) Color.White.copy(alpha = 0.68f) else Color(0xFF475569),
+        chipBg = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.055f),
+        dividerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
     )
 }
 

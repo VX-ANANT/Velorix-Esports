@@ -184,21 +184,21 @@ fun UpiPaymentQrDialog(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xFF171A21))
-                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp)),
+                            .background(velorixModalTile())
+                            .border(1.dp, velorixModalBorder(), RoundedCornerShape(13.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_wallet_receive),
                             contentDescription = "Instant UPI",
-                            tint = Color.White,
+                            tint = velorixModalInk(),
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Column {
                         Text(
                             text = "INSTANT UPI AUTO-PAY",
-                            color = Color.White,
+                            color = velorixModalInk(),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
@@ -230,9 +230,9 @@ fun UpiPaymentQrDialog(
 
             // Payable Amount Card
             Surface(
-                color = Color(0xFF13151B),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -249,7 +249,7 @@ fun UpiPaymentQrDialog(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = amountFull,
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -273,9 +273,9 @@ fun UpiPaymentQrDialog(
 
             // Mode Segmented Switcher (Scan UPI QR | Open UPI App)
             Surface(
-                color = Color(0xFF12141A),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -322,9 +322,9 @@ fun UpiPaymentQrDialog(
             } else if (payMode == UpiPayMode.SCAN_QR) {
                 // Universal UPI QR Card (matches screenshots media_4 & media_6)
                 Surface(
-                    color = Color(0xFF12141A),
+                    color = velorixModalTile(),
                     shape = RoundedCornerShape(22.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    border = BorderStroke(1.dp, velorixModalHairline()),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -348,19 +348,19 @@ fun UpiPaymentQrDialog(
                                 )
                                 Text(
                                     text = if (universalSafeMode) "UNIVERSAL UPI QR" else "PRE-FILLED UPI QR",
-                                    color = Color(0xFFD0D5DD),
+                                    color = velorixModalInk(),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.6.sp
                                 )
                             }
                             Surface(
-                                color = Color(0xFF1B1E26),
+                                color = velorixModalHairline(),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
                                     text = order.orderCode,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -400,9 +400,9 @@ fun UpiPaymentQrDialog(
 
                         // Merchant VPA Copy Pill
                         Surface(
-                            color = Color(0xFF0E1015),
+                            color = velorixModalTile(),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.09f)),
+                            border = BorderStroke(1.dp, velorixModalHairline()),
                             modifier = Modifier
                                 .clickable {
                                     VelorixUtils.copyToClipboard(context, "Velorix UPI ID", order.upiId)
@@ -417,7 +417,7 @@ fun UpiPaymentQrDialog(
                             ) {
                                 Text(
                                     text = order.upiId,
-                                    color = Color.White,
+                                    color = velorixModalInk(),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -438,9 +438,9 @@ fun UpiPaymentQrDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                color = Color(0xFF0E1015),
+                                color = velorixModalTile(),
                                 shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                                border = BorderStroke(1.dp, velorixModalBorder()),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -453,7 +453,7 @@ fun UpiPaymentQrDialog(
                                     .testTag("save_qr_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text("Save QR", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                    Text("Save QR", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
 
@@ -470,7 +470,7 @@ fun UpiPaymentQrDialog(
                                     .testTag("scan_qr_in_app_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text("Scan QR in App", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                    Text("Scan QR in App", color = Color.Black, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -519,7 +519,7 @@ fun UpiPaymentQrDialog(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = VelorixMint,
-                            contentColor = Color.White
+                            contentColor = Color.Black
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -542,9 +542,9 @@ fun UpiPaymentQrDialog(
 
                     // Dedicated FamPay Button
                     Surface(
-                        color = Color(0xFF0A0B0F),
+                        color = velorixModalTile(),
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                        border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -555,17 +555,17 @@ fun UpiPaymentQrDialog(
                             .testTag("launch_fampay_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("FamPay", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("FamPay", color = velorixModalInk(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     // Emerald-Outlined Bank-Limit Bypass Toggle Pill
                     Surface(
-                        color = if (universalSafeMode) VelorixEmerald.copy(alpha = 0.08f) else Color(0xFF101218),
+                        color = if (universalSafeMode) VelorixEmerald.copy(alpha = 0.08f) else velorixModalTile(),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(
                             1.2.dp,
-                            if (universalSafeMode) VelorixMint else Color.White.copy(alpha = 0.14f)
+                            if (universalSafeMode) VelorixMint else velorixModalBorder()
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -600,9 +600,9 @@ fun UpiPaymentQrDialog(
 
                     // Copy UPI ID Pill
                     Surface(
-                        color = Color(0xFF0B0D12),
+                        color = velorixModalTile(),
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                        border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -624,7 +624,7 @@ fun UpiPaymentQrDialog(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = "Copy UPI ID: ${order.upiId}",
-                                color = Color.White,
+                                color = velorixModalInk(),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -658,9 +658,9 @@ fun UpiPaymentQrDialog(
 
             // Auto-Verify Notice Card
             Surface(
-                color = Color(0xFF13151B),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -684,7 +684,7 @@ fun UpiPaymentQrDialog(
                     }
                     Text(
                         text = "No UTR or reference number required. Once you complete the payment in your UPI app or scan the QR, your wallet is credited automatically.",
-                        color = Color(0xFFD0D5DD),
+                        color = velorixModalMuted(),
                         fontSize = 12.sp,
                         lineHeight = 17.sp
                     )
@@ -704,8 +704,8 @@ fun UpiPaymentQrDialog(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color.Black
+                    containerColor = velorixModalCtaBg(),
+                    contentColor = velorixModalCtaInk()
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -717,13 +717,13 @@ fun UpiPaymentQrDialog(
                     modifier = Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color.Black),
+                        .background(velorixModalCtaInk()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = velorixModalCtaBg(),
                         modifier = Modifier.size(12.dp)
                     )
                 }
@@ -739,9 +739,9 @@ fun UpiPaymentQrDialog(
 
             // Dark Cancel Payment & Return Button
             Surface(
-                color = Color(0xFF0A0C10),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -798,9 +798,9 @@ fun UpiPaymentQrDialog(
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = VelorixMint,
-                            unfocusedBorderColor = Color(0xFF282C38),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = velorixModalBorder(),
+                            focusedTextColor = velorixModalInk(),
+                            unfocusedTextColor = velorixModalInk()
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -867,7 +867,7 @@ fun UpiPaymentQrDialog(
                 )
                 Text(
                     text = "Abort Payment?",
-                    color = Color.White,
+                    color = velorixModalInk(),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -891,7 +891,7 @@ fun UpiPaymentQrDialog(
                     onClick = { showAbortConfirm = false },
                     modifier = Modifier.testTag("abort_continue_paying_button")
                 ) {
-                    Text("Continue Paying", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Continue Paying", color = velorixModalInk(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.width(10.dp))
                 Button(
@@ -930,9 +930,9 @@ private fun UpiModeTab(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = if (selected) Color(0xFF1A1D25) else Color.Transparent,
+        color = if (selected) velorixModalTile() else Color.Transparent,
         shape = RoundedCornerShape(12.dp),
-        border = if (selected) BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)) else null,
+        border = if (selected) BorderStroke(1.dp, velorixModalBorder()) else null,
         modifier = modifier
             .height(48.dp)
             .clickable(onClick = onClick)
@@ -945,13 +945,13 @@ private fun UpiModeTab(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else VelorixTextSecondary,
+                tint = if (selected) velorixModalInk() else velorixModalMuted(),
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(7.dp))
             Text(
                 text = label,
-                color = if (selected) Color.White else VelorixTextSecondary,
+                color = if (selected) velorixModalInk() else velorixModalMuted(),
                 fontSize = 13.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             )
@@ -968,6 +968,7 @@ private fun DottedAutoVerifySpinner() {
         animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
         label = "spinner_phase"
     )
+    val spinnerInk = velorixModalInk()
     Canvas(modifier = Modifier.size(20.dp)) {
         val dots = 8
         val cx = size.width / 2f
@@ -977,7 +978,7 @@ private fun DottedAutoVerifySpinner() {
             val angle = (2.0 * PI * i / dots) + phase * 2.0 * PI
             val alpha = 0.25f + 0.75f * ((i.toFloat() / dots))
             drawCircle(
-                color = Color.White.copy(alpha = alpha),
+                color = spinnerInk.copy(alpha = alpha),
                 radius = 1.6.dp.toPx(),
                 center = Offset(cx + (r * cos(angle)).toFloat(), cy + (r * sin(angle)).toFloat())
             )
@@ -1002,9 +1003,9 @@ private fun PaymentProcessingTrackerCard(
     val elapsedLabel = String.format(Locale.US, "00:%02ds", elapsedSec % 60)
 
     Surface(
-        color = Color(0xFF101319),
+        color = velorixModalTile(),
         shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, Color(0xFF283548)),
+        border = BorderStroke(1.dp, velorixModalBorder()),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1043,9 +1044,9 @@ private fun PaymentProcessingTrackerCard(
                 }
 
                 Surface(
-                    color = Color(0xFF181B23),
+                    color = velorixModalTile(),
                     shape = RoundedCornerShape(99.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                    border = BorderStroke(1.dp, velorixModalHairline())
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
@@ -1058,27 +1059,28 @@ private fun PaymentProcessingTrackerCard(
                             tint = VelorixMint,
                             modifier = Modifier.size(13.dp)
                         )
-                        Text(elapsedLabel, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(elapsedLabel, color = velorixModalInk(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             // Geometric Animated Verification Banner
             Surface(
-                color = Color(0xFF171922),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
+                border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val trackerInk = velorixModalInk()
                     Canvas(modifier = Modifier.size(width = 172.dp, height = 50.dp)) {
                         val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                         // Circle arc
                         drawArc(
-                            color = Color.White,
+                            color = trackerInk,
                             startAngle = -55f,
                             sweepAngle = 290f,
                             useCenter = false,
@@ -1093,7 +1095,7 @@ private fun PaymentProcessingTrackerCard(
                             lineTo(104.dp.toPx(), 42.dp.toPx())
                             lineTo(68.dp.toPx(), 42.dp.toPx())
                         }
-                        drawPath(tri, color = Color.White, style = stroke)
+                        drawPath(tri, color = trackerInk, style = stroke)
                         drawCircle(VelorixMint, radius = 3.2.dp.toPx(), center = Offset(86.dp.toPx(), 36.dp.toPx()))
                         // Open Square
                         val sq = Path().apply {
@@ -1102,14 +1104,14 @@ private fun PaymentProcessingTrackerCard(
                             lineTo(126.dp.toPx(), 42.dp.toPx())
                             lineTo(160.dp.toPx(), 42.dp.toPx())
                         }
-                        drawPath(sq, color = Color.White, style = stroke)
+                        drawPath(sq, color = trackerInk, style = stroke)
                         drawCircle(VelorixMint, radius = 3.2.dp.toPx(), center = Offset(160.dp.toPx(), 26.dp.toPx()))
                     }
 
                     Spacer(Modifier.height(14.dp))
                     Text(
                         text = "Matching $amountFull Transfer...",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1132,7 +1134,7 @@ private fun PaymentProcessingTrackerCard(
                 ) {
                     Text(
                         text = "Verifying $amountFull • Ref ${order.orderCode}",
-                        color = Color.White,
+                        color = velorixModalInk(),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1143,7 +1145,7 @@ private fun PaymentProcessingTrackerCard(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF202430))
+                        .background(velorixModalHairline())
                 ) {
                     Box(
                         modifier = Modifier
@@ -1157,7 +1159,7 @@ private fun PaymentProcessingTrackerCard(
 
             // 3-Step Verification Checklist
             Surface(
-                color = Color(0xFF151720),
+                color = velorixModalTile(),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1203,7 +1205,7 @@ private fun VerificationStepRow(stepNum: Int, title: String, subtitle: String, s
                     when (state) {
                         2 -> VelorixMint
                         1 -> VelorixEmerald.copy(alpha = 0.14f)
-                        else -> Color(0xFF1F222C)
+                        else -> velorixModalTile()
                     }
                 )
                 .border(
@@ -1231,7 +1233,7 @@ private fun VerificationStepRow(stepNum: Int, title: String, subtitle: String, s
         Column {
             Text(
                 text = title,
-                color = if (state == 0) VelorixTextSecondary else Color.White,
+                color = if (state == 0) velorixModalMuted() else velorixModalInk(),
                 fontSize = 13.5.sp,
                 fontWeight = if (state == 0) FontWeight.Medium else FontWeight.Bold
             )

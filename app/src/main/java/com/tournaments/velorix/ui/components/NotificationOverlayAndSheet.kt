@@ -267,6 +267,8 @@ fun NotificationCenterDialog(
     tickets: List<SupportTicket>,
     adminBroadcasts: List<AdminBroadcast> = emptyList(),
     seenBroadcastIds: Set<String> = emptySet(),
+    dismissedAlertIds: Set<String> = emptySet(),
+    onDismissAlerts: (Set<String>) -> Unit = {},
     onMarkBroadcastSeen: (String) -> Unit = {},
     onMarkAllBroadcastsSeen: () -> Unit = {},
     onNavigate: (String) -> Unit,
@@ -274,10 +276,9 @@ fun NotificationCenterDialog(
     onDismiss: () -> Unit
 ) {
     var selectedFilter by remember { mutableIntStateOf(0) }
-    var dismissedIds by remember { mutableStateOf(emptySet<String>()) }
     var allMarkedRead by remember { mutableStateOf(false) }
 
-    val unifiedItems = remember(notifications, tournaments, banners, tickets, adminBroadcasts, seenBroadcastIds, dismissedIds, selectedFilter) {
+    val unifiedItems = remember(notifications, tournaments, banners, tickets, adminBroadcasts, seenBroadcastIds, dismissedAlertIds, selectedFilter) {
         val list = mutableListOf<UnifiedAlertItem>()
         adminBroadcasts.forEach { bc ->
             val tint = when (bc.category.uppercase()) {
@@ -358,7 +359,7 @@ fun NotificationCenterDialog(
                 )
             )
         }
-        list.filter { it.id !in dismissedIds }.filter { item ->
+        list.filter { it.id !in dismissedAlertIds }.filter { item ->
             when (selectedFilter) {
                 1 -> item.badge.contains("ANNOUNCEMENT", true) || item.badge.contains("REMINDER", true) || item.badge.contains("SUPPORT", true)
                 2 -> item.badge.contains("ARENA", true) || item.badge.contains("ROOM", true) || item.badge.contains("MATCH", true)
@@ -433,7 +434,8 @@ fun NotificationCenterDialog(
                         }
                         IconButton(
                             onClick = {
-                                dismissedIds = dismissedIds + unifiedItems.map { it.id }
+                                onDismissAlerts(unifiedItems.map { it.id }.toSet())
+                                onMarkAllBroadcastsSeen()
                                 onToast("Notification inbox cleared")
                             },
                             modifier = Modifier.testTag("notif_clear_all")
@@ -570,14 +572,25 @@ fun NotificationCenterDialog(
                                                         .background(alert.badgeColor)
                                                 )
                                             }
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Dismiss",
-                                                tint = textMuted,
+                                            Box(
                                                 modifier = Modifier
-                                                    .size(15.dp)
-                                                    .clickable { dismissedIds = dismissedIds + alert.id }
-                                            )
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable {
+                                                        if (alert.id.startsWith("broadcast_")) {
+                                                            onMarkBroadcastSeen(alert.id.removePrefix("broadcast_"))
+                                                        }
+                                                        onDismissAlerts(setOf(alert.id))
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Dismiss",
+                                                    tint = textMuted,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
                                     Text(
@@ -831,7 +844,7 @@ fun LegalAndAboutDialog(
                         .weight(1f)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.04f))
+                        .background(velorixModalTile())
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp)
                 ) {

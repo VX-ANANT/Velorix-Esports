@@ -325,7 +325,7 @@ fun TournamentArenaCard(
     Surface(
         color = tokens.bgBase,
         shape = shape,
-        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.09f)),
+        border = BorderStroke(0.8.dp, tokens.panelBorder),
         modifier = modifier
             .fillMaxWidth()
             .then(containerSharedModifier)
@@ -502,7 +502,7 @@ fun TournamentArenaCard(
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Surface(
-                            color = tokens.accentTint.copy(alpha = 0.62f),
+                            color = tokens.accentTint.copy(alpha = if (tokens.isLight) 0.90f else 0.62f),
                             shape = idBadgeShape,
                             border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
                             modifier = Modifier.then(idPillSharedModifier)
@@ -521,7 +521,7 @@ fun TournamentArenaCard(
                         Text(
                             text = tournament.title,
                             fontFamily = OrbitronFont,
-                            color = Color.White,
+                            color = tokens.textPrimary,
                             fontSize = 17.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
@@ -539,13 +539,13 @@ fun TournamentArenaCard(
                         Icon(
                             imageVector = Icons.Default.AccessTime,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
+                            tint = tokens.textSecondary,
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = "$scheduleText • ${tournament.mapType} (${tournament.perspective})",
                             fontFamily = InterFont,
-                            color = Color.White.copy(alpha = 0.86f),
+                            color = tokens.textSecondary,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -558,9 +558,12 @@ fun TournamentArenaCard(
             // Hairline Divider separating hero from stats
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = Color.White.copy(alpha = 0.06f),
+                color = tokens.dividerColor,
                 modifier = Modifier.padding(horizontal = 14.dp)
             )
+
+            val goldValueColor = if (tokens.isLight) Color(0xFFB45309) else VelorixArenaAccents.Gold
+            val emeraldValueColor = if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald
 
             // 3-Column Stats Row with Vertical Hairline Dividers
             Row(
@@ -578,7 +581,7 @@ fun TournamentArenaCard(
                     Text(
                         text = "PRIZE POOL",
                         fontFamily = InterFont,
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = tokens.textSecondary,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
@@ -586,7 +589,7 @@ fun TournamentArenaCard(
                     Text(
                         text = VelorixUtils.formatVt(tournament.prizePool),
                         fontFamily = OrbitronFont,
-                        color = VelorixArenaAccents.Gold,
+                        color = goldValueColor,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
@@ -597,7 +600,7 @@ fun TournamentArenaCard(
                     modifier = Modifier
                         .width(0.5.dp)
                         .height(30.dp)
-                        .background(Color.White.copy(alpha = 0.07f))
+                        .background(tokens.dividerColor)
                 )
 
                 Column(
@@ -608,7 +611,7 @@ fun TournamentArenaCard(
                     Text(
                         text = "PER KILL",
                         fontFamily = InterFont,
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = tokens.textSecondary,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
@@ -616,7 +619,7 @@ fun TournamentArenaCard(
                     Text(
                         text = VelorixUtils.formatVt(tournament.killBounty),
                         fontFamily = OrbitronFont,
-                        color = Color.White,
+                        color = tokens.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
@@ -627,7 +630,7 @@ fun TournamentArenaCard(
                     modifier = Modifier
                         .width(0.5.dp)
                         .height(30.dp)
-                        .background(Color.White.copy(alpha = 0.07f))
+                        .background(tokens.dividerColor)
                 )
 
                 Column(
@@ -639,7 +642,7 @@ fun TournamentArenaCard(
                     Text(
                         text = "ENTRY",
                         fontFamily = InterFont,
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = tokens.textSecondary,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
@@ -647,7 +650,7 @@ fun TournamentArenaCard(
                     Text(
                         text = if (isFree) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
                         fontFamily = OrbitronFont,
-                        color = if (isFree) VelorixArenaAccents.Emerald else Color.White,
+                        color = if (isFree) emeraldValueColor else tokens.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
@@ -658,7 +661,7 @@ fun TournamentArenaCard(
             // Hairline Divider separating stats from footer
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = Color.White.copy(alpha = 0.06f),
+                color = tokens.dividerColor,
                 modifier = Modifier.padding(horizontal = 14.dp)
             )
 
@@ -682,7 +685,7 @@ fun TournamentArenaCard(
                         Text(
                             text = "${tournament.filledSlots}/${tournament.maxSlots} Players",
                             fontFamily = InterFont,
-                            color = Color.White,
+                            color = tokens.textPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -693,7 +696,7 @@ fun TournamentArenaCard(
                                 else -> "$remaining left"
                             },
                             fontFamily = InterFont,
-                            color = if (remaining <= 4 && !isCompleted) VelorixArenaAccents.Gold else Color.White.copy(alpha = 0.90f),
+                            color = if (remaining <= 4 && !isCompleted) goldValueColor else tokens.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -711,7 +714,7 @@ fun TournamentArenaCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(if (tokens.isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f))
                     ) {
                         Box(
                             modifier = Modifier
@@ -722,7 +725,7 @@ fun TournamentArenaCard(
                                     Brush.horizontalGradient(
                                         listOf(
                                             tokens.accentTint,
-                                            Color.White.copy(alpha = 0.92f)
+                                            if (tokens.isLight) tokens.accentTint.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.92f)
                                         )
                                     )
                                 )
@@ -733,9 +736,9 @@ fun TournamentArenaCard(
                 when {
                     isCompleted -> {
                         Surface(
-                            color = Color.White.copy(alpha = 0.08f),
+                            color = tokens.chipBg,
                             shape = pillShape,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                            border = BorderStroke(1.dp, tokens.panelBorder),
                             modifier = Modifier.height(48.dp)
                         ) {
                             Row(
@@ -746,7 +749,7 @@ fun TournamentArenaCard(
                                 Text(
                                     text = "LEDGER",
                                     fontFamily = OrbitronFont,
-                                    color = Color.White,
+                                    color = tokens.textPrimary,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.6.sp
@@ -754,7 +757,7 @@ fun TournamentArenaCard(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = tokens.textPrimary,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -762,9 +765,9 @@ fun TournamentArenaCard(
                     }
                     isJoined -> {
                         Surface(
-                            color = VelorixArenaAccents.Emerald.copy(alpha = 0.18f),
+                            color = emeraldValueColor.copy(alpha = 0.15f),
                             shape = pillShape,
-                            border = BorderStroke(1.dp, VelorixArenaAccents.Emerald.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, emeraldValueColor.copy(alpha = 0.50f)),
                             modifier = Modifier.height(48.dp)
                         ) {
                             Row(
@@ -775,13 +778,13 @@ fun TournamentArenaCard(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = VelorixArenaAccents.Emerald,
+                                    tint = emeraldValueColor,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = "JOINED",
                                     fontFamily = OrbitronFont,
-                                    color = VelorixArenaAccents.Emerald,
+                                    color = emeraldValueColor,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.6.sp
@@ -790,8 +793,10 @@ fun TournamentArenaCard(
                         }
                     }
                     else -> {
+                        val ctaBg = if (tokens.isLight) Color(0xFF0F172A) else Color.White
+                        val ctaInk = if (tokens.isLight) Color.White else Color(0xFF09090B)
                         Surface(
-                            color = Color.White,
+                            color = ctaBg,
                             shape = pillShape,
                             modifier = Modifier
                                 .height(46.dp)
@@ -805,14 +810,14 @@ fun TournamentArenaCard(
                                 Text(
                                     text = if (remaining == 0) "Lobby" else "Join",
                                     fontFamily = InterFont,
-                                    color = Color(0xFF09090B),
+                                    color = ctaInk,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color(0xFF09090B),
+                                    tint = ctaInk,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

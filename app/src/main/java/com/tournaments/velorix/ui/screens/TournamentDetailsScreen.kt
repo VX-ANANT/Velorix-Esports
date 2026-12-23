@@ -155,6 +155,7 @@ import com.tournaments.velorix.ui.components.backdrop.backdrops.rememberLayerBac
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import com.tournaments.velorix.ui.theme.InterFont
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.OrbitronFont
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixEmerald
@@ -168,8 +169,8 @@ import java.util.Locale
 
 private enum class TournamentDetailTab(val label: String) {
     DETAILS("DETAILS"),
-    LOBBY_CHAT("LOBBY CHAT"),
-    PRIZE_POOL("PRIZE POOL"),
+    LOBBY_CHAT("LOBBY"),
+    PRIZE_POOL("PRIZES"),
     RULES("RULES")
 }
 
@@ -310,7 +311,7 @@ fun TournamentDetailsScreen(
     val showRoomVaultDock = !isCompleted && (alreadyJoined || tournament.roomId.isNotBlank())
     val bottomScrollPadding = when {
         isCompleted -> 150.dp
-        showRoomVaultDock -> 214.dp
+        showRoomVaultDock -> 238.dp
         else -> 130.dp
     }
 
@@ -415,7 +416,7 @@ fun TournamentDetailsScreen(
                     colorStops = arrayOf(
                         0.00f to tokens.bgBase,
                         0.55f to tokens.bgDeep,
-                        1.00f to Color(0xFF06080B)
+                        1.00f to (if (tokens.isLight) tokens.bgDeep else Color(0xFF06080B))
                     )
                 )
             )
@@ -516,7 +517,7 @@ fun TournamentDetailsScreen(
                                 Text(
                                     text = "MATCH $shortCode",
                                     fontFamily = OrbitronFont,
-                                    color = Color(0xFF8BE9FD),
+                                    color = if (tokens.isLight) Color(0xFF0369A1) else Color(0xFF8BE9FD),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.3.sp,
@@ -540,14 +541,14 @@ fun TournamentDetailsScreen(
                             }
 
                             Surface(
-                                color = Color.White.copy(alpha = 0.08f),
+                                color = tokens.chipBg,
                                 shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+                                border = BorderStroke(1.dp, tokens.panelBorder)
                             ) {
                                 Text(
                                     text = tournament.format.uppercase(),
                                     fontFamily = InterFont,
-                                    color = Color(0xFFE2E8F0),
+                                    color = tokens.textPrimary,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.4.sp,
@@ -560,7 +561,7 @@ fun TournamentDetailsScreen(
                             Text(
                                 text = tournament.title,
                                 fontFamily = OrbitronFont,
-                                color = Color.White,
+                                color = tokens.textPrimary,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
                                 lineHeight = 30.sp,
@@ -569,7 +570,7 @@ fun TournamentDetailsScreen(
                             Text(
                                 text = "${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()}  •  ${tournament.mapType} (${tournament.perspective})  •  $scheduleText",
                                 fontFamily = InterFont,
-                                color = Color(0xFF94A3B8),
+                                color = tokens.textSecondary,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.3.sp
@@ -589,19 +590,19 @@ fun TournamentDetailsScreen(
                             HeroMetricCol(
                                 label = "PRIZE POOL",
                                 value = VelorixUtils.formatVt(tournament.prizePool),
-                                accent = VelorixArenaAccents.Gold,
+                                accent = if (tokens.isLight) Color(0xFFB45309) else VelorixArenaAccents.Gold,
                                 alignment = Alignment.Start
                             )
                             HeroMetricCol(
                                 label = "PER KILL",
                                 value = VelorixUtils.formatVt(tournament.killBounty),
-                                accent = Color.White,
+                                accent = tokens.textPrimary,
                                 alignment = Alignment.CenterHorizontally
                             )
                             HeroMetricCol(
                                 label = "ENTRY",
                                 value = if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
-                                accent = if (tournament.entryFee <= 0.0) VelorixArenaAccents.Emerald else Color.White,
+                                accent = if (tournament.entryFee <= 0.0) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
                                 alignment = Alignment.End
                             )
                         }
@@ -628,18 +629,18 @@ fun TournamentDetailsScreen(
                                 activeTab = TournamentDetailTab.entries[idx]
                             },
                             fillWidth = true,
-                            barColor = Color(0xFF141820),
-                            pillColor = VelorixArenaAccents.Emerald.copy(alpha = 0.22f),
-                            activeTextColor = VelorixArenaAccents.Emerald,
-                            mutedTextColor = Color(0xFF94A3B8),
+                            barColor = if (tokens.isLight) Color.Black.copy(alpha = 0.06f) else Color(0xFF141820),
+                            pillColor = (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald).copy(alpha = if (tokens.isLight) 0.14f else 0.22f),
+                            activeTextColor = if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald,
+                            mutedTextColor = tokens.textSecondary,
                             tabHeight = 34.dp,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             testTagPrefix = "detail_tab",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         )
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.dp)
+                        HorizontalDivider(color = tokens.dividerColor, thickness = 1.dp)
                     }
                 }
             }
@@ -667,7 +668,7 @@ fun TournamentDetailsScreen(
                                 label = "room_access_border"
                             )
                             val roomSurfaceColor by animateColorAsState(
-                                targetValue = if (roomUnlocked) Color(0xFF0A1417) else tokens.panelSurface,
+                                targetValue = if (roomUnlocked) (if (tokens.isLight) Color(0xFFECFEFF) else Color(0xFF0A1417)) else tokens.panelSurface,
                                 animationSpec = tween(420, easing = FastOutSlowInEasing),
                                 label = "room_access_surface"
                             )
@@ -709,7 +710,7 @@ fun TournamentDetailsScreen(
                                         Text(
                                             text = "Room Access",
                                             fontFamily = InterFont,
-                                            color = Color.White,
+                                            color = tokens.textPrimary,
                                             fontSize = 15.5.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -806,8 +807,8 @@ fun TournamentDetailsScreen(
                                                     },
                                                     interactionSource = launchGameInteraction,
                                                     colors = ButtonDefaults.buttonColors(
-                                                        containerColor = Color.White,
-                                                        contentColor = Color(0xFF09090B)
+                                                        containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
+                                                        contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B)
                                                     ),
                                                     shape = RoundedCornerShape(14.dp),
                                                     modifier = Modifier
@@ -884,7 +885,7 @@ fun TournamentDetailsScreen(
                                         Text(
                                             text = "Live Lobby Capacity",
                                             fontFamily = InterFont,
-                                            color = Color.White,
+                                            color = tokens.textPrimary,
                                             fontSize = 15.5.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -907,9 +908,9 @@ fun TournamentDetailsScreen(
                                     }
 
                                     Surface(
-                                        color = Color.White.copy(alpha = 0.08f),
+                                        color = tokens.chipBg,
                                         shape = RoundedCornerShape(99.dp),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        border = BorderStroke(1.dp, tokens.panelBorder),
                                         modifier = Modifier
                                             .velorixPressSpringScale(chatShortcutPress, 0.94f)
                                             .clip(RoundedCornerShape(99.dp))
@@ -930,13 +931,13 @@ fun TournamentDetailsScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.ChatBubbleOutline,
                                                 contentDescription = null,
-                                                tint = Color.White,
+                                                tint = tokens.textPrimary,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                             Text(
                                                 text = "LOBBY CHAT",
                                                 fontFamily = OrbitronFont,
-                                                color = Color.White,
+                                                color = tokens.textPrimary,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -969,7 +970,7 @@ fun TournamentDetailsScreen(
                                         .fillMaxWidth()
                                         .height(6.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.08f))
+                                        .background(if (tokens.isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.08f))
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -988,17 +989,17 @@ fun TournamentDetailsScreen(
                                         val checked = myParticipant.checkedIn
                                         val checkInPress = remember { MutableInteractionSource() }
                                         val checkInBg by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f),
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else tokens.chipBg,
                                             animationSpec = tween(260),
                                             label = "checkin_bg"
                                         )
                                         val checkInBorder by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.55f) else tokens.panelBorder,
                                             animationSpec = tween(260),
                                             label = "checkin_border"
                                         )
                                         val checkInTint by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald else Color.White,
+                                            targetValue = if (checked) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
                                             animationSpec = tween(240),
                                             label = "checkin_tint"
                                         )
@@ -1048,9 +1049,9 @@ fun TournamentDetailsScreen(
                                     }
 
                                     Surface(
-                                        color = Color.White.copy(alpha = 0.06f),
+                                        color = tokens.chipBg,
                                         shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        border = BorderStroke(1.dp, tokens.panelBorder),
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(44.dp)
@@ -1077,14 +1078,14 @@ fun TournamentDetailsScreen(
                                             Icon(
                                                 imageVector = Icons.Default.GroupAdd,
                                                 contentDescription = null,
-                                                tint = Color.White,
+                                                tint = tokens.textPrimary,
                                                 modifier = Modifier.size(15.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 text = "INVITE SQUAD",
                                                 fontFamily = InterFont,
-                                                color = Color.White,
+                                                color = tokens.textPrimary,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 maxLines = 1
@@ -1112,8 +1113,8 @@ fun TournamentDetailsScreen(
                                                 val cellBg by animateColorAsState(
                                                     targetValue = when {
                                                         isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.16f)
-                                                        holder != null -> Color.White.copy(alpha = 0.08f)
-                                                        else -> Color.White.copy(alpha = 0.03f)
+                                                        holder != null -> tokens.chipBg
+                                                        else -> (if (tokens.isLight) Color.Black.copy(alpha = 0.025f) else Color.White.copy(alpha = 0.03f))
                                                     },
                                                     animationSpec = tween(220),
                                                     label = "slot_bg_$slotNum"
@@ -1121,17 +1122,17 @@ fun TournamentDetailsScreen(
                                                 val cellBorder by animateColorAsState(
                                                     targetValue = when {
                                                         isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.55f)
-                                                        holder != null -> Color.White.copy(alpha = 0.14f)
-                                                        else -> Color.White.copy(alpha = 0.07f)
+                                                        holder != null -> tokens.panelBorder
+                                                        else -> tokens.dividerColor
                                                     },
                                                     animationSpec = tween(220),
                                                     label = "slot_border_$slotNum"
                                                 )
                                                 val cellTextColor by animateColorAsState(
                                                     targetValue = when {
-                                                        isMe -> VelorixArenaAccents.Emerald
-                                                        holder != null -> Color.White
-                                                        else -> Color(0xFF94A3B8)
+                                                        isMe -> if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald
+                                                        holder != null -> tokens.textPrimary
+                                                        else -> tokens.textSecondary
                                                     },
                                                     animationSpec = tween(220),
                                                     label = "slot_text_$slotNum"
@@ -1196,18 +1197,18 @@ fun TournamentDetailsScreen(
                                 Text(
                                     text = "Joined Players",
                                     fontFamily = InterFont,
-                                    color = Color.White,
+                                    color = tokens.textPrimary,
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Surface(
-                                    color = Color.White.copy(alpha = 0.12f),
+                                    color = tokens.chipBg,
                                     shape = CircleShape
                                 ) {
                                     Text(
                                         text = "${participants.size}",
                                         fontFamily = OrbitronFont,
-                                        color = Color.White,
+                                        color = tokens.textPrimary,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1287,7 +1288,7 @@ fun TournamentDetailsScreen(
                                 Text(
                                     text = "Match Specifications",
                                     fontFamily = InterFont,
-                                    color = Color.White,
+                                    color = tokens.textPrimary,
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1319,7 +1320,7 @@ fun TournamentDetailsScreen(
                                 Text(
                                     text = "Match Briefing",
                                     fontFamily = InterFont,
-                                    color = Color.White,
+                                    color = tokens.textPrimary,
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1328,7 +1329,7 @@ fun TournamentDetailsScreen(
                                         "Mobile devices only. Enter the custom lobby at least 5 minutes prior to launch using your T-15 Room Vault credentials."
                                     },
                                     fontFamily = InterFont,
-                                    color = Color(0xFF94A3B8),
+                                    color = tokens.textSecondary,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.5.sp
                                 )
@@ -1389,7 +1390,7 @@ fun TournamentDetailsScreen(
                                         Text(
                                             text = "Standing Payouts",
                                             fontFamily = InterFont,
-                                            color = Color.White,
+                                            color = tokens.textPrimary,
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -1453,7 +1454,7 @@ fun TournamentDetailsScreen(
                                     Text(
                                         text = "Rules & Fair Play",
                                         fontFamily = InterFont,
-                                        color = Color.White,
+                                        color = tokens.textPrimary,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1488,7 +1489,7 @@ fun TournamentDetailsScreen(
                                             Text(
                                                 text = ruleText,
                                                 fontFamily = InterFont,
-                                                color = Color(0xFFE2E8F0),
+                                                color = tokens.textPrimary,
                                                 fontSize = 13.5.sp,
                                                 lineHeight = 19.5.sp,
                                                 modifier = Modifier.weight(1f)
@@ -1497,7 +1498,7 @@ fun TournamentDetailsScreen(
                                         if (idx < rulesList.lastIndex) {
                                             HorizontalDivider(
                                                 thickness = 1.dp,
-                                                color = Color.White.copy(alpha = 0.08f)
+                                                color = tokens.dividerColor
                                             )
                                         }
                                     }
@@ -1792,7 +1793,7 @@ fun TournamentDetailsScreen(
                             Text(
                                 text = if (isFree) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
                                 fontFamily = OrbitronFont,
-                                color = if (isFree) VelorixArenaAccents.Emerald else Color.White,
+                                color = if (isFree) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
                                 fontSize = 17.5.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -1807,8 +1808,8 @@ fun TournamentDetailsScreen(
                                 },
                                 interactionSource = matchPassPress,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color(0xFF09090B)
+                                    containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
+                                    contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B)
                                 ),
                                 shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier
@@ -1827,7 +1828,7 @@ fun TournamentDetailsScreen(
                                 Icon(
                                     imageVector = Icons.Default.QrCode2,
                                     contentDescription = "Match Pass",
-                                    tint = Color(0xFF09090B),
+                                    tint = if (tokens.isLight) Color.White else Color(0xFF09090B),
                                     modifier = Modifier.size(19.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
@@ -1856,9 +1857,9 @@ fun TournamentDetailsScreen(
                                 enabled = canJoin,
                                 interactionSource = joinPress,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color(0xFF09090B),
-                                    disabledContainerColor = Color(0xFF1E293B),
+                                    containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
+                                    contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B),
+                                    disabledContainerColor = if (tokens.isLight) Color(0xFFE2E8F0) else Color(0xFF1E293B),
                                     disabledContentColor = Color(0xFF94A3B8)
                                 ),
                                 shape = RoundedCornerShape(18.dp),
@@ -2044,11 +2045,12 @@ private fun CredentialTile(
     modifier: Modifier = Modifier,
     onCopy: () -> Unit
 ) {
+    val isDark = LocalVelorixDarkTheme.current
     val tilePress = remember { MutableInteractionSource() }
     Surface(
-        color = Color(0xCC0B1114),
+        color = if (isDark) Color(0xCC0B1114) else Color.White,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, VelorixArenaAccents.Cyan.copy(alpha = 0.38f)),
+        border = BorderStroke(1.dp, (if (isDark) VelorixArenaAccents.Cyan else Color(0xFF0284C7)).copy(alpha = 0.38f)),
         modifier = modifier
             .velorixPressSpringScale(tilePress, 0.95f)
             .clip(RoundedCornerShape(14.dp))
@@ -2063,7 +2065,7 @@ private fun CredentialTile(
                 Text(label, fontFamily = InterFont, color = Color(0xFF94A3B8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = value,
-                    color = VelorixArenaAccents.Cyan,
+                    color = if (isDark) VelorixArenaAccents.Cyan else Color(0xFF0284C7),
                     fontFamily = OrbitronFont,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -2161,7 +2163,7 @@ private fun JoinedPlayerRosterCard(
                     Text(
                         text = participant.username.ifBlank { participant.inGameName },
                         fontFamily = InterFont,
-                        color = Color.White,
+                        color = if (LocalVelorixDarkTheme.current) Color.White else Color(0xFF0F172A),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -2190,13 +2192,13 @@ private fun JoinedPlayerRosterCard(
             }
 
             Surface(
-                color = Color.White.copy(alpha = 0.08f),
+                color = if (LocalVelorixDarkTheme.current) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
                     text = "#${participant.slotNumber}",
                     fontFamily = OrbitronFont,
-                    color = Color.White,
+                    color = if (LocalVelorixDarkTheme.current) Color.White else Color(0xFF0F172A),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -2215,6 +2217,7 @@ private fun JoinedPlayerRosterCard(
 
 @Composable
 private fun MatchSpecRow(label: String, value: String) {
+    val isDark = LocalVelorixDarkTheme.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2223,14 +2226,14 @@ private fun MatchSpecRow(label: String, value: String) {
         Text(
             text = label,
             fontFamily = InterFont,
-            color = Color(0xFF94A3B8),
+            color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
         )
         Text(
             text = value,
             fontFamily = InterFont,
-            color = Color.White,
+            color = if (isDark) Color.White else Color(0xFF0F172A),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -2243,6 +2246,7 @@ private fun StandingPayoutRow(
     amount: String,
     showDivider: Boolean = true
 ) {
+    val isDark = LocalVelorixDarkTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2252,20 +2256,20 @@ private fun StandingPayoutRow(
             Text(
                 text = label,
                 fontFamily = InterFont,
-                color = Color(0xFFCBD5E1),
+                color = if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155),
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = amount,
                 fontFamily = OrbitronFont,
-                color = Color.White,
+                color = if (isDark) Color.White else Color(0xFF0F172A),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }
         if (showDivider) {
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f))
         }
     }
 }
@@ -2280,6 +2284,7 @@ private fun ExpandableRoomVaultFloatingCard(
     onLaunchGame: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalVelorixDarkTheme.current
     val unlocked = tournament.roomId.isNotBlank()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(unlocked, tournament.startTimeMillis) {
@@ -2342,7 +2347,7 @@ private fun ExpandableRoomVaultFloatingCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color(0xF0080D10))
+            .background(if (isDark) Color(0xF0080D10) else Color(0xF7FFFFFF))
             .border(1.3.dp, borderBrush, shape)
             .velorixCardResize()
             .testTag("expandable_room_vault_card")
@@ -2495,7 +2500,7 @@ private fun ExpandableRoomVaultFloatingCard(
                         .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2556,9 +2561,9 @@ private fun ExpandableRoomVaultFloatingCard(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Surface(
-                                        color = Color.White.copy(alpha = 0.08f),
+                                        color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                                         shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)),
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(44.dp)
@@ -2571,13 +2576,13 @@ private fun ExpandableRoomVaultFloatingCard(
                                             horizontalArrangement = Arrangement.Center,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = if (isDark) Color.White else Color(0xFF0F172A), modifier = Modifier.size(15.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Copy Both", fontFamily = InterFont, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                            Text("Copy Both", fontFamily = InterFont, color = if (isDark) Color.White else Color(0xFF0F172A), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                     Surface(
-                                        color = Color.White,
+                                        color = if (isDark) Color.White else Color(0xFF0F172A),
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
@@ -2597,16 +2602,16 @@ private fun ExpandableRoomVaultFloatingCard(
                                             horizontalArrangement = Arrangement.Center,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Color(0xFF09090B), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.SportsEsports, contentDescription = null, tint = if (isDark) Color(0xFF09090B) else Color.White, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Launch Game", fontFamily = InterFont, color = Color(0xFF09090B), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                                            Text("Launch Game", fontFamily = InterFont, color = if (isDark) Color(0xFF09090B) else Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
                                         }
                                     }
                                 }
                             }
                         } else {
                             Surface(
-                                color = Color(0xFF101316),
+                                color = if (isDark) Color(0xFF101316) else Color(0xFFFFFBEB),
                                 shape = RoundedCornerShape(16.dp),
                                 border = BorderStroke(1.dp, VelorixArenaAccents.Gold.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -2661,9 +2666,9 @@ private fun ExpandableRoomVaultFloatingCard(
                                         }
                                     }
                                     Surface(
-                                        color = Color.White.copy(alpha = 0.08f),
+                                        color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
                                         shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                        border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(44.dp)
@@ -2680,14 +2685,14 @@ private fun ExpandableRoomVaultFloatingCard(
                                             Icon(
                                                 imageVector = Icons.Default.Refresh,
                                                 contentDescription = null,
-                                                tint = Color.White,
+                                                tint = if (isDark) Color.White else Color(0xFF0F172A),
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(7.dp))
                                             Text(
                                                 text = "Check Again Now",
                                                 fontFamily = InterFont,
-                                                color = Color.White,
+                                                color = if (isDark) Color.White else Color(0xFF0F172A),
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold
                                             )

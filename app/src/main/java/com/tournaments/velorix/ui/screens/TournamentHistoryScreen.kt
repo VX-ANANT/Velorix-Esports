@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -68,18 +69,13 @@ import com.tournaments.velorix.ui.components.resolveSettlementState
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.tournamentSettledRef
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
-import com.tournaments.velorix.ui.theme.VelorixBlack
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import kotlinx.coroutines.launch
 
-private val HistoryCardSurface = Color(0xFF0B0D10)
-private val HistoryInnerSurface = Color(0xFF111318)
-private val HistoryHeaderBtnBg = Color(0xFF0E1015)
-private val HistorySearchBg = Color(0xFF060709)
-private val HistoryMuted = Color(0xFF71717A)
-private val HistoryEmerald = Color(0xFF10B981)
-private val HistoryEmeraldBg = Color(0xFF06281E)
-private val HistoryGold = Color(0xFFF59E0B)
-private val HistoryGoldBg = Color(0xFF1C1608)
+private val HistoryEmeraldDark = Color(0xFF10B981)
+private val HistoryEmeraldLight = Color(0xFF059669)
+private val HistoryGoldDark = Color(0xFFF59E0B)
+private val HistoryGoldLight = Color(0xFFB45309)
 
 @Composable
 fun TournamentHistoryScreen(
@@ -164,13 +160,29 @@ fun TournamentHistoryScreen(
         }
     }
 
+    val isDark = LocalVelorixDarkTheme.current
+    val bgColorPage = MaterialTheme.colorScheme.background
+    val cardSurface = if (isDark) Color(0xFF0B0D10) else Color.White
+    val innerSurface = if (isDark) Color(0xFF111318) else Color(0xFFF2F2F7)
+    val headerBtnBg = if (isDark) Color(0xFF0E1015) else Color.White
+    val searchBg = if (isDark) Color(0xFF060709) else Color(0xFFF2F2F7)
+    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+    val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val placeholderColor = if (isDark) Color(0xFF52525B) else Color(0xFF94A3B8)
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+    val btnBorder = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f)
+    val emerald = if (isDark) HistoryEmeraldDark else HistoryEmeraldLight
+    val emeraldBg = emerald.copy(alpha = if (isDark) 0.18f else 0.12f)
+    val gold = if (isDark) HistoryGoldDark else HistoryGoldLight
+    val goldBg = gold.copy(alpha = if (isDark) 0.18f else 0.12f)
+
     val metrics = rememberVelorixDisplayMetrics()
     val statusBarTop = velorixStatusBarTopPadding()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(VelorixBlack)
+            .background(bgColorPage)
             .testTag("tournament_history_screen"),
         contentPadding = PaddingValues(
             start = metrics.gutter,
@@ -199,8 +211,8 @@ fun TournamentHistoryScreen(
                             .minimumInteractiveComponentSize()
                             .size(44.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(HistoryHeaderBtnBg)
-                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                            .background(headerBtnBg)
+                            .border(1.dp, btnBorder, RoundedCornerShape(14.dp))
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
                                 onBack()
@@ -211,7 +223,7 @@ fun TournamentHistoryScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White,
+                            tint = textPrimary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -219,14 +231,14 @@ fun TournamentHistoryScreen(
                     Column {
                         Text(
                             text = "OFFICIAL ARCHIVE",
-                            color = HistoryMuted,
+                            color = textMuted,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
                         )
                         Text(
                             text = "Tournament History",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -240,8 +252,8 @@ fun TournamentHistoryScreen(
                         .minimumInteractiveComponentSize()
                         .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(HistoryHeaderBtnBg)
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                        .background(headerBtnBg)
+                        .border(1.dp, btnBorder, RoundedCornerShape(14.dp))
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             scope.launch {
@@ -259,7 +271,7 @@ fun TournamentHistoryScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Sync History",
-                        tint = Color.White,
+                        tint = textPrimary,
                         modifier = Modifier
                             .size(19.dp)
                             .rotate(refreshRotation.value)
@@ -271,9 +283,9 @@ fun TournamentHistoryScreen(
         // 3.2 Settlement Overview Card
         item(key = "history_settlement_overview") {
             Surface(
-                color = HistoryCardSurface,
+                color = cardSurface,
                 shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -294,19 +306,19 @@ fun TournamentHistoryScreen(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(HistoryGoldBg),
+                                    .background(goldBg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.EmojiEvents,
                                     contentDescription = null,
-                                    tint = HistoryGold,
+                                    tint = gold,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
                             Text(
                                 text = "SETTLEMENT OVERVIEW",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp
@@ -314,13 +326,13 @@ fun TournamentHistoryScreen(
                         }
 
                         Surface(
-                            color = HistoryEmeraldBg,
+                            color = emeraldBg,
                             shape = RoundedCornerShape(99.dp),
-                            border = BorderStroke(1.dp, HistoryEmerald.copy(alpha = 0.35f))
+                            border = BorderStroke(1.dp, emerald.copy(alpha = 0.35f))
                         ) {
                             Text(
                                 text = "${completedTournaments.size}/${archiveTournaments.size} SETTLED",
-                                color = HistoryEmerald,
+                                color = emerald,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -338,21 +350,30 @@ fun TournamentHistoryScreen(
                             label = "COMPLETED",
                             value = "${completedTournaments.size}",
                             subLabel = "Matches",
-                            valueColor = Color.White,
+                            valueColor = textPrimary,
+                            surfaceColor = innerSurface,
+                            borderColor = borderColor,
+                            mutedColor = textMuted,
                             modifier = Modifier.weight(1f)
                         )
                         SettlementKpiCard(
                             label = "DISBURSED",
                             value = VelorixUtils.formatInrCompact(totalDisbursed),
                             subLabel = "Prize Pool",
-                            valueColor = HistoryEmerald,
+                            valueColor = emerald,
+                            surfaceColor = innerSurface,
+                            borderColor = borderColor,
+                            mutedColor = textMuted,
                             modifier = Modifier.weight(1f)
                         )
                         SettlementKpiCard(
                             label = "YOUR WINNINGS",
                             value = VelorixUtils.formatInrCompact(myTotalWinnings),
                             subLabel = "Credited",
-                            valueColor = HistoryGold,
+                            valueColor = gold,
+                            surfaceColor = innerSurface,
+                            borderColor = borderColor,
+                            mutedColor = textMuted,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -363,9 +384,9 @@ fun TournamentHistoryScreen(
         // 3.3 Search & Filter Container
         item(key = "history_search_and_filters") {
             Surface(
-                color = HistoryCardSurface,
+                color = cardSurface,
                 shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -375,9 +396,9 @@ fun TournamentHistoryScreen(
                 ) {
                     // Search Input
                     Surface(
-                        color = HistorySearchBg,
+                        color = searchBg,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -391,7 +412,7 @@ fun TournamentHistoryScreen(
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search Archive",
-                                tint = HistoryMuted,
+                                tint = textMuted,
                                 modifier = Modifier.size(18.dp)
                             )
                             Box(
@@ -403,7 +424,7 @@ fun TournamentHistoryScreen(
                                 if (query.isEmpty()) {
                                     Text(
                                         text = "Search match, #VLX ID, winner IGN, or UTR...",
-                                        color = Color(0xFF52525B),
+                                        color = placeholderColor,
                                         fontSize = 13.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -413,10 +434,10 @@ fun TournamentHistoryScreen(
                                     value = query,
                                     onValueChange = { query = it },
                                     singleLine = true,
-                                    cursorBrush = SolidColor(Color.White),
+                                    cursorBrush = SolidColor(textPrimary),
                                     textStyle = TextStyle(
                                         fontFamily = GffDevanagariFont,
-                                        color = Color.White,
+                                        color = textPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
@@ -438,7 +459,7 @@ fun TournamentHistoryScreen(
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Clear Search",
-                                        tint = Color(0xFFA1A1AA),
+                                        tint = textMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -457,17 +478,17 @@ fun TournamentHistoryScreen(
                         items(filterOptions, key = { it.first }) { (key, label) ->
                             val selected = filterChip == key
                             val bgColor by animateColorAsState(
-                                targetValue = if (selected) Color.White else HistoryInnerSurface,
+                                targetValue = if (selected) (if (isDark) Color.White else Color(0xFF0F172A)) else innerSurface,
                                 animationSpec = tween(180),
                                 label = "history_chip_bg"
                             )
                             val txtColor by animateColorAsState(
-                                targetValue = if (selected) Color(0xFF09090B) else Color(0xFFCBD5E1),
+                                targetValue = if (selected) (if (isDark) Color(0xFF09090B) else Color.White) else (if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155)),
                                 animationSpec = tween(180),
                                 label = "history_chip_text"
                             )
                             val brdColor by animateColorAsState(
-                                targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.10f),
+                                targetValue = if (selected) Color.Transparent else btnBorder,
                                 animationSpec = tween(180),
                                 label = "history_chip_border"
                             )
@@ -516,7 +537,7 @@ fun TournamentHistoryScreen(
                     } else {
                         "Once matches finish and payouts settle, verified leaderboards archive right here."
                     },
-                    accentColor = HistoryGold,
+                    accentColor = gold,
                     primaryCtaLabel = if (hasFilterOrQuery) "Reset Filters" else "Sync History",
                     primaryCtaTestTag = "history_reset_filters_button",
                     onPrimaryCtaClick = {
@@ -551,12 +572,15 @@ private fun SettlementKpiCard(
     value: String,
     subLabel: String,
     valueColor: Color,
+    surfaceColor: Color,
+    borderColor: Color,
+    mutedColor: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = HistoryInnerSurface,
+        color = surfaceColor,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
+        border = BorderStroke(1.dp, borderColor),
         modifier = modifier
     ) {
         Column(
@@ -565,7 +589,7 @@ private fun SettlementKpiCard(
         ) {
             Text(
                 text = label,
-                color = HistoryMuted,
+                color = mutedColor,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp,
@@ -582,7 +606,7 @@ private fun SettlementKpiCard(
             )
             Text(
                 text = subLabel,
-                color = HistoryMuted,
+                color = mutedColor,
                 fontSize = 11.sp,
                 maxLines = 1
             )

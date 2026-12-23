@@ -1575,6 +1575,7 @@ fun VelorixTiltCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(22.dp),
     maxTiltDeg: Float = 8f,
+    clipContent: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     val context = LocalContext.current
@@ -1643,8 +1644,9 @@ fun VelorixTiltCard(
                     cameraDistance = VelorixTransitionTokens.TILT_CAMERA_DISTANCE * density
                     rotationX = rotX.value
                     rotationY = rotY.value
+                    clip = false
                 }
-                .clip(shape)
+                .then(if (clipContent) Modifier.clip(shape) else Modifier)
         ) {
             content()
 
@@ -1652,6 +1654,7 @@ fun VelorixTiltCard(
                 Canvas(
                     modifier = Modifier
                         .matchParentSize()
+                        .clip(shape)
                         .graphicsLayer { alpha = glareAlpha.value.coerceIn(0f, 1f) }
                 ) {
                     val center = Offset(size.width * glareX, size.height * glareY)

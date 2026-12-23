@@ -841,18 +841,29 @@ private fun VelorixAuthenticatedShell(
         effectiveTournaments.firstOrNull { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" }
     }
     val readInboxPrefKey = "read_inbox_keys_$uid"
+    val dismissedInboxPrefKey = "dismissed_inbox_ids_$uid"
     var readInboxKeys by remember(uid) {
         mutableStateOf(prefs.getStringSet(readInboxPrefKey, emptySet())?.toSet().orEmpty())
     }
-    val currentInboxKeys = remember(notifications, effectiveTournaments, tickets) {
+    var dismissedAlertIds by remember(uid) {
+        mutableStateOf(prefs.getStringSet(dismissedInboxPrefKey, emptySet())?.toSet().orEmpty())
+    }
+    val persistDismissedAlerts: (Set<String>) -> Unit = { newIds ->
+        if (newIds.isNotEmpty()) {
+            val merged = (dismissedAlertIds + newIds).toList().takeLast(300).toSet()
+            dismissedAlertIds = merged
+            prefs.edit().putStringSet(dismissedInboxPrefKey, merged).apply()
+        }
+    }
+    val currentInboxKeys = remember(notifications, effectiveTournaments, tickets, dismissedAlertIds) {
         buildSet {
-            notifications.forEach { add("n:${it.id}") }
+            notifications.forEach { if ("notif_${it.id}" !in dismissedAlertIds) add("n:${it.id}") }
             effectiveTournaments
                 .filter { it.roomId.isNotBlank() && it.status != "COMPLETED" && it.status != "CANCELLED" }
-                .forEach { add("r:${it.id}") }
+                .forEach { if ("room_${it.id}" !in dismissedAlertIds) add("r:${it.id}") }
             tickets
                 .filter { it.adminReply.isNotBlank() }
-                .forEach { add("t:${it.id}:${it.adminReply.hashCode()}") }
+                .forEach { if ("ticket_${it.id}" !in dismissedAlertIds) add("t:${it.id}:${it.adminReply.hashCode()}") }
         }
     }
     val markInboxRead: () -> Unit = {
@@ -860,9 +871,9 @@ private fun VelorixAuthenticatedShell(
         readInboxKeys = merged
         prefs.edit().putStringSet(readInboxPrefKey, merged).apply()
     }
-    val unreadBadgeCount = remember(currentInboxKeys, readInboxKeys, adminPushState.broadcasts, adminPushState.seenBroadcastIds) {
+    val unreadBadgeCount = remember(currentInboxKeys, readInboxKeys, adminPushState.broadcasts, adminPushState.seenBroadcastIds, dismissedAlertIds) {
         currentInboxKeys.count { it !in readInboxKeys } +
-            adminPushState.broadcasts.count { it.id !in adminPushState.seenBroadcastIds }
+            adminPushState.broadcasts.count { it.id !in adminPushState.seenBroadcastIds && "broadcast_${it.id}" !in dismissedAlertIds }
     }
 
     val hazeState = remember { HazeState() }
@@ -1392,6 +1403,8 @@ private fun VelorixAuthenticatedShell(
                 tickets = tickets,
                 adminBroadcasts = adminPushState.broadcasts,
                 seenBroadcastIds = adminPushState.seenBroadcastIds,
+                dismissedAlertIds = dismissedAlertIds,
+                onDismissAlerts = persistDismissedAlerts,
                 onMarkBroadcastSeen = { adminPushController.markBroadcastSeen(it) },
                 onMarkAllBroadcastsSeen = { adminPushController.markAllBroadcastsSeen() },
                 onNavigate = handleRouteNavigation,

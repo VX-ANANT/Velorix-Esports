@@ -55,6 +55,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.os.LocaleListCompat
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 
 data class VelorixLanguageOption(
     val tag: String,
@@ -118,6 +119,7 @@ fun AppLanguageDialog(
 
     val context = LocalContext.current
     val view = LocalView.current
+    val isDark = LocalVelorixDarkTheme.current
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val disableBlend = LocalVelorixDisableBlendEffects.current
 
@@ -125,7 +127,16 @@ fun AppLanguageDialog(
     val cardShape = remember { ContinuousCornerShape(28.dp) }
     val rowShape = remember { ContinuousCornerShape(16.dp) }
     val ctaShape = remember { ContinuousCornerShape(percent = 50) }
-    val accentEmerald = if (disableBlend) Color.White else Color(0xFF10B981)
+    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+    val textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF64748B)
+    val chipBg = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+    val rowBaseBg = if (isDark) Color(0xFF16181F).copy(alpha = 0.75f) else Color(0xFFF2F2F7)
+    val rowBaseBorder = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.07f)
+    val accentEmerald = when {
+        disableBlend -> textPrimary
+        isDark -> Color(0xFF10B981)
+        else -> Color(0xFF059669)
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -154,7 +165,16 @@ fun AppLanguageDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (reduceBlur) 0.74f else 0.36f))
+                .background(
+                    Color.Black.copy(
+                        alpha = when {
+                            isDark && reduceBlur -> 0.74f
+                            isDark -> 0.36f
+                            reduceBlur -> 0.40f
+                            else -> 0.22f
+                        }
+                    )
+                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -168,9 +188,13 @@ fun AppLanguageDialog(
                     .widthIn(max = 420.dp)
                     .bitChordGlassSurface(
                         shape = cardShape,
-                        surfaceTint = Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f),
+                        surfaceTint = if (isDark) {
+                            Color.Black.copy(alpha = if (reduceBlur) 0.96f else 0.91f)
+                        } else {
+                            Color(0xFFFDFDFF).copy(alpha = if (reduceBlur) 0.98f else 0.95f)
+                        },
                         withShadow = true,
-                        shadowElevation = 28.dp
+                        shadowElevation = if (isDark) 28.dp else 20.dp
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -188,14 +212,14 @@ fun AppLanguageDialog(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .bitChordSpecularRim(CircleShape, topLeftAlpha = 0.22f, midAlpha = 0.06f, bottomRightAlpha = 0.14f),
+                            .background(chipBg)
+                            .bitChordSpecularRim(CircleShape, topLeftAlpha = if (isDark) 0.22f else 0.12f, midAlpha = 0.05f, bottomRightAlpha = 0.10f),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Language,
                             contentDescription = "App Language",
-                            tint = Color.White,
+                            tint = textPrimary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -205,7 +229,7 @@ fun AppLanguageDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "App Language",
-                            color = Color.White,
+                            color = textPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -213,7 +237,7 @@ fun AppLanguageDialog(
                         )
                         Text(
                             text = "Choose your preferred display language",
-                            color = Color(0xFF71717A),
+                            color = textMuted,
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -225,8 +249,8 @@ fun AppLanguageDialog(
                             .minimumInteractiveComponentSize()
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .bitChordSpecularRim(CircleShape, topLeftAlpha = 0.20f, midAlpha = 0.05f, bottomRightAlpha = 0.12f)
+                            .background(chipBg)
+                            .bitChordSpecularRim(CircleShape, topLeftAlpha = if (isDark) 0.20f else 0.12f, midAlpha = 0.05f, bottomRightAlpha = 0.10f)
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
                                 onDismiss()
@@ -237,7 +261,7 @@ fun AppLanguageDialog(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close language picker",
-                            tint = Color.White,
+                            tint = textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -256,18 +280,18 @@ fun AppLanguageDialog(
                         val isSelected = selectedTag == option.tag
                         val rowBg by animateColorAsState(
                             targetValue = when {
-                                isSelected && disableBlend -> Color.White.copy(alpha = 0.12f)
-                                isSelected -> accentEmerald.copy(alpha = 0.14f)
-                                else -> Color(0xFF16181F).copy(alpha = 0.75f)
+                                isSelected && disableBlend -> chipBg
+                                isSelected -> accentEmerald.copy(alpha = if (isDark) 0.14f else 0.10f)
+                                else -> rowBaseBg
                             },
                             animationSpec = tween(180),
                             label = "lang_row_bg"
                         )
                         val rowBorder by animateColorAsState(
                             targetValue = when {
-                                isSelected && disableBlend -> Color.White.copy(alpha = 0.35f)
+                                isSelected && disableBlend -> textPrimary.copy(alpha = 0.35f)
                                 isSelected -> accentEmerald.copy(alpha = 0.45f)
-                                else -> Color.White.copy(alpha = 0.06f)
+                                else -> rowBaseBorder
                             },
                             animationSpec = tween(180),
                             label = "lang_row_border"
@@ -291,7 +315,7 @@ fun AppLanguageDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = option.nativeLabel,
-                                    color = Color.White,
+                                    color = textPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -299,7 +323,7 @@ fun AppLanguageDialog(
                                 )
                                 Text(
                                     text = option.subLabel,
-                                    color = if (isSelected) Color.White.copy(alpha = 0.72f) else Color(0xFF71717A),
+                                    color = if (isSelected) textPrimary.copy(alpha = 0.72f) else textMuted,
                                     fontSize = 11.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -325,7 +349,7 @@ fun AppLanguageDialog(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(ctaShape)
-                        .background(Color.White)
+                        .background(if (isDark) Color.White else Color(0xFF0F172A))
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             val chosen = AppLanguagePreferences.options.firstOrNull { it.tag == selectedTag }
@@ -339,7 +363,7 @@ fun AppLanguageDialog(
                 ) {
                     Text(
                         text = "Apply",
-                        color = Color(0xFF09090B),
+                        color = if (isDark) Color(0xFF09090B) else Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
