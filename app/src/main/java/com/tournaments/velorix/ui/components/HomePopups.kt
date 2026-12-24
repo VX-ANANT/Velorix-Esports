@@ -196,6 +196,22 @@ fun RealtimeSyncActiveModal(
                         value = "$tournamentsCount Tournaments Cached",
                         valueColor = if (isDark) VelorixCyan else Color(0xFF0284C7)
                     )
+                    HorizontalDivider(
+                        color = dividerColor,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                    val artStatus = com.tournaments.velorix.data.TournamentArtworkResolver.lastDiagnosticStatus
+                    val artColor = when {
+                        artStatus.startsWith("OK") -> if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+                        artStatus.contains("401") || artStatus.contains("403") || artStatus.contains("unreachable") ->
+                            if (isDark) VelorixGold else Color(0xFFB45309)
+                        else -> textMuted
+                    }
+                    SyncTelemetryRow(
+                        label = "Artwork Sync",
+                        value = artStatus,
+                        valueColor = artColor
+                    )
                 }
             }
 

@@ -57,6 +57,11 @@ object TournamentArtworkResolver {
     @Volatile
     private var lastRtdbSyncMs = 0L
 
+    /** Non-sensitive 1-line summary surfaced in Realtime Sync modal for device debugging. */
+    @Volatile
+    var lastDiagnosticStatus: String = "Waiting for sync"
+        private set
+
     /** Clears cached RTDB artwork entries so the next sync re-fetches immediately. */
     fun invalidateCache() {
         lastRtdbSyncMs = 0L
@@ -169,23 +174,29 @@ object TournamentArtworkResolver {
      * Fills blank `bannerUrl` values using Firebase Realtime Database (checking the admin
      * panel's `media_banners/tournaments` node first, then legacy nodes).
      */
-    suspend fun enrichWithRtdbArtwork(tournaments: List<Tournament>): List<Tournament> {
-        if (tournaments.isEmpty()) return tournaments
-        val missing = tournaments.any { normalizeArtworkUrl(it.bannerUrl).isEmpty() }
-        if (!missing) {
+    suspend fun enrichWithRtdbArtwork(
+        tournaments: List<Tournament>,
+        forceRefresh: Boolean = false
+    ): List<Tournament> {
+        if (tournaments.isEmpty()) {
+            lastDiagnosticStatus = "No tournaments"
+            return tournaments
+        }
+        val missing = tournaments.filter { normalizeArtworkUrl(it.bannerUrl).isEmpty() }
+        if (missing.isEmpty()) {
+            lastDiagnosticStatus = "OK · ${tournaments.size}/${tournaments.size} from Firestore"
             return tournaments.map { t ->
                 val clean = normalizeArtworkUrl(t.bannerUrl)
                 if (clean != t.bannerUrl) t.copy(bannerUrl = clean) else t
             }
         }
 
-        ensureRtdbCacheFresh()
+        val syncSummary = ensureRtdbCacheFresh(forceRefresh = forceRefresh)
 
         val perItemLookups = mutableMapOf<String, String>()
         withContext(Dispatchers.IO) {
-            val token = getAuthIdToken()
-            tournaments.forEach { t ->
-                if (normalizeArtworkUrl(t.bannerUrl).isNotEmpty()) return@forEach
+            val token = getAuthIdToken(forceRefresh = false)
+            missing.forEach { t ->
                 val cached = lookupCachedRtdb(t)
                 if (cached.isNotEmpty()) {
                     perItemLookups[t.id] = cached
@@ -200,15 +211,32 @@ object TournamentArtworkResolver {
             }
         }
 
-        return tournaments.map { t ->
+        var matchedCount = 0
+        val enriched = tournaments.map { t ->
             val current = normalizeArtworkUrl(t.bannerUrl)
             if (current.isNotEmpty()) {
+                matchedCount++
                 if (current != t.bannerUrl) t.copy(bannerUrl = current) else t
             } else {
                 val resolved = perItemLookups[t.id] ?: lookupCachedRtdb(t)
-                if (resolved.isNotEmpty()) t.copy(bannerUrl = resolved) else t
+                if (resolved.isNotEmpty()) {
+                    matchedCount++
+                    t.copy(bannerUrl = resolved)
+                } else {
+                    t
+                }
             }
         }
+        lastDiagnosticStatus = when {
+            matchedCount == tournaments.size -> "OK · $matchedCount/${tournaments.size} artwork(s)"
+            syncSummary.startsWith("HTTP 401") || syncSummary.startsWith("HTTP 403") ->
+                "$syncSummary (publish database.rules.json)"
+            syncSummary.isNotBlank() ->
+                "$syncSummary · matched $matchedCount/${tournaments.size}"
+            else ->
+                "Matched $matchedCount/${tournaments.size} · ${rtdbByIdCache.size / 2} cached"
+        }
+        return enriched
     }
 
     private fun cacheById(rawId: String, url: String) {
@@ -235,19 +263,31 @@ object TournamentArtworkResolver {
         return ""
     }
 
-    private suspend fun ensureRtdbCacheFresh() {
+    private suspend fun ensureRtdbCacheFresh(forceRefresh: Boolean): String {
         val now = System.currentTimeMillis()
-        if (now - lastRtdbSyncMs < CACHE_TTL_MS && (rtdbByIdCache.isNotEmpty() || rtdbByTitleCache.isNotEmpty())) {
-            return
+        if (!forceRefresh &&
+            now - lastRtdbSyncMs < CACHE_TTL_MS &&
+            (rtdbByIdCache.isNotEmpty() || rtdbByTitleCache.isNotEmpty())
+        ) {
+            return ""
         }
-        rtdbMutex.withLock {
+        return rtdbMutex.withLock {
             val checkNow = System.currentTimeMillis()
-            if (checkNow - lastRtdbSyncMs < CACHE_TTL_MS && (rtdbByIdCache.isNotEmpty() || rtdbByTitleCache.isNotEmpty())) {
-                return
+            if (!forceRefresh &&
+                checkNow - lastRtdbSyncMs < CACHE_TTL_MS &&
+                (rtdbByIdCache.isNotEmpty() || rtdbByTitleCache.isNotEmpty())
+            ) {
+                return@withLock ""
             }
             var anySuccess = false
+            var primaryMediaCode = 0
+            var parsedKeys = 0
+            var noToken = false
             withContext(Dispatchers.IO) {
-                val token = getAuthIdToken()
+                var token = getAuthIdToken(forceRefresh = forceRefresh)
+                if (token.isNullOrBlank()) {
+                    noToken = true
+                }
                 val nodes = listOf(
                     "media_banners/tournaments",
                     "tournaments",
@@ -258,13 +298,34 @@ object TournamentArtworkResolver {
                     "matches"
                 )
                 for (node in nodes) {
-                    val body = httpGetJson("$RTDB_BASE_URL/$node.json", token) ?: continue
+                    var result = httpGetJsonResult("$RTDB_BASE_URL/$node.json", token)
+                    if (result.code == 401 && !noToken) {
+                        val refreshed = getAuthIdToken(forceRefresh = true)
+                        if (!refreshed.isNullOrBlank() && refreshed != token) {
+                            token = refreshed
+                            result = httpGetJsonResult("$RTDB_BASE_URL/$node.json", token)
+                        }
+                    }
+                    if (node == "media_banners/tournaments") {
+                        primaryMediaCode = result.code
+                    }
+                    val body = result.body ?: continue
                     anySuccess = true
-                    parseRtdbCollection(body)
+                    parsedKeys += parseRtdbCollection(body)
                 }
             }
             if (anySuccess) {
                 lastRtdbSyncMs = System.currentTimeMillis()
+            }
+            when {
+                noToken -> "No auth token"
+                primaryMediaCode == 401 -> "HTTP 401 on media_banners"
+                primaryMediaCode == 403 -> "HTTP 403 on media_banners"
+                primaryMediaCode in 200..299 && parsedKeys == 0 -> "RTDB empty (0 entries)"
+                primaryMediaCode in 200..299 -> "RTDB OK · $parsedKeys key(s)"
+                primaryMediaCode > 0 -> "HTTP $primaryMediaCode"
+                anySuccess -> "RTDB OK · $parsedKeys key(s)"
+                else -> "RTDB unreachable"
             }
         }
     }
@@ -281,7 +342,7 @@ object TournamentArtworkResolver {
             "$RTDB_BASE_URL/matches/$safeId.json"
         )
         for (path in paths) {
-            val raw = httpGetJson(path, token) ?: continue
+            val raw = httpGetJsonResult(path, token).body ?: continue
             val trimmed = raw.trim()
             if (trimmed.isEmpty() || trimmed == "null") continue
             if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
@@ -296,12 +357,13 @@ object TournamentArtworkResolver {
         return ""
     }
 
-    private fun parseRtdbCollection(raw: String) {
+    private fun parseRtdbCollection(raw: String): Int {
         val trimmed = raw.trim()
-        if (trimmed.isEmpty() || trimmed == "null") return
+        if (trimmed.isEmpty() || trimmed == "null") return 0
+        var count = 0
         when {
             trimmed.startsWith("{") -> {
-                val root = runCatching { JSONObject(trimmed) }.getOrNull() ?: return
+                val root = runCatching { JSONObject(trimmed) }.getOrNull() ?: return 0
                 val keys = root.keys()
                 while (keys.hasNext()) {
                     val key = keys.next()
@@ -311,12 +373,14 @@ object TournamentArtworkResolver {
                             val url = normalizeArtworkUrl(value)
                             if (url.isNotEmpty()) {
                                 cacheById(key, url)
+                                count++
                             }
                         }
                         is JSONObject -> {
                             val url = extractFromJsonObject(value)
                             if (url.isNotEmpty()) {
                                 cacheById(key, url)
+                                count++
                                 val innerId = value.optString("id")
                                     .ifBlank { value.optString("tournamentId") }
                                 if (innerId.isNotBlank()) {
@@ -333,11 +397,12 @@ object TournamentArtworkResolver {
                 }
             }
             trimmed.startsWith("[") -> {
-                val arr = runCatching { JSONArray(trimmed) }.getOrNull() ?: return
+                val arr = runCatching { JSONArray(trimmed) }.getOrNull() ?: return 0
                 for (i in 0 until arr.length()) {
                     val value = arr.optJSONObject(i) ?: continue
                     val url = extractFromJsonObject(value)
                     if (url.isEmpty()) continue
+                    count++
                     val innerId = value.optString("id")
                         .ifBlank { value.optString("tournamentId") }
                     if (innerId.isNotBlank()) {
@@ -351,6 +416,7 @@ object TournamentArtworkResolver {
                 }
             }
         }
+        return count
     }
 
     private fun extractFromJsonObject(obj: JSONObject): String {
@@ -388,14 +454,16 @@ object TournamentArtworkResolver {
         return ""
     }
 
-    private suspend fun getAuthIdToken(): String? = runCatching {
-        Firebase.auth.currentUser?.getIdToken(false)?.await()?.token
+    private suspend fun getAuthIdToken(forceRefresh: Boolean): String? = runCatching {
+        Firebase.auth.currentUser?.getIdToken(forceRefresh)?.await()?.token
     }.getOrNull()
 
-    private fun httpGetJson(baseUrl: String, idToken: String?): String? {
+    private data class HttpFetchResult(val code: Int, val body: String?)
+
+    private fun httpGetJsonResult(baseUrl: String, idToken: String?): HttpFetchResult {
         val fullUrl = if (!idToken.isNullOrBlank()) "$baseUrl?auth=$idToken" else baseUrl
         var conn: HttpURLConnection? = null
-        return runCatching {
+        return try {
             conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 5000
@@ -404,14 +472,16 @@ object TournamentArtworkResolver {
             }
             val code = conn!!.responseCode
             if (code in 200..299) {
-                conn!!.inputStream.bufferedReader().use { it.readText() }
+                val text = conn!!.inputStream.bufferedReader().use { it.readText() }
+                HttpFetchResult(code, text)
             } else {
                 Log.w(TAG, "RTDB GET returned HTTP $code for $baseUrl")
-                null
+                HttpFetchResult(code, null)
             }
-        }.onFailure { err ->
+        } catch (err: Exception) {
             Log.w(TAG, "RTDB GET failed for $baseUrl: ${err.message}")
-        }.getOrNull().also {
+            HttpFetchResult(-1, null)
+        } finally {
             runCatching { conn?.disconnect() }
         }
     }

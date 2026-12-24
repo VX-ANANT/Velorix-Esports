@@ -149,8 +149,22 @@ class VelorixViewModel(
     private val _hasLoadedTournaments = MutableStateFlow(false)
     val hasLoadedTournaments: StateFlow<Boolean> = _hasLoadedTournaments.asStateFlow()
 
+    private val _artworkRefreshTick = MutableStateFlow(0L)
+
     val tournaments: StateFlow<List<Tournament>> =
-        repository.observeTournaments()
+        kotlinx.coroutines.flow.combine(
+            repository.observeTournaments(),
+            _artworkRefreshTick
+        ) { list, tick ->
+            if (tick > 0L) {
+                com.tournaments.velorix.data.TournamentArtworkResolver.enrichWithRtdbArtwork(
+                    list,
+                    forceRefresh = true
+                )
+            } else {
+                list
+            }
+        }
             .onEach { _hasLoadedTournaments.value = true }
             .safeStateIn(emptyList())
 
@@ -286,6 +300,8 @@ class VelorixViewModel(
     fun syncTournamentHistory() {
         viewModelScope.launch {
             repository.ensureUserProfile()
+            com.tournaments.velorix.data.TournamentArtworkResolver.invalidateCache()
+            _artworkRefreshTick.value = System.currentTimeMillis()
             val cachedIds = _archiveParticipants.value.keys.toList()
             cachedIds.forEach { tId ->
                 loadArchiveStandings(tId, forceRefresh = true)

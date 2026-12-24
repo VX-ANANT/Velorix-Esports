@@ -1,4 +1,7 @@
 {
+  "database": {
+    "rules": "database.rules.json"
+  },
   "firestore": [
     {
       "database": "ai-studio-android-velorixt-44205b64-b2ad-4a79-9df2-675b470d5c36",
