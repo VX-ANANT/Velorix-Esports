@@ -20,6 +20,7 @@
 }
 -keep class androidx.credentials.playservices.CredentialProviderMetadataHolder { *; }
 -keep class coil3.network.okhttp.** { *; }
+-keep class coil3.map.** { *; }
 -keep class coil3.util.ServiceLoaderComponentRegistry { *; }
 -keep class * implements coil3.util.FetcherServiceLoaderTarget { *; }
 -keep class * implements coil3.util.DecoderServiceLoaderTarget { *; }

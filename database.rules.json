@@ -1,0 +1,9 @@
+{
+  "rules": {
+    ".read": "auth != null && (auth.token.email == 'anantisback47@gmail.com' || auth.token.email == 'service.veloxyra@gmail.com')",
+    ".write": "auth != null && (auth.token.email == 'anantisback47@gmail.com' || auth.token.email == 'service.veloxyra@gmail.com')",
+    "media_banners": {
+      ".read": "auth != null"
+    }
+  }
+}
