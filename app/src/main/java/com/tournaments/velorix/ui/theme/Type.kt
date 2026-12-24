@@ -1,9 +1,13 @@
+@file:OptIn(ExperimentalTextApi::class)
+
 package com.tournaments.velorix.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.R
@@ -23,55 +27,83 @@ val GffDevanagariFont = FontFamily(
 )
 
 /**
- * iOS SF-style primary UI typography using Android's crisp geometric sans-serif
- * with full native script coverage across all 8 supported Indian locales.
- * GffDevanagariFont remains defined below so legacy brand styling can be restored anytime.
+ * Bundled Apple SF Pro variable font (res/font/sf_pro.ttf, fvar axes: opsz 17..28, wght 1..1000).
+ * NOTE: Apple's SF Pro license restricts public/commercial redistribution on non-Apple platforms;
+ * swap these two families back to FontFamily.SansSerif or an open-source font (e.g. Inter)
+ * before publishing publicly on Google Play.
  */
-val IosSystemSansFont: FontFamily = FontFamily.SansSerif
+private fun sfProFont(weight: FontWeight, opticalSize: Float): Font = Font(
+    resId = R.font.sf_pro,
+    weight = weight,
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight.weight),
+        FontVariation.Setting("opsz", opticalSize)
+    )
+)
 
-val OrbitronFont: FontFamily = IosSystemSansFont
+val IosDisplayFont: FontFamily = FontFamily(
+    sfProFont(FontWeight.Light, 28f),
+    sfProFont(FontWeight.Normal, 28f),
+    sfProFont(FontWeight.Medium, 28f),
+    sfProFont(FontWeight.SemiBold, 28f),
+    sfProFont(FontWeight.Bold, 28f),
+    sfProFont(FontWeight.ExtraBold, 28f),
+    sfProFont(FontWeight.Black, 28f)
+)
+
+val IosSystemSansFont: FontFamily = FontFamily(
+    sfProFont(FontWeight.Light, 17f),
+    sfProFont(FontWeight.Normal, 17f),
+    sfProFont(FontWeight.Medium, 17f),
+    sfProFont(FontWeight.SemiBold, 17f),
+    sfProFont(FontWeight.Bold, 17f),
+    sfProFont(FontWeight.ExtraBold, 17f),
+    sfProFont(FontWeight.Black, 17f)
+)
+
+val OrbitronFont: FontFamily = IosDisplayFont
 val PlusJakartaSansFont: FontFamily = IosSystemSansFont
 val InterFont: FontFamily = IosSystemSansFont
 
-// Apple HIG-matched typography ramp (San Francisco sizing, weights & tight display tracking).
+// Apple HIG-matched typography ramp (San Francisco Display + Text sizing, weights & tracking).
 val VelorixTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 40.sp,
         lineHeight = 46.sp,
         letterSpacing = (-0.5).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 41.sp,
         letterSpacing = (-0.41).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.36).sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.30).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.26).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = IosSystemSansFont,
+        fontFamily = IosDisplayFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 25.sp,

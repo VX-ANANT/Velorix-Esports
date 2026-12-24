@@ -24,7 +24,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
@@ -1862,36 +1864,23 @@ fun velorixTournamentMorphTransition(
     if (reduceMotion) {
         return fadeIn(snap()) togetherWith fadeOut(snap())
     }
-    val ease = VelorixTransitionTokens.ResizeEasing
     return if (isOpening) {
-        (fadeIn(tween(260, easing = ease)) +
-            scaleIn(
-                initialScale = 0.945f,
-                animationSpec = spring(dampingRatio = 0.84f, stiffness = 360f)
-            ) +
-            slideInVertically(
-                initialOffsetY = { (it * 0.055f).roundToInt() },
-                animationSpec = spring(dampingRatio = 0.84f, stiffness = 360f)
-            )) togetherWith
-            (fadeOut(tween(210, easing = ease)) +
-                scaleOut(
-                    targetScale = 0.97f,
-                    animationSpec = tween(220, easing = ease)
-                ))
+        (slideInHorizontally(
+            animationSpec = tween(250, easing = FastOutSlowInEasing),
+            initialOffsetX = { (it * 0.22f).roundToInt() }
+        ) + fadeIn(tween(190, easing = FastOutSlowInEasing))) togetherWith
+            (slideOutHorizontally(
+                animationSpec = tween(250, easing = FastOutSlowInEasing),
+                targetOffsetX = { -(it * 0.08f).roundToInt() }
+            ) + fadeOut(tween(180, easing = FastOutSlowInEasing)))
     } else {
-        (fadeIn(tween(240, easing = ease)) +
-            scaleIn(
-                initialScale = 0.97f,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)
-            )) togetherWith
-            (fadeOut(tween(190, easing = ease)) +
-                scaleOut(
-                    targetScale = 0.94f,
-                    animationSpec = tween(210, easing = ease)
-                ) +
-                slideOutVertically(
-                    targetOffsetY = { (it * 0.045f).roundToInt() },
-                    animationSpec = tween(220, easing = ease)
-                ))
+        (slideInHorizontally(
+            animationSpec = tween(230, easing = FastOutSlowInEasing),
+            initialOffsetX = { -(it * 0.08f).roundToInt() }
+        ) + fadeIn(tween(180, easing = FastOutSlowInEasing))) togetherWith
+            (slideOutHorizontally(
+                animationSpec = tween(230, easing = FastOutSlowInEasing),
+                targetOffsetX = { (it * 0.22f).roundToInt() }
+            ) + fadeOut(tween(180, easing = FastOutSlowInEasing)))
     }
 }

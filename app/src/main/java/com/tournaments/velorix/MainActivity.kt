@@ -1112,7 +1112,7 @@ private fun VelorixAuthenticatedShell(
                         ) {
                             val depthProgress by animateFloatAsState(
                                 targetValue = if (selectedTournament != null) 1f else 0f,
-                                animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
+                                animationSpec = tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                                 label = "feed_depth_reaction"
                             )
 
@@ -1135,8 +1135,8 @@ private fun VelorixAuthenticatedShell(
                                         participants = participants,
                                         lobbyMessages = lobbyMessages,
                                         isBusy = isBusy,
-                                        sharedTransitionScope = this@SharedTransitionLayout,
-                                        animatedVisibilityScope = this@AnimatedContent,
+                                        sharedTransitionScope = null,
+                                        animatedVisibilityScope = null,
                                         onBack = { selectedTournamentId = null },
                                         onJoin = { ign, gid, slot -> vm.joinTournament(targetTournament, ign, gid, slot) },
                                         onToggleCheckIn = { checked -> vm.toggleParticipantCheckIn(targetTournament.id, checked) },
@@ -1147,25 +1147,13 @@ private fun VelorixAuthenticatedShell(
                                         onToast = showUiToast
                                     )
                                 } else {
-                                    val feedBlurModifier = if (
-                                        depthProgress > 0.02f &&
-                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                                    ) {
-                                        Modifier.blur((14f * depthProgress).dp)
-                                    } else {
-                                        Modifier
-                                    }
-                                    val tournamentMorphScope = this@AnimatedContent
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                val sc = 1f - (0.07f * depthProgress)
-                                                scaleX = sc
-                                                scaleY = sc
-                                                alpha = 1f - (0.45f * depthProgress)
+                                                // Pure GPU alpha recess (avoids per-frame RenderEffect blur reallocation stutter).
+                                                alpha = 1f - (0.18f * depthProgress)
                                             }
-                                            .then(feedBlurModifier)
                                     ) {
                                         AnimatedContent(
                                             targetState = currentTab,
@@ -1204,8 +1192,8 @@ private fun VelorixAuthenticatedShell(
                                                         isBusy = isBusy,
                                                         isOffline = isOffline,
                                                         listState = homeListState,
-                                                        sharedTransitionScope = this@SharedTransitionLayout,
-                                                        animatedVisibilityScope = tournamentMorphScope,
+                                                        sharedTransitionScope = null,
+                                                        animatedVisibilityScope = null,
                                                         onOpenWallet = { currentTab = VelorixTab.WALLET },
                                                         onOpenAccountMenu = { showAccountPopup = true },
                                                         onOpenWalletQuickPopup = { showWalletQuickModal = true },

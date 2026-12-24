@@ -1,6 +1,7 @@
 package com.tournaments.velorix.data
 
 import android.util.Base64
+import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -19,16 +20,18 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Extracts and normalizes tournament artwork URLs from both Firestore documents (supporting
  * common admin field aliases and nested maps) and the project's Firebase Realtime Database
- * (`velorix-tournaments-default-rtdb.asia-southeast1.firebasedatabase.app`) whenever a
- * tournament's Firestore `bannerUrl` is blank.
+ * (`velorix-tournaments-default-rtdb.asia-southeast1.firebasedatabase.app`) — including the
+ * admin panel's Spark-plan `media_banners/tournaments/{sanitizedId}.dataUrl` store.
  */
 object TournamentArtworkResolver {
 
+    private const val TAG = "TournamentArtwork"
     private const val RTDB_BASE_URL =
         "https://velorix-tournaments-default-rtdb.asia-southeast1.firebasedatabase.app"
-    private const val CACHE_TTL_MS = 60_000L
+    private const val CACHE_TTL_MS = 15_000L
 
     private val ARTWORK_KEYS = listOf(
+        "dataUrl", "data_url",
         "bannerUrl", "banner_url",
         "artworkUrl", "artwork_url", "artwork",
         "imageUrl", "image_url", "image",
@@ -43,7 +46,7 @@ object TournamentArtworkResolver {
     )
 
     private val NESTED_MAP_KEYS = listOf("media", "artwork", "banner", "image", "cover", "thumbnail", "assets")
-    private val NESTED_URL_KEYS = listOf("url", "src", "href", "downloadUrl", "download_url", "bannerUrl", "imageUrl", "artworkUrl")
+    private val NESTED_URL_KEYS = listOf("dataUrl", "data_url", "url", "src", "href", "downloadUrl", "download_url", "bannerUrl", "imageUrl", "artworkUrl")
 
     private val GOOGLE_DRIVE_FILE_REGEX = Regex("""drive\.google\.com/file/d/([a-zA-Z0-9_-]+)""")
     private val GOOGLE_DRIVE_ID_REGEX = Regex("""[?&]id=([a-zA-Z0-9_-]+)""")
@@ -53,6 +56,22 @@ object TournamentArtworkResolver {
     private val rtdbMutex = Mutex()
     @Volatile
     private var lastRtdbSyncMs = 0L
+
+    /** Clears cached RTDB artwork entries so the next sync re-fetches immediately. */
+    fun invalidateCache() {
+        lastRtdbSyncMs = 0L
+        rtdbByIdCache.clear()
+        rtdbByTitleCache.clear()
+    }
+
+    /** Matches the admin panel's RTDB media key sanitizer (`media_banners/tournaments/{key}`). */
+    fun sanitizeMediaKey(raw: String): String =
+        raw.trim()
+            .replace(Regex("[^a-zA-Z0-9_-]+"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+            .take(96)
+            .ifEmpty { "asset" }
 
     /**
      * Checks `parsedBannerUrl` first, then inspects the raw Firestore snapshot for common
@@ -72,7 +91,7 @@ object TournamentArtworkResolver {
                 normalizeArtworkUrl(raw).takeIf { it.isNotEmpty() }?.let { return it }
             }
         }
-        // Fallback: scan any key containing artwork/banner/thumb/cover/image/poster
+        // Fallback: scan any key containing artwork/banner/thumb/cover/image/poster/dataurl
         for ((k, v) in map) {
             val keyLower = (k as? String)?.lowercase(Locale.ROOT) ?: continue
             if (v is String && (
@@ -81,7 +100,8 @@ object TournamentArtworkResolver {
                         keyLower.contains("thumb") ||
                         keyLower.contains("cover") ||
                         keyLower.contains("poster") ||
-                        keyLower.contains("image")
+                        keyLower.contains("image") ||
+                        keyLower.contains("dataurl")
                     )
             ) {
                 normalizeArtworkUrl(v).takeIf { it.isNotEmpty() }?.let { return it }
@@ -146,8 +166,8 @@ object TournamentArtworkResolver {
     }
 
     /**
-     * Fills blank `bannerUrl` values using the Firebase Realtime Database snapshot
-     * (cached briefly in memory so scrolling and live updates never spam RTDB).
+     * Fills blank `bannerUrl` values using Firebase Realtime Database (checking the admin
+     * panel's `media_banners/tournaments` node first, then legacy nodes).
      */
     suspend fun enrichWithRtdbArtwork(tournaments: List<Tournament>): List<Tournament> {
         if (tournaments.isEmpty()) return tournaments
@@ -173,7 +193,7 @@ object TournamentArtworkResolver {
                     // Direct single-node lookup in case top-level list rules disallow collection read
                     val direct = fetchDirectNodeArtwork(t.id, token)
                     if (direct.isNotEmpty()) {
-                        rtdbByIdCache[t.id] = direct
+                        cacheById(t.id, direct)
                         perItemLookups[t.id] = direct
                     }
                 }
@@ -191,10 +211,22 @@ object TournamentArtworkResolver {
         }
     }
 
+    private fun cacheById(rawId: String, url: String) {
+        if (rawId.isBlank() || url.isBlank()) return
+        rtdbByIdCache[rawId] = url
+        rtdbByIdCache[rawId.lowercase(Locale.ROOT)] = url
+        val sanitized = sanitizeMediaKey(rawId)
+        rtdbByIdCache[sanitized] = url
+        rtdbByIdCache[sanitized.lowercase(Locale.ROOT)] = url
+    }
+
     private fun lookupCachedRtdb(tournament: Tournament): String {
         if (tournament.id.isNotBlank()) {
+            val sanitized = sanitizeMediaKey(tournament.id)
             rtdbByIdCache[tournament.id]?.takeIf { it.isNotEmpty() }?.let { return it }
             rtdbByIdCache[tournament.id.lowercase(Locale.ROOT)]?.takeIf { it.isNotEmpty() }?.let { return it }
+            rtdbByIdCache[sanitized]?.takeIf { it.isNotEmpty() }?.let { return it }
+            rtdbByIdCache[sanitized.lowercase(Locale.ROOT)]?.takeIf { it.isNotEmpty() }?.let { return it }
         }
         val titleKey = normalizeKey(tournament.title)
         if (titleKey.isNotEmpty()) {
@@ -213,9 +245,11 @@ object TournamentArtworkResolver {
             if (checkNow - lastRtdbSyncMs < CACHE_TTL_MS && (rtdbByIdCache.isNotEmpty() || rtdbByTitleCache.isNotEmpty())) {
                 return
             }
+            var anySuccess = false
             withContext(Dispatchers.IO) {
                 val token = getAuthIdToken()
                 val nodes = listOf(
+                    "media_banners/tournaments",
                     "tournaments",
                     "tournament_artworks",
                     "tournamentArtworks",
@@ -225,16 +259,22 @@ object TournamentArtworkResolver {
                 )
                 for (node in nodes) {
                     val body = httpGetJson("$RTDB_BASE_URL/$node.json", token) ?: continue
+                    anySuccess = true
                     parseRtdbCollection(body)
                 }
             }
-            lastRtdbSyncMs = System.currentTimeMillis()
+            if (anySuccess) {
+                lastRtdbSyncMs = System.currentTimeMillis()
+            }
         }
     }
 
     private fun fetchDirectNodeArtwork(tournamentId: String, token: String?): String {
         val safeId = java.net.URLEncoder.encode(tournamentId, "UTF-8")
-        val paths = listOf(
+        val sanitizedId = java.net.URLEncoder.encode(sanitizeMediaKey(tournamentId), "UTF-8")
+        val paths = linkedSetOf(
+            "$RTDB_BASE_URL/media_banners/tournaments/$sanitizedId.json",
+            "$RTDB_BASE_URL/media_banners/tournaments/$safeId.json",
             "$RTDB_BASE_URL/tournaments/$safeId.json",
             "$RTDB_BASE_URL/tournament_artworks/$safeId.json",
             "$RTDB_BASE_URL/artworks/$safeId.json",
@@ -270,19 +310,17 @@ object TournamentArtworkResolver {
                         is String -> {
                             val url = normalizeArtworkUrl(value)
                             if (url.isNotEmpty()) {
-                                rtdbByIdCache[key] = url
-                                rtdbByIdCache[key.lowercase(Locale.ROOT)] = url
+                                cacheById(key, url)
                             }
                         }
                         is JSONObject -> {
                             val url = extractFromJsonObject(value)
                             if (url.isNotEmpty()) {
-                                rtdbByIdCache[key] = url
-                                rtdbByIdCache[key.lowercase(Locale.ROOT)] = url
-                                val innerId = value.optString("id").ifBlank { value.optString("tournamentId") }
+                                cacheById(key, url)
+                                val innerId = value.optString("id")
+                                    .ifBlank { value.optString("tournamentId") }
                                 if (innerId.isNotBlank()) {
-                                    rtdbByIdCache[innerId] = url
-                                    rtdbByIdCache[innerId.lowercase(Locale.ROOT)] = url
+                                    cacheById(innerId, url)
                                 }
                                 val title = value.optString("title").ifBlank { value.optString("name") }
                                 val titleKey = normalizeKey(title)
@@ -300,10 +338,10 @@ object TournamentArtworkResolver {
                     val value = arr.optJSONObject(i) ?: continue
                     val url = extractFromJsonObject(value)
                     if (url.isEmpty()) continue
-                    val innerId = value.optString("id").ifBlank { value.optString("tournamentId") }
+                    val innerId = value.optString("id")
+                        .ifBlank { value.optString("tournamentId") }
                     if (innerId.isNotBlank()) {
-                        rtdbByIdCache[innerId] = url
-                        rtdbByIdCache[innerId.lowercase(Locale.ROOT)] = url
+                        cacheById(innerId, url)
                     }
                     val title = value.optString("title").ifBlank { value.optString("name") }
                     val titleKey = normalizeKey(title)
@@ -333,7 +371,8 @@ object TournamentArtworkResolver {
                         keyLower.contains("thumb") ||
                         keyLower.contains("cover") ||
                         keyLower.contains("poster") ||
-                        keyLower.contains("image")
+                        keyLower.contains("image") ||
+                        keyLower.contains("dataurl")
                     )
             ) {
                 normalizeArtworkUrl(raw).takeIf { it.isNotEmpty() }?.let { return it }
@@ -359,15 +398,19 @@ object TournamentArtworkResolver {
         return runCatching {
             conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 4500
-                readTimeout = 4500
+                connectTimeout = 5000
+                readTimeout = 8000
                 setRequestProperty("Accept", "application/json")
             }
-            if (conn!!.responseCode in 200..299) {
+            val code = conn!!.responseCode
+            if (code in 200..299) {
                 conn!!.inputStream.bufferedReader().use { it.readText() }
             } else {
+                Log.w(TAG, "RTDB GET returned HTTP $code for $baseUrl")
                 null
             }
+        }.onFailure { err ->
+            Log.w(TAG, "RTDB GET failed for $baseUrl: ${err.message}")
         }.getOrNull().also {
             runCatching { conn?.disconnect() }
         }

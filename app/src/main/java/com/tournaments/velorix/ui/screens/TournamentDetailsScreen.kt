@@ -15,6 +15,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import com.tournaments.velorix.ui.components.velorixCardResize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -94,6 +95,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -150,6 +152,7 @@ import com.tournaments.velorix.ui.components.velorixHazeFrostedSurface
 import com.tournaments.velorix.ui.components.velorixPressSpringScale
 import com.tournaments.velorix.ui.components.velorixShimmerSweep
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
+import com.tournaments.velorix.ui.components.velorixStatusBarTopPadding
 import com.tournaments.velorix.ui.components.backdrop.backdrops.layerBackdrop
 import com.tournaments.velorix.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
@@ -208,7 +211,7 @@ fun TournamentDetailsScreen(
     var previewParticipant by remember { mutableStateOf<TournamentParticipant?>(null) }
     var isVaultExpanded by remember { mutableStateOf(false) }
     var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
-    var revealInnerChrome by remember(tournament.id) { mutableStateOf(false) }
+    var revealInnerChrome by remember(tournament.id) { mutableStateOf(true) }
     var alertArmed by remember(tournament.id) {
         mutableStateOf(prefs.getBoolean("match_alert_${tournament.id}", false))
     }
@@ -226,10 +229,6 @@ fun TournamentDetailsScreen(
     )
     val reduceDynamicBlur = LocalVelorixReduceDynamicBlur.current
     val disableBlendEffects = LocalVelorixDisableBlendEffects.current
-
-    LaunchedEffect(tournament.id) {
-        revealInnerChrome = true
-    }
 
     val hasActiveOverlay = showMatchPassModal || showJoinModal || previewParticipant != null || showQuickStatusPopup || showContextMenu
 
@@ -264,6 +263,7 @@ fun TournamentDetailsScreen(
         (1..tournament.maxSlots.coerceAtLeast(1)).firstOrNull { it !in takenSlots } ?: 1
     }
     val checkedInCount = remember(participants) { participants.count { it.checkedIn } }
+    val effectiveFilledSlots = maxOf(tournament.filledSlots, participants.size)
     val shortCode = remember(tournament.id) { VelorixUtils.tournamentShortCode(tournament.id) }
     val breakdown = remember(tournament) { computePrizeBreakdown(tournament) }
 
@@ -283,10 +283,16 @@ fun TournamentDetailsScreen(
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 900f
         }
     }
+    val topBarScrollFactor by remember {
+        derivedStateOf { (scrollOffsetPx / 160f).coerceIn(0f, 1f) }
+    }
     val showFrostedTopBar by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 190
         }
+    }
+    val tabsAreStuck by remember {
+        derivedStateOf { listState.firstVisibleItemIndex >= 1 }
     }
 
     val rulesList = remember(tournament.rules) {
@@ -308,7 +314,13 @@ fun TournamentDetailsScreen(
         }
     }
 
-    val showRoomVaultDock = !isCompleted && (alreadyJoined || tournament.roomId.isNotBlank())
+    // Avoid showing a duplicate Room Unlocked floating bar right over Live Lobby Capacity while the full Room Access card is visible on DETAILS.
+    val roomCardVisibleOnDetails = activeTab == TournamentDetailTab.DETAILS &&
+        tournament.roomId.isNotBlank() &&
+        listState.firstVisibleItemIndex < 2
+    val showRoomVaultDock = !isCompleted &&
+        (alreadyJoined || tournament.roomId.isNotBlank()) &&
+        !roomCardVisibleOnDetails
     val bottomScrollPadding = when {
         isCompleted -> 150.dp
         showRoomVaultDock -> 238.dp
@@ -432,20 +444,14 @@ fun TournamentDetailsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(215.dp)
+                            .clipToBounds()
                             .then(thumbSharedModifier)
                     ) {
-                        var heroSettled by remember(tournament.id) { mutableStateOf(false) }
-                        LaunchedEffect(tournament.id) { heroSettled = true }
-                        val heroIntroScale by animateFloatAsState(
-                            targetValue = if (heroSettled) 1f else 1.07f,
-                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 210f),
-                            label = "hero_intro_zoom"
-                        )
                         val heroModifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
                                 translationY = scrollOffsetPx * 0.42f
-                                val sc = heroIntroScale + (scrollOffsetPx / 2600f).coerceIn(0f, 0.08f)
+                                val sc = 1f + (scrollOffsetPx / 2600f).coerceIn(0f, 0.08f)
                                 scaleX = sc
                                 scaleY = sc
                                 alpha = (1f - scrollOffsetPx / 760f).coerceIn(0.24f, 1f)
@@ -605,6 +611,12 @@ fun TournamentDetailsScreen(
 
             // Sticky 4-Tab Bar with 2.dp Emerald (#10B981) Active Underline
             stickyHeader(key = "detail_tabs") {
+                val topInset = velorixStatusBarTopPadding()
+                val stickyTopClearance by animateDpAsState(
+                    targetValue = if (tabsAreStuck) topInset + 58.dp else 0.dp,
+                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
+                    label = "sticky_tabs_top_clearance"
+                )
                 AnimatedVisibility(
                     visible = revealInnerChrome,
                     enter = fadeIn(tween(220, delayMillis = 80)) + slideInVertically(tween(220, delayMillis = 80)) { it / 16 }
@@ -612,7 +624,8 @@ fun TournamentDetailsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(if (showFrostedTopBar) tokens.panelSurface else Color.Transparent)
+                            .background(if (tabsAreStuck || showFrostedTopBar) tokens.bgBase else Color.Transparent)
+                            .padding(top = stickyTopClearance)
                     ) {
                         VelorixSlidingTabs(
                             labels = TournamentDetailTab.entries.map { it.label },
@@ -838,9 +851,9 @@ fun TournamentDetailsScreen(
 
                     // 2. Live Lobby Capacity + YOUR SLOT #N + LOBBY CHAT + Check-In + 4-Col Slot Grid
                     item(key = "details_lobby_capacity") {
-                        val remaining = (tournament.maxSlots - tournament.filledSlots).coerceAtLeast(0)
+                        val remaining = (tournament.maxSlots - effectiveFilledSlots).coerceAtLeast(0)
                         val fillRatio = if (tournament.maxSlots > 0) {
-                            (tournament.filledSlots.toFloat() / tournament.maxSlots.toFloat()).coerceIn(0f, 1f)
+                            (effectiveFilledSlots.toFloat() / tournament.maxSlots.toFloat()).coerceIn(0f, 1f)
                         } else 0f
                         val animatedFillRatio by animateFloatAsState(
                             targetValue = fillRatio.coerceAtLeast(0.04f),
@@ -944,7 +957,7 @@ fun TournamentDetailsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${tournament.filledSlots} / ${tournament.maxSlots} slots • $remaining remaining",
+                                        text = "$effectiveFilledSlots / ${tournament.maxSlots} slots • $remaining remaining",
                                         fontFamily = InterFont,
                                         color = Color(0xFF94A3B8),
                                         fontSize = 12.sp
@@ -1503,12 +1516,26 @@ fun TournamentDetailsScreen(
             }
         }
 
-        // REAL Progressive Top Blur behind status bar & header (controlled live by Settings -> Progressive Blur)
+        // REAL Progressive Top Blur behind status bar & header (fades in smoothly as hero scrolls up)
+        val useLightBarInk = !tokens.isLight || !showFrostedTopBar
+        val topBarGlassTint by animateColorAsState(
+            targetValue = if (useLightBarInk) Color(0x520B0D14) else Color(0xD8FFFFFF),
+            animationSpec = tween(220),
+            label = "detail_top_bar_glass_tint"
+        )
+        val topBarIconInk by animateColorAsState(
+            targetValue = if (useLightBarInk) Color.White else Color(0xFF0F172A),
+            animationSpec = tween(220),
+            label = "detail_top_bar_icon_ink"
+        )
+        val topBarAccentRim = if (useLightBarInk) null else Color.Black.copy(alpha = 0.09f)
+
         BitChordTopFadeBlur(
-            chromeHeight = 80.dp,
-            scrimColor = tokens.bgDeep,
+            chromeHeight = 72.dp,
+            scrimColor = if (tokens.isLight) tokens.bgBase else tokens.bgDeep,
             backdrop = detailBackdrop,
             hazeState = detailHazeState,
+            scrollFactor = topBarScrollFactor,
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
@@ -1527,7 +1554,7 @@ fun TournamentDetailsScreen(
             ) {
                 BitChordGlassBackButton(
                     onClick = onBack,
-                    useLightInk = true,
+                    useLightInk = useLightBarInk,
                     backdrop = detailBackdrop,
                     testTag = "detail_back_button"
                 )
@@ -1541,11 +1568,12 @@ fun TournamentDetailsScreen(
                         .surfaceLiquidGlass(
                             backdrop = detailBackdrop,
                             shape = topPillShape,
-                            surfaceTint = Color(0x520B0D14),
+                            surfaceTint = topBarGlassTint,
                             blurRadiusDp = 8f,
                             lensHeightDp = 14f,
                             lensAmountDp = 16f,
                             resolutionScale = 0.5f,
+                            accentRimColor = topBarAccentRim,
                         )
                         .clickable {
                             VelorixUtils.performTactileTick(view)
@@ -1584,10 +1612,10 @@ fun TournamentDetailsScreen(
                             tournament.title
                         } else {
                             when {
-                                isCompleted -> "Settled • ${tournament.filledSlots}/${tournament.maxSlots}"
+                                isCompleted -> "Settled • $effectiveFilledSlots/${tournament.maxSlots}"
                                 myParticipant != null -> "${if (isLive) "Live" else "In"} • #${myParticipant.slotNumber}"
-                                isLive -> "Live • ${tournament.filledSlots}/${tournament.maxSlots}"
-                                else -> "Open • ${tournament.filledSlots}/${tournament.maxSlots}"
+                                isLive -> "Live • $effectiveFilledSlots/${tournament.maxSlots}"
+                                else -> "Open • $effectiveFilledSlots/${tournament.maxSlots}"
                             }
                         }
                         AnimatedContent(
@@ -1601,7 +1629,7 @@ fun TournamentDetailsScreen(
                             Text(
                                 text = text,
                                 fontFamily = if (isTitle) OrbitronFont else InterFont,
-                                color = Color.White,
+                                color = topBarIconInk,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1622,12 +1650,16 @@ fun TournamentDetailsScreen(
                             .surfaceLiquidGlass(
                                 backdrop = detailBackdrop,
                                 shape = CircleShape,
-                                surfaceTint = if (alertArmed) Color(0x400A2E38) else Color(0x520B0D14),
+                                surfaceTint = if (alertArmed) {
+                                    if (useLightBarInk) Color(0x400A2E38) else Color(0xE6ECFEFF)
+                                } else {
+                                    topBarGlassTint
+                                },
                                 blurRadiusDp = 8f,
                                 lensHeightDp = 14f,
                                 lensAmountDp = 16f,
                                 resolutionScale = 0.5f,
-                                accentRimColor = if (alertArmed) VelorixArenaAccents.Cyan.copy(alpha = 0.45f) else null
+                                accentRimColor = if (alertArmed) VelorixArenaAccents.Cyan.copy(alpha = 0.45f) else topBarAccentRim
                             )
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
@@ -1658,7 +1690,7 @@ fun TournamentDetailsScreen(
                                 Icon(
                                     imageVector = Icons.Default.Notifications,
                                     contentDescription = "Enable Match Alert",
-                                    tint = Color.White,
+                                    tint = topBarIconInk,
                                     modifier = Modifier.size(17.dp)
                                 )
                             },
@@ -1681,11 +1713,12 @@ fun TournamentDetailsScreen(
                             .surfaceLiquidGlass(
                                 backdrop = detailBackdrop,
                                 shape = CircleShape,
-                                surfaceTint = Color(0x520B0D14),
+                                surfaceTint = topBarGlassTint,
                                 blurRadiusDp = 8f,
                                 lensHeightDp = 14f,
                                 lensAmountDp = 16f,
                                 resolutionScale = 0.5f,
+                                accentRimColor = topBarAccentRim,
                             )
                             .clickable {
                                 VelorixUtils.performTactileTick(view)
@@ -1697,7 +1730,7 @@ fun TournamentDetailsScreen(
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = "More match actions",
-                            tint = Color.White,
+                            tint = topBarIconInk,
                             modifier = Modifier.size(18.dp)
                         )
                     }

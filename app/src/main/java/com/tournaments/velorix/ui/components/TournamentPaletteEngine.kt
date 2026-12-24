@@ -127,12 +127,18 @@ internal fun clampToArenaAccentTint(argb: Int): Color {
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
+private fun paletteCacheKeyFor(url: String, game: String): String = when {
+    url.isEmpty() -> "fallback_res_${R.drawable.img_mobile_hero_community}_$game"
+    url.startsWith("data:image/", ignoreCase = true) -> "data_${url.length}_${url.hashCode()}"
+    else -> url
+}
+
 private suspend fun resolveTournamentColors(
     context: Context,
     tournament: Tournament
 ): ExtractedArenaColors {
     val url = TournamentArtworkResolver.normalizeArtworkUrl(tournament.bannerUrl)
-    val cacheKey = if (url.isNotEmpty()) url else "fallback_res_${R.drawable.img_mobile_hero_community}_${tournament.game}"
+    val cacheKey = paletteCacheKeyFor(url, tournament.game)
     TournamentPaletteCache.get(cacheKey)?.let { return it }
 
     val extracted = withContext(Dispatchers.IO) {
@@ -174,8 +180,7 @@ fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens
     val context = LocalContext.current
     val isDark = LocalVelorixDarkTheme.current
     val cacheKey = remember(tournament.bannerUrl, tournament.game) {
-        val url = tournament.bannerUrl.trim()
-        if (url.isNotEmpty()) url else "fallback_res_${R.drawable.img_mobile_hero_community}_${tournament.game}"
+        paletteCacheKeyFor(TournamentArtworkResolver.normalizeArtworkUrl(tournament.bannerUrl), tournament.game)
     }
 
     var targetColors by remember(cacheKey) {
