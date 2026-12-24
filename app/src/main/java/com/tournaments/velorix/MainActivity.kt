@@ -1024,6 +1024,11 @@ private fun VelorixAuthenticatedShell(
         navBarScroll.expand()
     }
 
+    val systemReducedMotion = remember(context) {
+        com.tournaments.velorix.ui.components.isVelorixReducedMotionEnabled(context)
+    }
+    val effectiveReduceMotion = reduceAnimation || systemReducedMotion
+
     CompositionLocalProvider(
         LocalVelorixHazeState provides hazeState,
         LocalAppBackdrop provides appBackdrop,
@@ -1031,7 +1036,7 @@ private fun VelorixAuthenticatedShell(
         LocalVelorixGlassPerformance provides glassPerformance,
         LocalVelorixReduceDynamicBlur provides reduceDynamicBlur,
         LocalVelorixGlassBlurIntensity provides glassBlurIntensity,
-        LocalVelorixReduceAnimation provides reduceAnimation,
+        LocalVelorixReduceAnimation provides effectiveReduceMotion,
         LocalVelorixDisableBlendEffects provides disableBlendEffects,
         LocalVelorixProgressiveBlur provides progressiveBlur
     ) {
@@ -1112,7 +1117,11 @@ private fun VelorixAuthenticatedShell(
                         ) {
                             val depthProgress by animateFloatAsState(
                                 targetValue = if (selectedTournament != null) 1f else 0f,
-                                animationSpec = tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                                animationSpec = if (effectiveReduceMotion) {
+                                    androidx.compose.animation.core.snap()
+                                } else {
+                                    tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                },
                                 label = "feed_depth_reaction"
                             )
 
@@ -1122,7 +1131,7 @@ private fun VelorixAuthenticatedShell(
                                 transitionSpec = {
                                     velorixTournamentMorphTransition(
                                         isOpening = targetState != null,
-                                        reduceMotion = reduceAnimation
+                                        reduceMotion = effectiveReduceMotion
                                     )
                                 },
                                 label = "tournament_container_morph"
@@ -1137,7 +1146,11 @@ private fun VelorixAuthenticatedShell(
                                         isBusy = isBusy,
                                         sharedTransitionScope = null,
                                         animatedVisibilityScope = null,
-                                        onBack = { selectedTournamentId = null },
+                                        onBack = {
+                                            if (selectedTournamentId == targetTournament.id) {
+                                                selectedTournamentId = null
+                                            }
+                                        },
                                         onJoin = { ign, gid, slot -> vm.joinTournament(targetTournament, ign, gid, slot) },
                                         onToggleCheckIn = { checked -> vm.toggleParticipantCheckIn(targetTournament.id, checked) },
                                         onSendLobbyMessage = { slot, ch, txt -> vm.sendLobbyMessage(targetTournament.id, slot, ch, txt) },
@@ -1151,7 +1164,12 @@ private fun VelorixAuthenticatedShell(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                // Pure GPU alpha recess (avoids per-frame RenderEffect blur reallocation stutter).
+                                                // Pure GPU recess (zero per-frame RenderEffect blur reallocation).
+                                                if (!effectiveReduceMotion) {
+                                                    val sc = 1f - (0.025f * depthProgress)
+                                                    scaleX = sc
+                                                    scaleY = sc
+                                                }
                                                 alpha = 1f - (0.18f * depthProgress)
                                             }
                                     ) {

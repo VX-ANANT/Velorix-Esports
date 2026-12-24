@@ -17,6 +17,7 @@ import com.tournaments.velorix.ui.components.velorixCardResize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -97,14 +98,28 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -130,7 +145,9 @@ import com.tournaments.velorix.ui.components.InAppAlertData
 import com.tournaments.velorix.ui.components.JoinTournamentBitChordModal
 import com.tournaments.velorix.ui.components.LobbyChatHudCard
 import com.tournaments.velorix.ui.components.LocalVelorixDisableBlendEffects
+import com.tournaments.velorix.ui.components.LocalVelorixReduceAnimation
 import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
+import com.tournaments.velorix.ui.components.isVelorixReducedMotionEnabled
 import com.tournaments.velorix.ui.components.OfficialMatchPassBitChordModal
 import com.tournaments.velorix.ui.components.PlayerProfilePreviewModal
 import com.tournaments.velorix.ui.components.PrizePoolDonutChartSection
@@ -229,6 +246,14 @@ fun TournamentDetailsScreen(
     )
     val reduceDynamicBlur = LocalVelorixReduceDynamicBlur.current
     val disableBlendEffects = LocalVelorixDisableBlendEffects.current
+    val appReduceMotion = LocalVelorixReduceAnimation.current
+    val reduceMotion = appReduceMotion || remember(context) { isVelorixReducedMotionEnabled(context) }
+    val backButtonFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(tournament.id, reduceMotion) {
+        if (!reduceMotion) delay(260L)
+        runCatching { backButtonFocusRequester.requestFocus() }
+    }
 
     val hasActiveOverlay = showMatchPassModal || showJoinModal || previewParticipant != null || showQuickStatusPopup || showContextMenu
 
@@ -245,7 +270,7 @@ fun TournamentDetailsScreen(
     PredictiveBackHandler(enabled = !hasActiveOverlay) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
-                predictiveBackProgress = backEvent.progress
+                if (!reduceMotion) predictiveBackProgress = backEvent.progress
             }
             predictiveBackProgress = 0f
             onBack()
@@ -426,6 +451,21 @@ fun TournamentDetailsScreen(
                 )
             )
             .imePadding()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && (event.key == Key.Escape || event.key == Key.Back)) {
+                    when {
+                        showContextMenu -> showContextMenu = false
+                        showMatchPassModal -> showMatchPassModal = false
+                        showJoinModal -> showJoinModal = false
+                        previewParticipant != null -> previewParticipant = null
+                        showQuickStatusPopup -> showQuickStatusPopup = false
+                        else -> onBack()
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
             .testTag("tournament_detail_screen")
     ) {
         LazyColumn(
@@ -450,10 +490,12 @@ fun TournamentDetailsScreen(
                         val heroModifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                translationY = scrollOffsetPx * 0.42f
-                                val sc = 1f + (scrollOffsetPx / 2600f).coerceIn(0f, 0.08f)
-                                scaleX = sc
-                                scaleY = sc
+                                if (!reduceMotion) {
+                                    translationY = scrollOffsetPx * 0.42f
+                                    val sc = 1f + (scrollOffsetPx / 2600f).coerceIn(0f, 0.08f)
+                                    scaleX = sc
+                                    scaleY = sc
+                                }
                                 alpha = (1f - scrollOffsetPx / 760f).coerceIn(0.24f, 1f)
                             }
 
@@ -614,7 +656,7 @@ fun TournamentDetailsScreen(
                 val topInset = velorixStatusBarTopPadding()
                 val stickyTopClearance by animateDpAsState(
                     targetValue = if (tabsAreStuck) topInset + 58.dp else 0.dp,
-                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
+                    animationSpec = if (reduceMotion) snap() else tween(180, easing = FastOutSlowInEasing),
                     label = "sticky_tabs_top_clearance"
                 )
                 AnimatedVisibility(
@@ -1520,12 +1562,12 @@ fun TournamentDetailsScreen(
         val useLightBarInk = !tokens.isLight || !showFrostedTopBar
         val topBarGlassTint by animateColorAsState(
             targetValue = if (useLightBarInk) Color(0x520B0D14) else Color(0xD8FFFFFF),
-            animationSpec = tween(220),
+            animationSpec = if (reduceMotion) snap() else tween(200),
             label = "detail_top_bar_glass_tint"
         )
         val topBarIconInk by animateColorAsState(
             targetValue = if (useLightBarInk) Color.White else Color(0xFF0F172A),
-            animationSpec = tween(220),
+            animationSpec = if (reduceMotion) snap() else tween(200),
             label = "detail_top_bar_icon_ink"
         )
         val topBarAccentRim = if (useLightBarInk) null else Color.Black.copy(alpha = 0.09f)
@@ -1556,10 +1598,27 @@ fun TournamentDetailsScreen(
                     onClick = onBack,
                     useLightInk = useLightBarInk,
                     backdrop = detailBackdrop,
-                    testTag = "detail_back_button"
+                    contentDescription = "Back to tournaments",
+                    testTag = "detail_back_button",
+                    modifier = Modifier
+                        .focusRequester(backButtonFocusRequester)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "Back to tournaments"
+                        }
                 )
 
                 // Center Scroll-Linked Title OR Quick Status Pill — real refracting liquid glass
+                val pillText = if (showFrostedTopBar) {
+                    tournament.title
+                } else {
+                    when {
+                        isCompleted -> "Settled • $effectiveFilledSlots/${tournament.maxSlots}"
+                        myParticipant != null -> "${if (isLive) "Live" else "In"} • #${myParticipant.slotNumber}"
+                        isLive -> "Live • $effectiveFilledSlots/${tournament.maxSlots}"
+                        else -> "Open • $effectiveFilledSlots/${tournament.maxSlots}"
+                    }
+                }
                 val topPillShape = remember { ContinuousCornerShape(percent = 50) }
                 Box(
                     modifier = Modifier
@@ -1575,6 +1634,11 @@ fun TournamentDetailsScreen(
                             resolutionScale = 0.5f,
                             accentRimColor = topBarAccentRim,
                         )
+                        .semantics {
+                            role = Role.Button
+                            liveRegion = LiveRegionMode.Polite
+                            stateDescription = pillText
+                        }
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             showQuickStatusPopup = !showQuickStatusPopup
@@ -1592,7 +1656,7 @@ fun TournamentDetailsScreen(
                             modifier = Modifier
                                 .size(6.dp)
                                 .velorixAmbientPulse(
-                                    enabled = isLive && !isCompleted,
+                                    enabled = isLive && !isCompleted && !reduceMotion,
                                     minAlpha = 0.45f,
                                     maxAlpha = 1f,
                                     minScale = 0.9f,
@@ -1608,21 +1672,15 @@ fun TournamentDetailsScreen(
                                     }
                                 )
                         )
-                        val pillText = if (showFrostedTopBar) {
-                            tournament.title
-                        } else {
-                            when {
-                                isCompleted -> "Settled • $effectiveFilledSlots/${tournament.maxSlots}"
-                                myParticipant != null -> "${if (isLive) "Live" else "In"} • #${myParticipant.slotNumber}"
-                                isLive -> "Live • $effectiveFilledSlots/${tournament.maxSlots}"
-                                else -> "Open • $effectiveFilledSlots/${tournament.maxSlots}"
-                            }
-                        }
                         AnimatedContent(
                             targetState = pillText to showFrostedTopBar,
                             transitionSpec = {
-                                (fadeIn(tween(220)) + slideInVertically { it / 2 }) togetherWith
-                                    (fadeOut(tween(150)) + slideOutVertically { -it / 2 })
+                                if (reduceMotion) {
+                                    fadeIn(snap()) togetherWith fadeOut(snap())
+                                } else {
+                                    (fadeIn(tween(200)) + slideInVertically { it / 2 }) togetherWith
+                                        (fadeOut(tween(140)) + slideOutVertically { -it / 2 })
+                                }
                             },
                             label = "top_status_pill_swap"
                         ) { (text, isTitle) ->
