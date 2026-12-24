@@ -75,6 +75,11 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -83,6 +88,10 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -1470,7 +1479,8 @@ fun VelorixSlidingTabs(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val reducedMotion = remember(context) { isVelorixReducedMotionEnabled(context) }
+    val appReducedMotion = LocalVelorixReduceAnimation.current
+    val reducedMotion = appReducedMotion || remember(context) { isVelorixReducedMotionEnabled(context) }
 
     val tabPositions = remember(labels.size) { mutableStateMapOf<Int, Pair<Float, Float>>() }
     val pillX = remember { Animatable(0f) }
@@ -1497,6 +1507,30 @@ fun VelorixSlidingTabs(
             .clip(RoundedCornerShape(48.dp))
             .background(barColor)
             .padding(3.dp)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || labels.isEmpty()) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionRight -> {
+                        val next = (selectedIndex + 1).coerceAtMost(labels.lastIndex)
+                        if (next != selectedIndex) onSelect(next)
+                        true
+                    }
+                    Key.DirectionLeft -> {
+                        val prev = (selectedIndex - 1).coerceAtLeast(0)
+                        if (prev != selectedIndex) onSelect(prev)
+                        true
+                    }
+                    Key.MoveHome -> {
+                        if (selectedIndex != 0) onSelect(0)
+                        true
+                    }
+                    Key.MoveEnd -> {
+                        if (selectedIndex != labels.lastIndex) onSelect(labels.lastIndex)
+                        true
+                    }
+                    else -> false
+                }
+            }
     ) {
         // Sliding pill behind tab labels (z-index: 0)
         if (hasSnapped && pillW.value > 0f) {
@@ -1538,6 +1572,10 @@ fun VelorixSlidingTabs(
                             if (prev == null || prev.first != x || prev.second != w) {
                                 tabPositions[index] = x to w
                             }
+                        }
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSelected
                         }
                         .clip(RoundedCornerShape(48.dp))
                         .clickable(
