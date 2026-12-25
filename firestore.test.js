@@ -176,11 +176,12 @@ test("Deposit orders, UTR submission, withdrawals, and scoped queries", async ()
     updatedAt: past(),
   }));
 
-  // Valid atomic withdrawal request (>= 50 VT with matching winningBalance deduction)
+  // Valid atomic withdrawal request (>= 50 VT with matching winningBalance deduction and lastWithdrawalRequestId)
   const wdBatch = aliceDb.batch();
   wdBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
     winningBalance: 100,
     upiId: "alice@okaxis",
+    lastWithdrawalRequestId: "wd_1",
     updatedAt: past(),
   });
   wdBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_1"), {
@@ -193,11 +194,38 @@ test("Deposit orders, UTR submission, withdrawals, and scoped queries", async ()
   });
   await assertSucceeds(wdBatch.commit());
 
+  // Multi-withdrawal batch replay (2 withdrawal_requests for 1 deduction) MUST fail
+  const replayBatch = aliceDb.batch();
+  replayBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
+    winningBalance: 0,
+    upiId: "alice@okaxis",
+    lastWithdrawalRequestId: "wd_replay_1",
+    updatedAt: past(),
+  });
+  replayBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_replay_1"), {
+    userId: ALICE_UID,
+    amount: 100,
+    upiId: "alice@okaxis",
+    status: "PENDING",
+    createdAt: past(),
+    updatedAt: past(),
+  });
+  replayBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_replay_2"), {
+    userId: ALICE_UID,
+    amount: 100,
+    upiId: "alice@okaxis",
+    status: "PENDING",
+    createdAt: past(),
+    updatedAt: past(),
+  });
+  await assertFails(replayBatch.commit());
+
   // Below minimum (< 50 VT) rejected even when batched
   const badWdBatch = aliceDb.batch();
   badWdBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
     winningBalance: 80,
     upiId: "alice@okaxis",
+    lastWithdrawalRequestId: "wd_2",
     updatedAt: past(),
   });
   badWdBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_2"), {
@@ -385,7 +413,7 @@ test("All Home/Matches/Wallet/Profile repository queries, lobby chat, check-in, 
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = past();
 
-  // Seed user with decimal bonusBalance (0.1 VT) to verify IEEE-754 float tolerance
+  // Seed user with decimal bonusBalance (0.14 VT) to verify IEEE-754 float tolerance (0.14 + 1.0 !== 1.14 in IEEE-754)
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await db.collection("users").doc(ALICE_UID).set({
@@ -393,7 +421,7 @@ test("All Home/Matches/Wallet/Profile repository queries, lobby chat, check-in, 
       email: "alice@example.com",
       balance: 0,
       winningBalance: 0,
-      bonusBalance: 0.1,
+      bonusBalance: 0.14,
       tokens: 20,
       loginStreak: 1,
       lastLoginClaimDate: "2026-12-16",
@@ -457,10 +485,10 @@ test("All Home/Matches/Wallet/Profile repository queries, lobby chat, check-in, 
     });
   });
 
-  // Decimal token conversion (0.1 + 1.0 = 1.1) succeeds without IEEE-754 PERMISSION_DENIED
+  // Decimal token conversion (0.14 + 1.0 -> 1.14) succeeds with math.abs epsilon tolerance
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).update({
     tokens: 10,
-    bonusBalance: 1.1,
+    bonusBalance: 1.14,
     updatedAt: past(),
   }));
 
@@ -666,6 +694,21 @@ test("Hardened rules: ban/suspension self-delete block, coolingOffUntil monotoni
       status: "SUSPENDED",
       coolingOffUntil: 0,
     });
+    await db.collection("users").doc("dave_lower_ban").set({
+      ...base,
+      username: "DaveLowerBan",
+      banned: false,
+      suspended: false,
+      status: "banned",
+      coolingOffUntil: 0,
+    });
+    await db.collection("users").doc("eve_cool_null").set({
+      ...base,
+      username: "EveCoolNull",
+      banned: false,
+      suspended: false,
+      coolingOffUntil: null,
+    });
   });
 
   // coolingOffUntil cannot be cleared or lowered, but can be extended
@@ -682,10 +725,19 @@ test("Hardened rules: ban/suspension self-delete block, coolingOffUntil monotoni
     updatedAt: past(),
   }));
 
-  // Banned / suspended users CANNOT self-delete to reset their accounts
+  // Missing / null coolingOffUntil allows activating cooling-off cleanly
+  const eveDb = testEnv.authenticatedContext("eve_cool_null", { email: "e@example.com", email_verified: true }).firestore();
+  await assertSucceeds(eveDb.collection("users").doc("eve_cool_null").update({
+    coolingOffUntil: futureCoolOff,
+    updatedAt: past(),
+  }));
+
+  // Banned / suspended / lowercase status:'banned' users CANNOT self-delete to reset their accounts
   await assertFails(bobDb.collection("users").doc(BOB_UID).delete());
   const charlieDb = testEnv.authenticatedContext("charlie_susp", { email: "c@example.com", email_verified: true }).firestore();
   await assertFails(charlieDb.collection("users").doc("charlie_susp").delete());
+  const daveDb = testEnv.authenticatedContext("dave_lower_ban", { email: "d@example.com", email_verified: true }).firestore();
+  await assertFails(daveDb.collection("users").doc("dave_lower_ban").delete());
 
   // Non-banned owner CAN self-delete
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).delete());

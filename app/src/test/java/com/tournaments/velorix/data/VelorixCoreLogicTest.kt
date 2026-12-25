@@ -126,4 +126,27 @@ class VelorixCoreLogicTest {
         assertFalse(cfg.promoCodesEnabled)
         assertFalse(cfg.aiSentinelEnabled)
     }
+
+    @Test
+    fun safeHttpsUrl_acceptsHttpsAndNormalizesSchemeAndWhitespace() {
+        assertEquals("https://discord.gg/ghvrpQAAC2", safeHttpsUrl("https://discord.gg/ghvrpQAAC2"))
+        assertEquals("https://github.com/VX-ANANT/Velorix-Esports", safeHttpsUrl("HTTPS://github.com/VX-ANANT/Velorix-Esports"))
+        assertEquals("https://x.com/Anant__sgh", safeHttpsUrl("  Https://x.com/Anant__sgh  "))
+    }
+
+    @Test
+    fun safeHttpsUrl_rejectsUnsafeSchemesMalformedAndBlankUrls() {
+        val fb = "https://github.com/VX-ANANT/Velorix-Esports"
+        assertEquals(fb, safeHttpsUrl("javascript:alert(1)", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("intent://scan/#Intent;scheme=zxing;end", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("file:///etc/passwd", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("http://insecure.example.com", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("tel:+911234567890", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("https://", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("https://foo bar.com", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("", fallback = fb))
+        assertEquals(fb, safeHttpsUrl("   ", fallback = fb))
+        assertEquals(fb, safeHttpsUrl(null, fallback = fb))
+        assertEquals("", safeHttpsUrl("http://example.com"))
+    }
 }

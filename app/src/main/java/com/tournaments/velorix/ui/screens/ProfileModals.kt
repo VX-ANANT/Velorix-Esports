@@ -131,6 +131,7 @@ import com.tournaments.velorix.data.SupportTicket
 import com.tournaments.velorix.data.SystemAppConfig
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.data.safeHttpsUrl
 import com.tournaments.velorix.ui.components.LocalVelorixGlassBlurIntensity
 import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
@@ -751,7 +752,7 @@ fun DeveloperInfoBitChordModal(
     val view = LocalView.current
     val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
     val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
-    val activeDiagramUrl = activeGithubUrl.replace("https://github.com/", "https://gitdiagram.com/")
+    val activeDiagramUrl = activeGithubUrl.replace("https://github.com/", "https://gitdiagram.com/", ignoreCase = true)
     val activeDiscordUrl = systemConfig.discordUrl.ifBlank { DEFAULT_DISCORD_URL }
     val activeXUrl = systemConfig.xUrl.ifBlank { DEFAULT_X_URL }
     val activeInstagramUrl = systemConfig.instagramUrl.ifBlank { DEFAULT_INSTAGRAM_URL }
@@ -2420,8 +2421,13 @@ private fun StatusPillChip(label: String, color: Color, modifier: Modifier = Mod
 }
 
 internal fun openProfileExternalUrl(context: Context, url: String, onToast: (String) -> Unit) {
+    val safeUrl = safeHttpsUrl(url)
+    if (safeUrl.isEmpty()) {
+        onToast("Unable to open link right now.")
+        return
+    }
     runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
     }.onFailure {
         onToast("Unable to open link right now.")
     }

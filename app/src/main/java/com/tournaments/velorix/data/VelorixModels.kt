@@ -25,6 +25,18 @@ const val DEFAULT_INSTAGRAM_URL = "https://instagram.com/anant_sgh"
 const val DEFAULT_X_URL = "https://x.com/Anant__sgh"
 const val DEFAULT_PATREON_URL = "https://patreon.com/Anant_sgh"
 
+fun safeHttpsUrl(raw: String?, fallback: String = ""): String {
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty()) return fallback
+    if (!trimmed.startsWith("https://", ignoreCase = true)) return fallback
+    val normalized = "https://" + trimmed.substring("https://".length)
+    val hostPart = normalized.substring("https://".length)
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+    return if (hostPart.isNotBlank() && !hostPart.any(Char::isWhitespace)) normalized else fallback
+}
+
 val RESTRICTED_STATES = listOf(
     "Assam", "Odisha", "Telangana", "Andhra Pradesh", "Nagaland", "Sikkim"
 )
