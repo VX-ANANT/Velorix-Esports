@@ -86,18 +86,18 @@ test("User profile creation, safe updates, daily streak, token conversion, and a
   await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).update({ username: "Hijacked", updatedAt: past() }));
 
-  // Alice can claim daily login streak (+20 tokens)
+  // Alice can claim daily login streak (+10 tokens)
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).update({
-    tokens: 20,
+    tokens: 10,
     loginStreak: 1,
     lastLoginClaimDate: "2026-12-14",
     updatedAt: past(),
   }));
 
-  // Alice can convert 20 tokens -> +2 VT bonusBalance
+  // Alice can convert 10 tokens -> +1 VT bonusBalance
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).update({
     tokens: 0,
-    bonusBalance: 2,
+    bonusBalance: 1,
     updatedAt: past(),
   }));
 
@@ -149,8 +149,25 @@ test("Deposit orders, UTR submission, withdrawals, and scoped queries", async ()
   await assertFails(aliceDb.collection("deposit_orders").get());
   await assertFails(bobDb.collection("deposit_orders").doc("ord_1").get());
 
-  // Valid withdrawal request (>= 50 VT)
-  await assertSucceeds(aliceDb.collection("withdrawal_requests").doc("wd_1").set({
+  // Seed Alice with 200 VT winningBalance for withdrawal tests
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      username: "AliceFF",
+      email: "alice@example.com",
+      balance: 0,
+      winningBalance: 200,
+      bonusBalance: 0,
+      tokens: 0,
+      role: "PLAYER",
+      banned: false,
+      suspended: false,
+      createdAt: past(),
+      updatedAt: past(),
+    });
+  });
+
+  // Uncoupled withdrawal request (without winningBalance deduction) is rejected
+  await assertFails(aliceDb.collection("withdrawal_requests").doc("wd_uncoupled").set({
     userId: ALICE_UID,
     amount: 100,
     upiId: "alice@okaxis",
@@ -158,15 +175,40 @@ test("Deposit orders, UTR submission, withdrawals, and scoped queries", async ()
     createdAt: past(),
     updatedAt: past(),
   }));
-  // Below minimum (< 50 VT) rejected
-  await assertFails(aliceDb.collection("withdrawal_requests").doc("wd_2").set({
+
+  // Valid atomic withdrawal request (>= 50 VT with matching winningBalance deduction)
+  const wdBatch = aliceDb.batch();
+  wdBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
+    winningBalance: 100,
+    upiId: "alice@okaxis",
+    updatedAt: past(),
+  });
+  wdBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_1"), {
+    userId: ALICE_UID,
+    amount: 100,
+    upiId: "alice@okaxis",
+    status: "PENDING",
+    createdAt: past(),
+    updatedAt: past(),
+  });
+  await assertSucceeds(wdBatch.commit());
+
+  // Below minimum (< 50 VT) rejected even when batched
+  const badWdBatch = aliceDb.batch();
+  badWdBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
+    winningBalance: 80,
+    upiId: "alice@okaxis",
+    updatedAt: past(),
+  });
+  badWdBatch.set(aliceDb.collection("withdrawal_requests").doc("wd_2"), {
     userId: ALICE_UID,
     amount: 20,
     upiId: "alice@okaxis",
     status: "PENDING",
     createdAt: past(),
     updatedAt: past(),
-  }));
+  });
+  await assertFails(badWdBatch.commit());
 });
 
 test("Tournaments, participant join, tickets, and forged deposit transaction rejection", async () => {
@@ -202,12 +244,38 @@ test("Tournaments, participant join, tickets, and forged deposit transaction rej
   await assertFails(aliceDb.collection("tournaments").doc("t1").set(tourneyPayload));
   await assertSucceeds(adminDb.collection("tournaments").doc("t1").set(tourneyPayload));
 
-  // Alice can join: increment filledSlots by 1 and add participant doc
-  await assertSucceeds(aliceDb.collection("tournaments").doc("t1").update({
+  // Seed Alice with 100 VT deposit balance to join the 50 VT match atomically
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      username: "AliceFF",
+      email: "alice@example.com",
+      balance: 100,
+      winningBalance: 0,
+      bonusBalance: 0,
+      tokens: 0,
+      matchesPlayed: 0,
+      inGameName: "AliceFF",
+      freeFireId: "12345678",
+      role: "PLAYER",
+      banned: false,
+      suspended: false,
+      createdAt: past(),
+      updatedAt: past(),
+    });
+  });
+
+  // Alice can join atomically: increment filledSlots, deduct fee, add participant doc
+  const joinBatch = aliceDb.batch();
+  joinBatch.update(aliceDb.collection("tournaments").doc("t1"), {
     filledSlots: 1,
     updatedAt: past(),
-  }));
-  await assertSucceeds(aliceDb.collection("tournaments").doc("t1").collection("participants").doc(ALICE_UID).set({
+  });
+  joinBatch.update(aliceDb.collection("users").doc(ALICE_UID), {
+    balance: 50,
+    matchesPlayed: 1,
+    updatedAt: past(),
+  });
+  joinBatch.set(aliceDb.collection("tournaments").doc("t1").collection("participants").doc(ALICE_UID), {
     userId: ALICE_UID,
     username: "AliceFF",
     inGameName: "AliceFF",
@@ -216,8 +284,13 @@ test("Tournaments, participant join, tickets, and forged deposit transaction rej
     kills: 0,
     rank: 0,
     prizeWon: 0,
+    paid: true,
+    paymentStatus: "PAID",
+    feePaid: 50,
+    resultFinalized: false,
     joinedAt: past(),
-  }));
+  });
+  await assertSucceeds(joinBatch.commit());
 
   // Alice can log ENTRY_FEE transaction, CANNOT forge DEPOSIT or PRIZE
   await assertSucceeds(aliceDb.collection("transactions").doc("tx_1").set({
@@ -550,6 +623,85 @@ test("Admin Push paths: app_config, broadcasts, user alerts acknowledgedAt-only,
   await assertFails(aliceDb.collection("tournaments").doc("m_1").collection("room_credentials").doc("current").update({ roomId: "0000" }));
   await assertSucceeds(adminDb.collection("tournaments").doc("m_1").collection("room_credentials").doc("current").update({ roomId: "112233" }));
 });
+
+test("Hardened rules: ban/suspension self-delete block, coolingOffUntil monotonicity, and dual admin emails", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email: "alice@example.com", email_verified: true }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, { email: "bob@example.com", email_verified: true }).firestore();
+  const primaryAdminDb = testEnv.authenticatedContext("adm1", { email: "anantisback47@gmail.com", email_verified: true }).firestore();
+  const secondaryAdminDb = testEnv.authenticatedContext("adm2", { email: "service.veloxyra@gmail.com", email_verified: true }).firestore();
+  const futureCoolOff = Date.now() + 24 * 60 * 60 * 1000;
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const created = past();
+    const base = {
+      email: "user@example.com",
+      balance: 0,
+      winningBalance: 0,
+      bonusBalance: 0,
+      tokens: 0,
+      role: "PLAYER",
+      createdAt: created,
+      updatedAt: created,
+    };
+    await db.collection("users").doc(ALICE_UID).set({
+      ...base,
+      username: "AliceClean",
+      banned: false,
+      suspended: false,
+      coolingOffUntil: futureCoolOff,
+    });
+    await db.collection("users").doc(BOB_UID).set({
+      ...base,
+      username: "BobBanned",
+      banned: true,
+      suspended: false,
+      coolingOffUntil: 0,
+    });
+    await db.collection("users").doc("charlie_susp").set({
+      ...base,
+      username: "CharlieSusp",
+      banned: false,
+      suspended: false,
+      status: "SUSPENDED",
+      coolingOffUntil: 0,
+    });
+  });
+
+  // coolingOffUntil cannot be cleared or lowered, but can be extended
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({
+    coolingOffUntil: 0,
+    updatedAt: past(),
+  }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({
+    coolingOffUntil: futureCoolOff - 60000,
+    updatedAt: past(),
+  }));
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).update({
+    coolingOffUntil: futureCoolOff + 3600000,
+    updatedAt: past(),
+  }));
+
+  // Banned / suspended users CANNOT self-delete to reset their accounts
+  await assertFails(bobDb.collection("users").doc(BOB_UID).delete());
+  const charlieDb = testEnv.authenticatedContext("charlie_susp", { email: "c@example.com", email_verified: true }).firestore();
+  await assertFails(charlieDb.collection("users").doc("charlie_susp").delete());
+
+  // Non-banned owner CAN self-delete
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).delete());
+
+  // Both verified admin emails can write system_config/global
+  await assertSucceeds(primaryAdminDb.collection("system_config").doc("global").set({
+    upiId: "veloxyra.anant@fam",
+    maintenanceMode: false,
+    updatedAt: past(),
+  }));
+  await assertSucceeds(secondaryAdminDb.collection("system_config").doc("global").update({
+    depositsEnabled: true,
+    updatedAt: past(),
+  }));
+});
+
 
 
 

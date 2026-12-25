@@ -75,7 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.R
-import com.tournaments.velorix.data.ADMIN_EMAIL
+import com.tournaments.velorix.data.isAdminEmail
 import com.tournaments.velorix.data.SituationPreviewType
 import com.tournaments.velorix.data.SupportTicket
 import com.tournaments.velorix.data.SystemAppConfig
@@ -168,7 +168,7 @@ fun ProfileAndTicketsScreen(
     var socialHandle by remember { mutableStateOf(prefs.getString("profile_social_handle", "Instagram") ?: "Instagram") }
     var friendInviteCode by remember { mutableStateOf("") }
 
-    val isCreator = profile?.email?.equals(ADMIN_EMAIL, ignoreCase = true) == true
+    val isCreator = isAdminEmail(profile?.email)
     val completedEnrolled = remember(tournaments, myParticipations) {
         tournaments.filter { it.status.equals("COMPLETED", ignoreCase = true) && myParticipations.containsKey(it.id) }
     }
@@ -208,7 +208,8 @@ fun ProfileAndTicketsScreen(
                             onBack = { subPage = ProfileSubPage.MAIN },
                             onOpenLegalTab = onOpenLegalTab,
                             onOpenSupport = onOpenSupport,
-                            onToast = onToast
+                            onToast = onToast,
+                            systemConfig = systemConfig
                         )
                     }
 
@@ -224,7 +225,8 @@ fun ProfileAndTicketsScreen(
                             onOpenMyTickets = { showTicketsModal = true },
                             onOpenDiagnosticsTester = { showDiagnosticsModal = true },
                             onOpenLegalTab = onOpenLegalTab,
-                            onToast = onToast
+                            onToast = onToast,
+                            systemConfig = systemConfig
                         )
                     }
 
@@ -1485,7 +1487,8 @@ fun ProfileAndTicketsScreen(
         DeveloperInfoBitChordModal(
             visible = showDeveloperModal,
             onToast = onToast,
-            onDismiss = { showDeveloperModal = false }
+            onDismiss = { showDeveloperModal = false },
+            systemConfig = systemConfig
         )
 
         ReportRequestBitChordModal(

@@ -94,7 +94,13 @@ import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.R
 import com.tournaments.velorix.audio.VelorixSfx
 import com.tournaments.velorix.audio.VelorixSoundEngine
+import com.tournaments.velorix.data.DEFAULT_DISCORD_URL
+import com.tournaments.velorix.data.DEFAULT_GITHUB_URL
+import com.tournaments.velorix.data.DEFAULT_INSTAGRAM_URL
+import com.tournaments.velorix.data.DEFAULT_PATREON_URL
 import com.tournaments.velorix.data.DEFAULT_UPI_ID
+import com.tournaments.velorix.data.DEFAULT_X_URL
+import com.tournaments.velorix.data.SystemAppConfig
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.VelorixLiquidSlider
 import com.tournaments.velorix.ui.components.VelorixLiquidToggle
@@ -483,10 +489,17 @@ fun AboutVelorixScreen(
     onBack: () -> Unit,
     onOpenLegalTab: (Int) -> Unit,
     onOpenSupport: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    systemConfig: SystemAppConfig = SystemAppConfig()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
+    val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
+    val activeInstagramUrl = systemConfig.instagramUrl.ifBlank { DEFAULT_INSTAGRAM_URL }
+    val activeXUrl = systemConfig.xUrl.ifBlank { DEFAULT_X_URL }
+    val activePatreonUrl = systemConfig.patreonUrl.ifBlank { DEFAULT_PATREON_URL }
+    val activeDiscordUrl = systemConfig.discordUrl.ifBlank { DEFAULT_DISCORD_URL }
 
     // Video 02:32 confirms About screen uses sleek obsidian dark chrome for maximum brand clarity
     val pageBg = Color(0xFF000000)
@@ -650,16 +663,16 @@ fun AboutVelorixScreen(
                         }
                     }
                     HorizontalDivider(color = cardBorder, modifier = Modifier.padding(horizontal = 14.dp))
-                    AboutIconRow(R.drawable.ic_github, Color.White, "GitHub Repository", "VX-ANANT/Velorix-tournaments") {
-                        openProfileExternalUrl(context, "https://github.com/VX-ANANT/Velorix-tournaments", onToast)
+                    AboutIconRow(R.drawable.ic_github, Color.White, "GitHub Repository", activeGithubUrl.removePrefix("https://github.com/")) {
+                        openProfileExternalUrl(context, activeGithubUrl, onToast)
                     }
                     HorizontalDivider(color = cardBorder, modifier = Modifier.padding(horizontal = 14.dp))
                     AboutIconRow(R.drawable.ic_instagram, VelorixMagenta, "Instagram", "@anant_sgh") {
-                        openProfileExternalUrl(context, "https://instagram.com/anant_sgh", onToast)
+                        openProfileExternalUrl(context, activeInstagramUrl, onToast)
                     }
                     HorizontalDivider(color = cardBorder, modifier = Modifier.padding(horizontal = 14.dp))
                     AboutIconRow(R.drawable.ic_x_twitter, Color.White, "X (Twitter)", "@Anant__sgh") {
-                        openProfileExternalUrl(context, "https://x.com/Anant__sgh", onToast)
+                        openProfileExternalUrl(context, activeXUrl, onToast)
                     }
                 }
             }
@@ -697,13 +710,13 @@ fun AboutVelorixScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    AboutIconRow(R.drawable.ic_patreon, VelorixCrimson, "Patreon", "patreon.com/Anant_sgh") {
-                        openProfileExternalUrl(context, "https://patreon.com/Anant_sgh", onToast)
+                    AboutIconRow(R.drawable.ic_patreon, VelorixCrimson, "Patreon", activePatreonUrl.removePrefix("https://")) {
+                        openProfileExternalUrl(context, activePatreonUrl, onToast)
                     }
                     HorizontalDivider(color = cardBorder, modifier = Modifier.padding(horizontal = 14.dp))
-                    AboutIconRow(R.drawable.ic_upi_logo, VelorixEmerald, "UPI Direct", DEFAULT_UPI_ID) {
-                        VelorixUtils.copyToClipboard(context, "VeloRix UPI", DEFAULT_UPI_ID)
-                        onToast("UPI ID $DEFAULT_UPI_ID copied!")
+                    AboutIconRow(R.drawable.ic_upi_logo, VelorixEmerald, "UPI Direct", activeUpiId) {
+                        VelorixUtils.copyToClipboard(context, "VeloRix UPI", activeUpiId)
+                        onToast("UPI ID $activeUpiId copied!")
                     }
                 }
             }
@@ -719,8 +732,8 @@ fun AboutVelorixScreen(
                 border = BorderStroke(1.dp, cardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                AboutIconRow(R.drawable.ic_discord, Color(0xFF818CF8), "Discord Community", "discord.gg/ghvrpQAAC2") {
-                    openProfileExternalUrl(context, "https://discord.gg/ghvrpQAAC2", onToast)
+                AboutIconRow(R.drawable.ic_discord, Color(0xFF818CF8), "Discord Community", activeDiscordUrl.removePrefix("https://")) {
+                    openProfileExternalUrl(context, activeDiscordUrl, onToast)
                 }
             }
         }
@@ -783,10 +796,14 @@ fun AppSettingsAndInfoScreen(
     onOpenMyTickets: () -> Unit,
     onOpenDiagnosticsTester: () -> Unit,
     onOpenLegalTab: (Int) -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    systemConfig: SystemAppConfig = SystemAppConfig()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
+    val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
+    val activePatreonUrl = systemConfig.patreonUrl.ifBlank { DEFAULT_PATREON_URL }
     val prefs = remember(context) { context.getSharedPreferences("velorix_prefs", Context.MODE_PRIVATE) }
 
     var sfxEnabled by remember { mutableStateOf(VelorixSoundEngine.isEnabled(context)) }
@@ -919,20 +936,20 @@ fun AppSettingsAndInfoScreen(
                         iconRes = R.drawable.ic_github,
                         iconTint = textPrimary,
                         title = "GitHub Repository",
-                        subtitle = "VX-ANANT/Velorix-tournaments",
+                        subtitle = activeGithubUrl.removePrefix("https://github.com/"),
                         borderColor = cardBorder,
                         containerColor = if (isDark) Color(0xFF13161E) else Color(0xFFF8FAFC),
-                        onClick = { openProfileExternalUrl(context, "https://github.com/VX-ANANT/Velorix-tournaments", onToast) }
+                        onClick = { openProfileExternalUrl(context, activeGithubUrl, onToast) }
                     )
 
                     SettingsOutlineLinkCard(
                         iconRes = R.drawable.ic_patreon,
                         iconTint = VelorixCrimson,
                         title = "Support on Patreon",
-                        subtitle = "patreon.com/Anant_sgh",
+                        subtitle = activePatreonUrl.removePrefix("https://"),
                         borderColor = VelorixCrimson.copy(alpha = 0.35f),
                         containerColor = if (isDark) Color(0xFF1A0E12) else Color(0xFFFFF5F6),
-                        onClick = { openProfileExternalUrl(context, "https://patreon.com/Anant_sgh", onToast) }
+                        onClick = { openProfileExternalUrl(context, activePatreonUrl, onToast) }
                     )
 
                     Surface(
@@ -942,8 +959,8 @@ fun AppSettingsAndInfoScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                VelorixUtils.copyToClipboard(context, "VeloRix UPI", DEFAULT_UPI_ID)
-                                onToast("UPI ID $DEFAULT_UPI_ID copied!")
+                                VelorixUtils.copyToClipboard(context, "VeloRix UPI", activeUpiId)
+                                onToast("UPI ID $activeUpiId copied!")
                             }
                     ) {
                         Row(
@@ -959,11 +976,11 @@ fun AppSettingsAndInfoScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Direct UPI Support", color = textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                                Text(DEFAULT_UPI_ID, color = textMuted, fontSize = 11.5.sp, fontFamily = GffDevanagariFont)
+                                Text(activeUpiId, color = textMuted, fontSize = 11.5.sp, fontFamily = GffDevanagariFont)
                             }
                             IconButton(
                                 onClick = {
-                                    VelorixUtils.copyToClipboard(context, "VeloRix UPI", DEFAULT_UPI_ID)
+                                    VelorixUtils.copyToClipboard(context, "VeloRix UPI", activeUpiId)
                                     onToast("UPI ID copied!")
                                 }
                             ) {
@@ -971,7 +988,7 @@ fun AppSettingsAndInfoScreen(
                             }
                             IconButton(
                                 onClick = {
-                                    val uri = VelorixUtils.buildUniversalSafeUpiUri(DEFAULT_UPI_ID, "VeloRix Support")
+                                    val uri = VelorixUtils.buildUniversalSafeUpiUri(activeUpiId, "VeloRix Support")
                                     VelorixUtils.launchUpiApp(context, uri)
                                 }
                             ) {

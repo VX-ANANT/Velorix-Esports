@@ -81,7 +81,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.tournaments.velorix.audio.VelorixSfx
 import com.tournaments.velorix.audio.VelorixSoundEngine
-import com.tournaments.velorix.data.ADMIN_EMAIL
+import com.tournaments.velorix.data.isAdminEmail
 import com.tournaments.velorix.data.AdminPushController
 import com.tournaments.velorix.data.AdminPushPriority
 import com.tournaments.velorix.data.SituationPreviewType
@@ -531,7 +531,8 @@ private fun VelorixAuthenticatedShell(
     val authEmail = remember(uid) { Firebase.auth.currentUser?.email }
     val isCurrentUserAdmin = remember(profile?.role, profile?.email, authEmail) {
         profile?.role.equals("ADMIN", ignoreCase = true) ||
-            (profile?.email ?: authEmail).equals(ADMIN_EMAIL, ignoreCase = true)
+            isAdminEmail(profile?.email) ||
+            isAdminEmail(authEmail)
     }
     val joinedMatchIds = remember(myParticipations) {
         myParticipations.filterValues { it.isEligibleForRoom }.keys
@@ -1623,7 +1624,8 @@ private fun VelorixAuthenticatedShell(
             onDismiss = {
                 markDailyPopupSeen(context)
                 showDailyFirstOpenPopup = false
-            }
+            },
+            systemConfig = systemConfig
         )
 
         // Automatic Winner Celebration & Shareable Victory Poster Dialog

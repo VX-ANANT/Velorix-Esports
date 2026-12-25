@@ -6,9 +6,24 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
 const val ADMIN_EMAIL = "anantisback47@gmail.com"
+val ADMIN_EMAILS = setOf(
+    "anantisback47@gmail.com",
+    "service.veloxyra@gmail.com"
+)
+
+fun isAdminEmail(email: String?): Boolean {
+    val normalized = email?.trim()?.lowercase().orEmpty()
+    return normalized.isNotEmpty() && normalized in ADMIN_EMAILS
+}
+
 const val SUPPORT_EMAIL = "service.veloxyra@gmail.com"
 const val DEFAULT_UPI_ID = "veloxyra.anant@fam"
 const val DEFAULT_MERCHANT_NAME = "Velorix Esports"
+const val DEFAULT_GITHUB_URL = "https://github.com/VX-ANANT/Velorix-Esports"
+const val DEFAULT_DISCORD_URL = "https://discord.gg/ghvrpQAAC2"
+const val DEFAULT_INSTAGRAM_URL = "https://instagram.com/anant_sgh"
+const val DEFAULT_X_URL = "https://x.com/Anant__sgh"
+const val DEFAULT_PATREON_URL = "https://patreon.com/Anant_sgh"
 
 val RESTRICTED_STATES = listOf(
     "Assam", "Odisha", "Telangana", "Andhra Pradesh", "Nagaland", "Sikkim"
@@ -224,6 +239,7 @@ data class BannerItem(
     val subtitle: String = "",
     val actionLabel: String = "Explore",
     val actionType: String = "TOURNAMENT",
+    val imageUrl: String = "",
     val active: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null
 )
@@ -251,6 +267,34 @@ data class SystemAppConfig(
     val maintenanceMessage: String = "Scheduled arena server maintenance in progress.",
     val minAppVersionCode: Int = 1,
     val macrodroidEnabled: Boolean = true,
+    // Support, social & legal links (optional remote overrides)
+    val supportEmail: String = SUPPORT_EMAIL,
+    val discordUrl: String = DEFAULT_DISCORD_URL,
+    val instagramUrl: String = DEFAULT_INSTAGRAM_URL,
+    val xUrl: String = DEFAULT_X_URL,
+    val githubUrl: String = DEFAULT_GITHUB_URL,
+    val telegramUrl: String = "",
+    val whatsappUrl: String = "",
+    val youtubeUrl: String = "",
+    val patreonUrl: String = DEFAULT_PATREON_URL,
+    val termsUrl: String = "",
+    val privacyUrl: String = "",
+    // Economy & policy display/limits (bounded to Spark-plan Firestore rules)
+    val minDeposit: Double = 10.0,
+    val maxDeposit: Double = 50000.0,
+    val minWithdrawal: Double = 50.0,
+    val maxWithdrawal: Double = 10000.0,
+    val bonusCapRatio: Double = 0.20,
+    val dailyCheckInTokens: Long = 10L,
+    val tokensPerBonusVt: Long = 10L,
+    val restrictedStates: List<String> = RESTRICTED_STATES,
+    // Remote feature toggles
+    val depositsEnabled: Boolean = true,
+    val withdrawalsEnabled: Boolean = true,
+    val referralsEnabled: Boolean = true,
+    val hourlyInvitesEnabled: Boolean = true,
+    val promoCodesEnabled: Boolean = false,
+    val aiSentinelEnabled: Boolean = false,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 

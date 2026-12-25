@@ -75,6 +75,11 @@ service cloud.firestore {
         (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
         (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
 
+      let coolingOffSafe = !('coolingOffUntil' in changed) || (
+        incoming.coolingOffUntil is number &&
+        (!('coolingOffUntil' in existing) || existing.coolingOffUntil == null || incoming.coolingOffUntil >= existing.coolingOffUntil)
+      );
+
       let profileEdit = changed.hasOnly([
           'username', 'freeFireId', 'inGameName', 'bio', 'upiId', 'state',
           'ageVerified', 'legalConsentAccepted', 'coolingOffUntil', 'updatedAt'
@@ -84,8 +89,13 @@ service cloud.firestore {
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'bio', 200) &&
         isOptionalString(incoming, 'upiId', 80) &&
-        isOptionalString(incoming, 'state', 60);
+        isOptionalString(incoming, 'state', 60) &&
+        coolingOffSafe;
 
+      // Note (Spark plan): VelorixRepository writes lastLoginClaimDate (IST yyyy-MM-dd) + updatedAt.
+      // We intentionally do NOT gate on updatedAt >= 20h ago because profile edits and account
+      // creation also update updatedAt, which would break legitimate first-time/same-day claims.
+      // Future hardening: add a dedicated lastLoginClaimAt serverTimestamp field on client + rules.
       let dailyCheckIn = changed.hasOnly(['tokens', 'loginStreak', 'lastLoginClaimDate', 'updatedAt']) &&
         isNonEmptyString(incoming.lastLoginClaimDate, 20) &&
         incoming.lastLoginClaimDate != oldLastClaim &&
@@ -206,7 +216,13 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidUserCreate(request.resource.data);
       allow update: if isAdmin() || (isOwner(userId) && isValidOwnerUserUpdate(resource.data, request.resource.data));
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin() || (
+        isOwner(userId) &&
+        resource.data.get('banned', false) != true &&
+        resource.data.get('suspended', false) != true &&
+        resource.data.get('status', '') != 'BANNED' &&
+        resource.data.get('status', '') != 'SUSPENDED'
+      );
 
       match /private/{docId} {
         allow get, list, create, update, delete: if isOwner(userId) || isAdmin();
@@ -395,7 +411,9 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'PENDING' &&
-        isValidWithdrawal(request.resource.data);
+        isValidWithdrawal(request.resource.data) &&
+        (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') -
+         numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance')) >= request.resource.data.amount - 0.01;
       allow update, delete: if isAdmin();
     }
 
