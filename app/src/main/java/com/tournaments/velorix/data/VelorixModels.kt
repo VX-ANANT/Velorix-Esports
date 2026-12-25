@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
+import java.net.URI
 
 const val ADMIN_EMAIL = "anantisback47@gmail.com"
 val ADMIN_EMAILS = setOf(
@@ -30,11 +31,24 @@ fun safeHttpsUrl(raw: String?, fallback: String = ""): String {
     if (trimmed.isEmpty()) return fallback
     if (!trimmed.startsWith("https://", ignoreCase = true)) return fallback
     val normalized = "https://" + trimmed.substring("https://".length)
-    val hostPart = normalized.substring("https://".length)
-        .substringBefore('/')
-        .substringBefore('?')
-        .substringBefore('#')
-    return if (hostPart.isNotBlank() && !hostPart.any(Char::isWhitespace)) normalized else fallback
+    if (normalized.any { it.isWhitespace() || it.isISOControl() || it == '\u00A0' || it == '\u0000' || it == '\\' }) {
+        return fallback
+    }
+    return try {
+        val uri = URI(normalized)
+        val host = uri.host
+        if (uri.scheme?.equals("https", ignoreCase = true) == true &&
+            !host.isNullOrBlank() &&
+            host != "." &&
+            uri.rawUserInfo == null
+        ) {
+            normalized
+        } else {
+            fallback
+        }
+    } catch (_: Exception) {
+        fallback
+    }
 }
 
 val RESTRICTED_STATES = listOf(

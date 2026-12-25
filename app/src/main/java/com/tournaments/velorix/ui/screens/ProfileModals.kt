@@ -752,7 +752,11 @@ fun DeveloperInfoBitChordModal(
     val view = LocalView.current
     val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
     val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
-    val activeDiagramUrl = activeGithubUrl.replace("https://github.com/", "https://gitdiagram.com/", ignoreCase = true)
+    val activeDiagramUrl = if (activeGithubUrl.startsWith("https://github.com/", ignoreCase = true)) {
+        "https://gitdiagram.com/" + activeGithubUrl.substring("https://github.com/".length)
+    } else {
+        activeGithubUrl
+    }
     val activeDiscordUrl = systemConfig.discordUrl.ifBlank { DEFAULT_DISCORD_URL }
     val activeXUrl = systemConfig.xUrl.ifBlank { DEFAULT_X_URL }
     val activeInstagramUrl = systemConfig.instagramUrl.ifBlank { DEFAULT_INSTAGRAM_URL }
