@@ -289,8 +289,8 @@ fun HomeScreen(
                             text = "Home",
                             color = textPrimary,
                             fontSize = 34.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.41).sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.5).sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

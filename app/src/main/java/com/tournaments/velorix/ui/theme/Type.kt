@@ -27,39 +27,23 @@ val GffDevanagariFont = FontFamily(
 )
 
 /**
- * Bundled Apple SF Pro variable font (res/font/sf_pro.ttf, fvar axes: opsz 17..28, wght 1..1000).
+ * Static Apple SF Pro Display weights bundled in res/font/ for guaranteed crisp weight rendering
+ * across all Android OEMs (including HyperOS/Xiaomi, where variable font wght axes can fall back
+ * to Regular).
  * NOTE: Apple's SF Pro license restricts public/commercial redistribution on non-Apple platforms;
- * swap these two families back to FontFamily.SansSerif or an open-source font (e.g. Inter)
- * before publishing publicly on Google Play.
+ * swap back to FontFamily.SansSerif or an open-source font (e.g. Inter) before public Play Store launch.
  */
-private fun sfProFont(weight: FontWeight, opticalSize: Float): Font = Font(
-    resId = R.font.sf_pro,
-    weight = weight,
-    variationSettings = FontVariation.Settings(
-        FontVariation.weight(weight.weight),
-        FontVariation.Setting("opsz", opticalSize)
-    )
-)
-
 val IosDisplayFont: FontFamily = FontFamily(
-    sfProFont(FontWeight.Light, 28f),
-    sfProFont(FontWeight.Normal, 28f),
-    sfProFont(FontWeight.Medium, 28f),
-    sfProFont(FontWeight.SemiBold, 28f),
-    sfProFont(FontWeight.Bold, 28f),
-    sfProFont(FontWeight.ExtraBold, 28f),
-    sfProFont(FontWeight.Black, 28f)
+    Font(R.font.sf_pro_display_regular, FontWeight.Light),
+    Font(R.font.sf_pro_display_regular, FontWeight.Normal),
+    Font(R.font.sf_pro_display_medium, FontWeight.Medium),
+    Font(R.font.sf_pro_display_semibold, FontWeight.SemiBold),
+    Font(R.font.sf_pro_display_bold, FontWeight.Bold),
+    Font(R.font.sf_pro_display_heavy, FontWeight.ExtraBold),
+    Font(R.font.sf_pro_display_heavy, FontWeight.Black)
 )
 
-val IosSystemSansFont: FontFamily = FontFamily(
-    sfProFont(FontWeight.Light, 17f),
-    sfProFont(FontWeight.Normal, 17f),
-    sfProFont(FontWeight.Medium, 17f),
-    sfProFont(FontWeight.SemiBold, 17f),
-    sfProFont(FontWeight.Bold, 17f),
-    sfProFont(FontWeight.ExtraBold, 17f),
-    sfProFont(FontWeight.Black, 17f)
-)
+val IosSystemSansFont: FontFamily = IosDisplayFont
 
 val OrbitronFont: FontFamily = IosDisplayFont
 val PlusJakartaSansFont: FontFamily = IosSystemSansFont
