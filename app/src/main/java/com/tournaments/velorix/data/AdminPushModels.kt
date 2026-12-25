@@ -33,12 +33,15 @@ data class SystemStatusConfig(
         fun fromSnapshot(snap: DocumentSnapshot): SystemStatusConfig = runCatching {
             if (!snap.exists()) return SystemStatusConfig()
             SystemStatusConfig(
-                maintenanceMode = parseFlexibleBoolean(snap.get("maintenanceMode"), default = false),
+                maintenanceMode = parseFlexibleBoolean(
+                    snap.get("maintenanceMode") ?: snap.get("isMaintenance"),
+                    default = false
+                ),
                 title = parseFlexibleString(snap.get("title"))
                     .ifBlank { "Scheduled Arena Maintenance" },
-                message = parseFlexibleString(snap.get("message"))
+                message = parseFlexibleString(snap.get("message") ?: snap.get("maintenanceMessage"))
                     .ifBlank { "VeloRix servers are being upgraded for peak tournament performance. Back shortly." },
-                estimatedResumeAt = parseFlexibleMillis(snap.get("estimatedResumeAt")),
+                estimatedResumeAt = parseFlexibleMillis(snap.get("estimatedResumeAt") ?: snap.get("maintenanceUntil")),
                 allowAdminBypass = parseFlexibleBoolean(snap.get("allowAdminBypass"), default = true)
             )
         }.getOrElse { SystemStatusConfig() }
@@ -68,12 +71,12 @@ data class AndroidReleaseConfig(
                 else -> emptyList()
             }
             AndroidReleaseConfig(
-                latestVersionCode = parseFlexibleInt(snap.get("latestVersionCode")),
+                latestVersionCode = parseFlexibleInt(snap.get("latestVersionCode") ?: snap.get("latestVersion")),
                 latestVersionName = parseFlexibleString(snap.get("latestVersionName")),
                 minSupportedVersionCode = parseFlexibleInt(snap.get("minSupportedVersionCode")),
-                isMandatory = parseFlexibleBoolean(snap.get("isMandatory"), default = false),
+                isMandatory = parseFlexibleBoolean(snap.get("isMandatory") ?: snap.get("forceUpdate"), default = false),
                 apkDownloadUrl = parseFlexibleString(snap.get("apkDownloadUrl")),
-                apkSizeMb = parseFlexibleString(snap.get("apkSizeMb")),
+                apkSizeMb = parseFlexibleString(snap.get("apkSizeMb") ?: snap.get("apkSize")),
                 sha256Checksum = parseFlexibleString(snap.get("sha256Checksum")),
                 releaseTitle = parseFlexibleString(snap.get("releaseTitle")).ifBlank { "New VeloRix Update" },
                 changelog = rawChangelog,
@@ -100,18 +103,38 @@ data class AdminBroadcast(
     companion object {
         fun fromSnapshot(snap: DocumentSnapshot): AdminBroadcast? = runCatching {
             if (!snap.exists()) return null
+            val status = parseFlexibleString(snap.get("status")).uppercase()
+            if (status == "DRAFT" || status == "ARCHIVED" || status == "DELETED") return null
             val title = parseFlexibleString(snap.get("title"))
             val message = parseFlexibleString(snap.get("message"))
             if (title.isEmpty() && message.isEmpty()) return null
+            val audience = parseFlexibleString(snap.get("targetAudience") ?: snap.get("audience"))
+                .uppercase()
+                .ifBlank { "ALL_USERS" }
+            val resolvedTargetId = parseFlexibleString(snap.get("targetId"))
+                .ifBlank {
+                    when (audience) {
+                        "SPECIFIC_USER" -> parseFlexibleString(snap.get("targetUserId"))
+                        "TOURNAMENT" -> parseFlexibleString(snap.get("tournamentId"))
+                        else -> ""
+                    }
+                }
+                .takeIf { it.isNotEmpty() }
+            val route = parseFlexibleString(snap.get("deepLinkRoute"))
+                .ifBlank {
+                    val tid = parseFlexibleString(snap.get("tournamentId"))
+                    if (tid.isNotEmpty()) "TOURNAMENT:$tid" else ""
+                }
+                .takeIf { it.isNotEmpty() }
             AdminBroadcast(
                 id = parseFlexibleString(snap.get("id")).ifBlank { snap.id },
-                targetAudience = parseFlexibleString(snap.get("targetAudience")).uppercase().ifBlank { "ALL_USERS" },
-                targetId = parseFlexibleString(snap.get("targetId")).takeIf { it.isNotEmpty() },
+                targetAudience = audience,
+                targetId = resolvedTargetId,
                 category = parseFlexibleString(snap.get("category")).uppercase().ifBlank { "ANNOUNCEMENT" },
                 title = title.ifBlank { "VeloRix Broadcast" },
                 message = message,
                 bannerImageUrl = parseFlexibleString(snap.get("bannerImageUrl")).takeIf { it.isNotEmpty() },
-                deepLinkRoute = parseFlexibleString(snap.get("deepLinkRoute")).takeIf { it.isNotEmpty() },
+                deepLinkRoute = route,
                 showFloatingBanner = parseFlexibleBoolean(snap.get("showFloatingBanner"), default = false),
                 createdAt = parseFlexibleMillis(snap.get("createdAt"))
             )
@@ -162,24 +185,26 @@ data class LiveRoomCredentials(
     companion object {
         fun fromSnapshot(matchId: String, snap: DocumentSnapshot): LiveRoomCredentials? = runCatching {
             if (!snap.exists()) return null
+            if (parseFlexibleBoolean(snap.get("revoked"), default = false)) return null
             val rId = parseFlexibleString(snap.get("roomId"))
             if (rId.isEmpty()) return null
             LiveRoomCredentials(
                 matchId = matchId,
                 roomId = rId,
-                roomPassword = parseFlexibleString(snap.get("roomPassword")),
+                roomPassword = parseFlexibleString(snap.get("roomPassword") ?: snap.get("roomPass")),
                 publishedAt = parseFlexibleMillis(snap.get("publishedAt")),
                 publishedByAdmin = parseFlexibleString(snap.get("publishedByAdmin"))
             )
         }.getOrNull()
 
         fun fromMap(matchId: String, map: Map<*, *>): LiveRoomCredentials? = runCatching {
+            if (parseFlexibleBoolean(map["revoked"], default = false)) return null
             val rId = parseFlexibleString(map["roomId"])
             if (rId.isEmpty()) return null
             LiveRoomCredentials(
                 matchId = matchId,
                 roomId = rId,
-                roomPassword = parseFlexibleString(map["roomPassword"]),
+                roomPassword = parseFlexibleString(map["roomPassword"] ?: map["roomPass"]),
                 publishedAt = parseFlexibleMillis(map["publishedAt"]),
                 publishedByAdmin = parseFlexibleString(map["publishedByAdmin"])
             )
