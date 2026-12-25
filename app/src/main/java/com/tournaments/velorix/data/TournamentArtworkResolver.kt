@@ -152,18 +152,30 @@ object TournamentArtworkResolver {
         return if (s.startsWith("https://", ignoreCase = true)) s else ""
     }
 
+    private val decodedDataUriCache = ConcurrentHashMap<String, ByteArray>()
+
     /**
      * Converts a normalized artwork string into a Coil 3-friendly model.
-     * Inline base64 data URIs are decoded to [ByteArray] so Coil always renders them reliably.
+     * Inline base64 data URIs are decoded once and cached in memory as stable [ByteArray]
+     * instances so Coil hits its memory cache instead of re-decoding on every screen open.
      */
     fun toCoilImageModel(rawUrl: String): Any? {
         val normalized = normalizeArtworkUrl(rawUrl)
         if (normalized.isEmpty()) return null
         if (normalized.startsWith("data:image/", ignoreCase = true)) {
+            val key = "${normalized.length}_${normalized.hashCode()}"
+            decodedDataUriCache[key]?.let { return it }
             val commaIdx = normalized.indexOf(',')
             if (commaIdx > 0 && commaIdx + 1 < normalized.length) {
                 val base64Part = normalized.substring(commaIdx + 1).trim()
-                return runCatching { Base64.decode(base64Part, Base64.DEFAULT) }.getOrNull()
+                val decoded = runCatching { Base64.decode(base64Part, Base64.DEFAULT) }.getOrNull()
+                if (decoded != null) {
+                    if (decodedDataUriCache.size > 40) {
+                        decodedDataUriCache.clear()
+                    }
+                    decodedDataUriCache[key] = decoded
+                    return decoded
+                }
             }
             return null
         }
