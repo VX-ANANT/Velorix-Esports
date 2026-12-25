@@ -1902,23 +1902,24 @@ fun velorixTournamentMorphTransition(
     if (reduceMotion) {
         return fadeIn(snap()) togetherWith fadeOut(snap())
     }
+    val iosEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     return if (isOpening) {
-        (slideInHorizontally(
-            animationSpec = tween(250, easing = FastOutSlowInEasing),
-            initialOffsetX = { (it * 0.22f).roundToInt() }
-        ) + fadeIn(tween(190, easing = FastOutSlowInEasing))) togetherWith
-            (slideOutHorizontally(
-                animationSpec = tween(250, easing = FastOutSlowInEasing),
-                targetOffsetX = { -(it * 0.08f).roundToInt() }
-            ) + fadeOut(tween(180, easing = FastOutSlowInEasing)))
+        slideInHorizontally(
+            animationSpec = tween(300, easing = iosEaseOut),
+            initialOffsetX = { fullWidth -> fullWidth }
+        ) togetherWith
+            slideOutHorizontally(
+                animationSpec = tween(300, easing = iosEaseOut),
+                targetOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
+            )
     } else {
-        (slideInHorizontally(
-            animationSpec = tween(230, easing = FastOutSlowInEasing),
-            initialOffsetX = { -(it * 0.08f).roundToInt() }
-        ) + fadeIn(tween(180, easing = FastOutSlowInEasing))) togetherWith
-            (slideOutHorizontally(
-                animationSpec = tween(230, easing = FastOutSlowInEasing),
-                targetOffsetX = { (it * 0.22f).roundToInt() }
-            ) + fadeOut(tween(180, easing = FastOutSlowInEasing)))
+        slideInHorizontally(
+            animationSpec = tween(260, easing = iosEaseOut),
+            initialOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
+        ) togetherWith
+            slideOutHorizontally(
+                animationSpec = tween(260, easing = iosEaseOut),
+                targetOffsetX = { fullWidth -> fullWidth }
+            )
     }
 }

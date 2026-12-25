@@ -1106,14 +1106,17 @@ private fun VelorixAuthenticatedShell(
                             }
                         }
 
-                        // Main Live Screen Content Layer captured by real BitChord LayerBackdrop + Chris Banes Haze
+                        // Main Live Screen Content Layer captured by BitChord LayerBackdrop + Haze
+                        // Pause outer backdrop/haze recording while TournamentDetailsScreen is active
+                        // (it manages its own detailBackdrop/detailHazeState; double-recording stutters on open).
+                        val captureOuterBackdrop = recordAppBackdrop && selectedTournament == null
                         SharedTransitionLayout(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .nestedScroll(navBarScroll)
                                 .nestedScroll(topBlurScrollTracker)
-                                .then(if (recordAppBackdrop) Modifier.layerBackdrop(appBackdrop) else Modifier)
-                                .hazeSource(state = hazeState)
+                                .then(if (captureOuterBackdrop) Modifier.layerBackdrop(appBackdrop) else Modifier)
+                                .then(if (selectedTournament == null) Modifier.hazeSource(state = hazeState) else Modifier)
                         ) {
                             val depthProgress by animateFloatAsState(
                                 targetValue = if (selectedTournament != null) 1f else 0f,
