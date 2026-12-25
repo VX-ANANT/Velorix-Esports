@@ -1,9 +1,469 @@
 {
   "rules": {
-    ".read": "auth != null && (auth.token.email == 'anantisback47@gmail.com' || auth.token.email == 'service.veloxyra@gmail.com')",
-    ".write": "auth != null && (auth.token.email == 'anantisback47@gmail.com' || auth.token.email == 'service.veloxyra@gmail.com')",
+    ".read": false,
+    ".write": false,
+
     "media_banners": {
-      ".read": "auth != null"
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$bucket": {
+        "$assetId": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 450000) || (newData.hasChild('dataUrl') && newData.child('dataUrl').isString() && newData.child('dataUrl').val().length <= 450000)"
+        }
+      }
+    },
+
+    "tournament_artworks": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "tournamentArtworks": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "artworks": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "users": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["referralCode", "freeFireId", "username"],
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+
+        "username": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 60" },
+        "fullName": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 100" },
+        "inGameName": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 60" },
+        "freeFireId": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 20" },
+        "avatarUrl": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 500" },
+        "avatar_url": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 500" },
+        "avatarIdx": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "bio": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 300" },
+        "dob": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 24" },
+        "state": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 60" },
+        "mobileNo": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 32" },
+        "socialLink": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 200" },
+        "upiId": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 100" },
+        "fcmToken": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 512" },
+        "isOnline": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isBoolean()" },
+        "online": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isBoolean()" },
+        "sessionToken": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 128" },
+        "lastDeviceId": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length <= 128" },
+        "lastLoginAt": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "isAgeVerified": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isBoolean()" },
+        "legalConsentAccepted": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isBoolean()" },
+        "dataExported": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isBoolean()" },
+        "version": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "profileVersion": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "coolingOffUntil": { ".write": "auth != null && auth.uid === $uid && newData.isNumber() && (!data.exists() || newData.val() >= data.val())" },
+        "updatedAt": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "updatedAtMillis": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "lastModified": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+        "lastActiveAt": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber()" },
+
+        "reports": {
+          "$reportId": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('userId').val() === auth.uid && (newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'OPEN')"
+          }
+        },
+
+        "transactions": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        },
+        "withdraw_requests": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        },
+        "deposit_requests": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      }
+    },
+
+    "tournaments": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["status", "startTimeMs", "game"],
+      "$tournamentId": {
+        ".validate": "newData.hasChildren()",
+        "chat_messages": {
+          ".read": "auth != null",
+          "$msgId": {
+            ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('senderId').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500) || (data.exists() && data.child('senderId').val() === auth.uid && (!newData.exists() || (newData.child('senderId').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500))))"
+          }
+        },
+        "chat_typing": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+        "chat_presence": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+
+    "admin_match_rosters": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "global_app_state": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "global_app_state_history": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "matches": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$matchId": {
+        ".validate": "newData.hasChildren()"
+      }
+    },
+
+    "all_tournaments": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$tournamentId": {
+        ".validate": "newData.hasChildren()"
+      }
+    },
+
+    "admin_tournaments": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$tournamentId": {
+        ".validate": "newData.hasChildren()"
+      }
+    },
+
+    "admin_matches": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$matchId": {
+        ".validate": "newData.hasChildren()"
+      }
+    },
+
+    "tournament_history": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "registrations": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "tournament_registrations": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "tournament_chats": {
+      "$tournamentId": {
+        ".read": "auth != null",
+        "$msgId": {
+          ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('senderId').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500) || (data.exists() && data.child('senderId').val() === auth.uid && (!newData.exists() || (newData.child('senderId').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500))))"
+        }
+      }
+    },
+
+    "chat_reports": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reportId": {
+        ".read": "auth != null && data.child('reporterId').val() === auth.uid",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('reporterId').val() === auth.uid && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING')))"
+      }
+    },
+
+    "transactions": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["userId", "timestamp", "type", "status"],
+      "$txId": {
+        ".read": "auth != null && data.child('userId').val() === auth.uid"
+      }
+    },
+
+    "deposit_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["userId", "utrNumber", "status", "timestamp"],
+      "$reqId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('userUid').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'PENDING' && newData.child('autoVerified').val() !== true && newData.child('serverVerified').val() !== true && newData.child('walletCredited').val() !== true && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('amount').val() <= 100000))"
+      }
+    },
+
+    "wallet_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["userId", "status", "type"],
+      "$reqId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('userUid').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && newData.child('type').val() === 'DEPOSIT' && newData.child('status').val() === 'PENDING' && newData.child('autoVerified').val() !== true && newData.child('serverVerified').val() !== true && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('amount').val() <= 100000))"
+      }
+    },
+
+    "withdraw_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["userId", "status", "timestamp"],
+      "$reqId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('userUid').val() === auth.uid)"
+      }
+    },
+
+    "payout_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reqId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('userUid').val() === auth.uid)"
+      }
+    },
+
+    "upi_payment_orders": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".indexOn": ["userId", "status", "createdAt"],
+      "$orderId": {
+        ".read": "auth != null && data.child('userId').val() === auth.uid",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && newData.child('status').val() === 'PENDING' && newData.child('serverVerified').val() !== true && newData.child('walletCredited').val() !== true && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('amount').val() <= 100000) || (data.exists() && data.child('userId').val() === auth.uid && data.child('status').val() === 'PENDING' && newData.child('userId').val() === auth.uid && newData.child('amount').val() === data.child('amount').val() && newData.child('status').val() === 'EXPIRED' && newData.child('serverVerified').val() !== true && newData.child('walletCredited').val() !== true))"
+      }
+    },
+
+    "verified_bank_deposits": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "processed_utrs": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": false
+    },
+
+    "redeem_codes": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "redeem_claims": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": false
+    },
+
+    "referral_codes": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && newData.child('userId').val() === auth.uid) || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".validate": "!newData.exists() || (newData.hasChild('userId') && newData.child('userId').isString())"
+      }
+    },
+
+    "missions": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "user_missions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+
+    "banners": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "leaderboard": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "match_stats": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+
+    "system_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "app_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "maintenance": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "notifications": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$nodeId": {
+        ".read": "auth != null && (auth.uid === $nodeId || $nodeId === 'global' || $nodeId === 'broadcasts' || $nodeId === 'all' || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        "$notifId": {
+          "isRead": { ".write": "auth != null && auth.uid === $nodeId", ".validate": "newData.isBoolean()" },
+          "read": { ".write": "auth != null && auth.uid === $nodeId", ".validate": "newData.isBoolean()" },
+          "readAt": { ".write": "auth != null && auth.uid === $nodeId", ".validate": "newData.isNumber()" }
+        }
+      }
+    },
+
+    "manual_notifications": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "admin_notifications": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "support_tickets": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$ticketId": {
+        ".read": "auth != null && data.child('userId').val() === auth.uid",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING')))"
+      }
+    },
+
+    "user_reports": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reportId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('reporterId').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && (newData.child('userId').val() === auth.uid || newData.child('reporterId').val() === auth.uid) && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING')))"
+      }
+    },
+
+    "admin_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$bucket": {
+        "$reqId": {
+          ".read": "auth != null && data.child('userId').val() === auth.uid",
+          ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING')))"
+        }
+      }
+    },
+
+    "ai_support_chats": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "gemini_history": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+
+    "reports": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reportId": {
+        ".read": "auth != null && (data.child('userId').val() === auth.uid || data.child('reporterId').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && (newData.child('userId').val() === auth.uid || newData.child('reporterId').val() === auth.uid) && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING')))"
+      }
+    },
+
+    "admin_channels": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$bucket": {
+        "$reqId": {
+          ".read": "auth != null && data.child('userId').val() === auth.uid",
+          ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && (newData.child('status').val() === 'OPEN' || newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'REQUESTED')))"
+        }
+      }
+    },
+
+    "account_deletion_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reqId": {
+        ".read": "auth != null && (auth.uid === $reqId || data.child('userId').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && (auth.uid === $reqId || newData.child('userId').val() === auth.uid) && !newData.hasChild('deletedAt') && (!newData.hasChild('status') || newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'REQUESTED')))"
+      }
+    },
+
+    "data_export_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$reqId": {
+        ".read": "auth != null && data.child('userId').val() === auth.uid",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists()) || (!data.exists() && newData.child('userId').val() === auth.uid && (!newData.hasChild('status') || newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'REQUESTED')))"
+      }
+    },
+
+    "data_export_logs": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "banner_feedback": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$bannerId": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+        }
+      }
+    },
+
+    "search_history": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+
+    "audit_logs": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())"
+    },
+
+    "banned_users": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "suspended_users": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
     }
   }
 }
