@@ -212,6 +212,21 @@ fun RealtimeSyncActiveModal(
                         value = artStatus,
                         valueColor = artColor
                     )
+                    HorizontalDivider(
+                        color = dividerColor,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                    val skewStatus = com.tournaments.velorix.data.VelorixSkewGuard.lastVersionSkewLabel
+                    val skewColor = if (skewStatus.startsWith("Synced")) {
+                        if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+                    } else {
+                        if (isDark) VelorixGold else Color(0xFFB45309)
+                    }
+                    SyncTelemetryRow(
+                        label = "Skew Guard",
+                        value = skewStatus,
+                        valueColor = skewColor
+                    )
                 }
             }
 

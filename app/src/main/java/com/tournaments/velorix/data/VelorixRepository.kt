@@ -990,6 +990,6 @@ class VelorixRepository(context: Context) {
         val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
             timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
         }
-        return sdf.format(java.util.Date(System.currentTimeMillis() + offsetDays * 86_400_000L))
+        return sdf.format(java.util.Date(VelorixSkewGuard.nowServerMillis() + offsetDays * 86_400_000L))
     }
 }
