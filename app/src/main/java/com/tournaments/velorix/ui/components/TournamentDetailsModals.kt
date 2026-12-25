@@ -95,7 +95,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.widthIn
 import coil3.compose.AsyncImage
 import com.tournaments.velorix.R
-import com.tournaments.velorix.data.ADMIN_EMAIL
+import com.tournaments.velorix.data.isAdminEmail
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.UserProfile
@@ -1287,7 +1287,7 @@ fun PlayerProfilePreviewModal(
     }
     val isFounderOrAdmin = isCurrentUser && (
         currentUserProfile?.role.equals("ADMIN", ignoreCase = true) ||
-            currentUserProfile?.email.equals(ADMIN_EMAIL, ignoreCase = true)
+            isAdminEmail(currentUserProfile?.email)
         )
     val tierText = participant.tierLabel.ifBlank {
         if (isFounderOrAdmin) "FOUNDER • REGISTERED_TIER_ID" else "VERIFIED • COMPETITOR_TIER_ID"

@@ -113,6 +113,8 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 // Container ships android-37.0 (no android-37.1 minor SDK image yet); skip the minor-API AAR check

@@ -120,11 +120,18 @@ import coil3.compose.AsyncImage
 import com.tournaments.velorix.R
 import com.tournaments.velorix.audio.VelorixSfx
 import com.tournaments.velorix.audio.VelorixSoundEngine
+import com.tournaments.velorix.data.DEFAULT_DISCORD_URL
+import com.tournaments.velorix.data.DEFAULT_GITHUB_URL
+import com.tournaments.velorix.data.DEFAULT_INSTAGRAM_URL
+import com.tournaments.velorix.data.DEFAULT_PATREON_URL
 import com.tournaments.velorix.data.DEFAULT_UPI_ID
+import com.tournaments.velorix.data.DEFAULT_X_URL
 import com.tournaments.velorix.data.SituationPreviewType
 import com.tournaments.velorix.data.SupportTicket
+import com.tournaments.velorix.data.SystemAppConfig
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.data.safeHttpsUrl
 import com.tournaments.velorix.ui.components.LocalVelorixGlassBlurIntensity
 import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
@@ -736,12 +743,24 @@ fun markDailyPopupSeen(context: Context) {
 fun DeveloperInfoBitChordModal(
     visible: Boolean,
     onToast: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    systemConfig: SystemAppConfig = SystemAppConfig()
 ) {
     if (!visible) return
 
     val context = LocalContext.current
     val view = LocalView.current
+    val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
+    val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
+    val activeDiagramUrl = if (activeGithubUrl.startsWith("https://github.com/", ignoreCase = true)) {
+        "https://gitdiagram.com/" + activeGithubUrl.substring("https://github.com/".length)
+    } else {
+        activeGithubUrl
+    }
+    val activeDiscordUrl = systemConfig.discordUrl.ifBlank { DEFAULT_DISCORD_URL }
+    val activeXUrl = systemConfig.xUrl.ifBlank { DEFAULT_X_URL }
+    val activeInstagramUrl = systemConfig.instagramUrl.ifBlank { DEFAULT_INSTAGRAM_URL }
+    val activePatreonUrl = systemConfig.patreonUrl.ifBlank { DEFAULT_PATREON_URL }
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val blurIntensity = LocalVelorixGlassBlurIntensity.current.coerceIn(0f, 1f)
 
@@ -899,9 +918,9 @@ fun DeveloperInfoBitChordModal(
                                 iconSize = 20.dp,
                                 tintIcon = true,
                                 title = "GitHub Repository",
-                                subtitle = "VX-ANANT/Velorix-tournaments"
+                                subtitle = activeGithubUrl.removePrefix("https://github.com/")
                             ) {
-                                openProfileExternalUrl(context, "https://github.com/VX-ANANT/Velorix-tournaments", onToast)
+                                openProfileExternalUrl(context, activeGithubUrl, onToast)
                             }
                             HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
@@ -911,7 +930,7 @@ fun DeveloperInfoBitChordModal(
                                 title = "Interactive Architecture",
                                 subtitle = "gitdiagram.com/VX-ANANT/..."
                             ) {
-                                openProfileExternalUrl(context, "https://gitdiagram.com/VX-ANANT/Velorix-tournaments", onToast)
+                                openProfileExternalUrl(context, activeDiagramUrl, onToast)
                             }
                             HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
@@ -919,9 +938,9 @@ fun DeveloperInfoBitChordModal(
                                 iconSize = 20.dp,
                                 tintIcon = true,
                                 title = "Discord Community",
-                                subtitle = "discord.gg/ghvrpQAAC2"
+                                subtitle = activeDiscordUrl.removePrefix("https://")
                             ) {
-                                openProfileExternalUrl(context, "https://discord.gg/ghvrpQAAC2", onToast)
+                                openProfileExternalUrl(context, activeDiscordUrl, onToast)
                             }
                             HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
@@ -931,7 +950,7 @@ fun DeveloperInfoBitChordModal(
                                 title = "X (Twitter)",
                                 subtitle = "@Anant__sgh"
                             ) {
-                                openProfileExternalUrl(context, "https://x.com/Anant__sgh", onToast)
+                                openProfileExternalUrl(context, activeXUrl, onToast)
                             }
                             HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
@@ -941,7 +960,7 @@ fun DeveloperInfoBitChordModal(
                                 title = "Instagram",
                                 subtitle = "@anant_sgh"
                             ) {
-                                openProfileExternalUrl(context, "https://instagram.com/anant_sgh", onToast)
+                                openProfileExternalUrl(context, activeInstagramUrl, onToast)
                             }
                         }
                     }
@@ -971,9 +990,9 @@ fun DeveloperInfoBitChordModal(
                                 iconSize = 18.dp,
                                 tintIcon = true,
                                 title = "Patreon Backing",
-                                subtitle = "patreon.com/Anant_sgh"
+                                subtitle = activePatreonUrl.removePrefix("https://")
                             ) {
-                                openProfileExternalUrl(context, "https://patreon.com/Anant_sgh", onToast)
+                                openProfileExternalUrl(context, activePatreonUrl, onToast)
                             }
                             HorizontalDivider(color = velorixModalHairline())
                             DevModalLinkRow(
@@ -981,13 +1000,13 @@ fun DeveloperInfoBitChordModal(
                                 iconSize = 20.dp,
                                 tintIcon = false,
                                 title = "Direct UPI (India)",
-                                subtitle = if (upiCopiedRecently) "Copied to clipboard!" else DEFAULT_UPI_ID,
+                                subtitle = if (upiCopiedRecently) "Copied to clipboard!" else activeUpiId,
                                 subtitleColor = if (upiCopiedRecently) Color(0xFF22C55E) else Color(0xFF71717A),
                                 modifier = Modifier.testTag("dev_modal_upi_row")
                             ) {
                                 VelorixUtils.performTactileTick(view)
                                 VelorixSoundEngine.play(context, VelorixSfx.COPY_SNAP)
-                                VelorixUtils.copyToClipboard(context, "VeloRix Support UPI", DEFAULT_UPI_ID)
+                                VelorixUtils.copyToClipboard(context, "VeloRix Support UPI", activeUpiId)
                                 upiCopyTrigger++
                             }
                         }
@@ -1032,7 +1051,7 @@ fun DeveloperInfoBitChordModal(
                                     indication = LocalIndication.current
                                 ) {
                                     VelorixUtils.performTactileTick(view)
-                                    openProfileExternalUrl(context, "https://github.com/VX-ANANT/Velorix-tournaments", onToast)
+                                    openProfileExternalUrl(context, activeGithubUrl, onToast)
                                 }
                                 .testTag("dev_modal_star_repo_button")
                         ) {
@@ -2406,8 +2425,13 @@ private fun StatusPillChip(label: String, color: Color, modifier: Modifier = Mod
 }
 
 internal fun openProfileExternalUrl(context: Context, url: String, onToast: (String) -> Unit) {
+    val safeUrl = safeHttpsUrl(url)
+    if (safeUrl.isEmpty()) {
+        onToast("Unable to open link right now.")
+        return
+    }
     runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
     }.onFailure {
         onToast("Unable to open link right now.")
     }

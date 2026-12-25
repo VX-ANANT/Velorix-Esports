@@ -85,6 +85,22 @@ object FirestoreSafeParsers {
         return null
     }
 
+    private fun strList(snap: DocumentSnapshot, vararg keys: String, default: List<String> = emptyList()): List<String> {
+        for (k in keys) {
+            when (val raw = snap.get(k)) {
+                is List<*> -> {
+                    val cleaned = raw.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+                    if (cleaned.isNotEmpty()) return cleaned
+                }
+                is String -> {
+                    val cleaned = raw.split(',').map { it.trim() }.filter(String::isNotEmpty)
+                    if (cleaned.isNotEmpty()) return cleaned
+                }
+            }
+        }
+        return default
+    }
+
     private fun sampleConfirmedServerTime(snap: DocumentSnapshot, vararg keys: String) {
         if (snap.metadata.hasPendingWrites() || snap.metadata.isFromCache) return
         for (k in keys) {
@@ -328,6 +344,7 @@ object FirestoreSafeParsers {
             subtitle = str(snap, "subtitle", "description", "message"),
             actionLabel = str(snap, "actionLabel", "ctaText", default = "Explore"),
             actionType = str(snap, "actionType", default = "TOURNAMENT").uppercase(),
+            imageUrl = str(snap, "imageUrl", "bannerUrl", "image"),
             active = boolVal(snap, "active", default = true),
             createdAt = ts(snap, "createdAt", "updatedAt")
         )
@@ -359,6 +376,10 @@ object FirestoreSafeParsers {
             latestVersionCode = latestVer,
             backendSchemaVersion = schemaVer
         )
+        val minDep = dbl(snap, "minDeposit", default = 10.0).coerceIn(1.0, 50000.0)
+        val maxDep = dbl(snap, "maxDeposit", default = 50000.0).coerceIn(minDep, 50000.0)
+        val minWdr = dbl(snap, "minWithdrawal", default = 50.0).coerceIn(50.0, 10000.0)
+        val maxWdr = dbl(snap, "maxWithdrawal", default = 10000.0).coerceIn(minWdr, 10000.0)
         SystemAppConfig(
             id = snap.id,
             upiId = str(snap, "upiId", default = DEFAULT_UPI_ID),
@@ -367,6 +388,31 @@ object FirestoreSafeParsers {
             maintenanceMessage = str(snap, "maintenanceMessage", default = "Scheduled arena server maintenance in progress."),
             minAppVersionCode = minVer,
             macrodroidEnabled = boolVal(snap, "macrodroidEnabled", default = true),
+            supportEmail = str(snap, "supportEmail", default = SUPPORT_EMAIL),
+            discordUrl = safeHttpsUrl(str(snap, "discordUrl"), DEFAULT_DISCORD_URL),
+            instagramUrl = safeHttpsUrl(str(snap, "instagramUrl"), DEFAULT_INSTAGRAM_URL),
+            xUrl = safeHttpsUrl(str(snap, "xUrl"), DEFAULT_X_URL),
+            githubUrl = safeHttpsUrl(str(snap, "githubUrl"), DEFAULT_GITHUB_URL),
+            telegramUrl = safeHttpsUrl(str(snap, "telegramUrl")),
+            whatsappUrl = safeHttpsUrl(str(snap, "whatsappUrl")),
+            youtubeUrl = safeHttpsUrl(str(snap, "youtubeUrl")),
+            patreonUrl = safeHttpsUrl(str(snap, "patreonUrl"), DEFAULT_PATREON_URL),
+            termsUrl = safeHttpsUrl(str(snap, "termsUrl")),
+            privacyUrl = safeHttpsUrl(str(snap, "privacyUrl")),
+            minDeposit = minDep,
+            maxDeposit = maxDep,
+            minWithdrawal = minWdr,
+            maxWithdrawal = maxWdr,
+            bonusCapRatio = dbl(snap, "bonusCapRatio", default = 0.20).coerceIn(0.0, 1.0),
+            dailyCheckInTokens = longVal(snap, "dailyCheckInTokens", default = 10L).coerceAtLeast(0L),
+            tokensPerBonusVt = longVal(snap, "tokensPerBonusVt", default = 10L).coerceAtLeast(1L),
+            restrictedStates = strList(snap, "restrictedStates", default = RESTRICTED_STATES),
+            depositsEnabled = boolVal(snap, "depositsEnabled", default = true),
+            withdrawalsEnabled = boolVal(snap, "withdrawalsEnabled", default = true),
+            referralsEnabled = boolVal(snap, "referralsEnabled", default = true),
+            hourlyInvitesEnabled = boolVal(snap, "hourlyInvitesEnabled", default = true),
+            promoCodesEnabled = boolVal(snap, "promoCodesEnabled", default = false),
+            aiSentinelEnabled = boolVal(snap, "aiSentinelEnabled", default = false),
             updatedAt = ts(snap, "updatedAt")
         )
     }.getOrElse { SystemAppConfig() }

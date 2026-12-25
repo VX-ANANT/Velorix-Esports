@@ -684,6 +684,7 @@ class VelorixRepository(context: Context) {
                     mapOf(
                         "winningBalance" to round2(winBal - cleanAmt),
                         "upiId" to cleanUpi,
+                        "lastWithdrawalRequestId" to reqRef.id,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )

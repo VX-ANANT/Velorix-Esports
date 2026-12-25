@@ -38,6 +38,14 @@ service cloud.firestore {
       return (field in data && data[field] is string) ? data[field] : '';
     }
 
+    function isAccountRestricted(data) {
+      return data.get('banned', false) == true ||
+        data.get('suspended', false) == true ||
+        (data.get('status', '') is string && data.get('status', '').trim().upper() in ['BANNED', 'SUSPENDED']) ||
+        ((data.get('suspendedUntil', null) is int || data.get('suspendedUntil', null) is float) && data.get('suspendedUntil', 0) > request.time.toMillis()) ||
+        (data.get('suspendedUntil', null) is timestamp && data.get('suspendedUntil', request.time) > request.time);
+    }
+
     function isValidUserCreate(data) {
       return data.keys().hasAll([
           'username', 'email', 'balance', 'winningBalance', 'bonusBalance',
@@ -56,26 +64,29 @@ service cloud.firestore {
         isValidTimestamp(data.updatedAt);
     }
 
-    // Spark-plan-safe atomic user updates: prevents minting deposit/winning balance,
-    // role escalation, unbanning, double-claiming check-ins, or fake token rates.
-    function isValidOwnerUserUpdate(existing, incoming) {
-      let changed = incoming.diff(existing).affectedKeys();
-      let oldBal = numOrZero(existing, 'balance');
-      let oldWin = numOrZero(existing, 'winningBalance');
-      let oldBonus = numOrZero(existing, 'bonusBalance');
-      let oldTokens = numOrZero(existing, 'tokens');
-      let oldStreak = numOrZero(existing, 'loginStreak');
-      let oldMatches = numOrZero(existing, 'matchesPlayed');
-      let oldLastClaim = strOrEmpty(existing, 'lastLoginClaimDate');
-
-      let identitySafe =
-        (!('role' in existing) || incoming.role == existing.role) &&
+    function isOwnerIdentitySafe(existing, incoming) {
+      return (!('role' in existing) || incoming.role == existing.role) &&
         (!('banned' in existing) || incoming.banned == existing.banned) &&
         (!('suspended' in existing) || incoming.suspended == existing.suspended) &&
         (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
         (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
+    }
 
-      let profileEdit = changed.hasOnly([
+    function isCoolingOffMonotonic(existing, incoming, changed) {
+      let existingCoolOff = existing.get('coolingOffUntil', null);
+      return !('coolingOffUntil' in changed) || (
+        'coolingOffUntil' in incoming &&
+        (incoming.coolingOffUntil is int || incoming.coolingOffUntil is float) &&
+        (
+          existingCoolOff == null ||
+          ((existingCoolOff is int || existingCoolOff is float) && incoming.coolingOffUntil >= existingCoolOff) ||
+          (existingCoolOff is timestamp && incoming.coolingOffUntil >= existingCoolOff.toMillis())
+        )
+      );
+    }
+
+    function isValidProfileEditUpdate(existing, incoming, changed) {
+      return changed.hasOnly([
           'username', 'freeFireId', 'inGameName', 'bio', 'upiId', 'state',
           'ageVerified', 'legalConsentAccepted', 'coolingOffUntil', 'updatedAt'
         ]) &&
@@ -84,9 +95,19 @@ service cloud.firestore {
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'bio', 200) &&
         isOptionalString(incoming, 'upiId', 80) &&
-        isOptionalString(incoming, 'state', 60);
+        isOptionalString(incoming, 'state', 60) &&
+        isCoolingOffMonotonic(existing, incoming, changed);
+    }
 
-      let dailyCheckIn = changed.hasOnly(['tokens', 'loginStreak', 'lastLoginClaimDate', 'updatedAt']) &&
+    // Note (Spark plan): VelorixRepository writes lastLoginClaimDate (IST yyyy-MM-dd) + updatedAt.
+    // We intentionally do NOT gate on updatedAt >= 20h ago because profile edits and account
+    // creation also update updatedAt, which would break legitimate first-time/same-day claims.
+    // Future hardening: add a dedicated lastLoginClaimAt serverTimestamp field on client + rules.
+    function isValidDailyCheckInUpdate(existing, incoming, changed) {
+      let oldTokens = numOrZero(existing, 'tokens');
+      let oldStreak = numOrZero(existing, 'loginStreak');
+      let oldLastClaim = strOrEmpty(existing, 'lastLoginClaimDate');
+      return changed.hasOnly(['tokens', 'loginStreak', 'lastLoginClaimDate', 'updatedAt']) &&
         isNonEmptyString(incoming.lastLoginClaimDate, 20) &&
         incoming.lastLoginClaimDate != oldLastClaim &&
         incoming.tokens is int &&
@@ -94,16 +115,31 @@ service cloud.firestore {
         incoming.loginStreak is int &&
         incoming.loginStreak >= 1 &&
         incoming.loginStreak <= oldStreak + 1;
+    }
 
-      let tokenConversion = changed.hasOnly(['tokens', 'bonusBalance', 'updatedAt']) &&
+    function isValidTokenBonusMatch(oldTokens, oldBonus, newTokens, newBonus) {
+      let expectedBonus = oldBonus + ((oldTokens - newTokens) / 10);
+      return math.abs(newBonus - expectedBonus) <= 0.001;
+    }
+
+    function isValidTokenConversionUpdate(existing, incoming, changed) {
+      let oldTokens = numOrZero(existing, 'tokens');
+      let oldBonus = numOrZero(existing, 'bonusBalance');
+      return changed.hasOnly(['tokens', 'bonusBalance', 'updatedAt']) &&
         incoming.tokens is int &&
         incoming.tokens >= 0 &&
         (oldTokens - incoming.tokens) >= 10 &&
         (oldTokens - incoming.tokens) % 10 == 0 &&
         incoming.bonusBalance is number &&
-        incoming.bonusBalance == oldBonus + ((oldTokens - incoming.tokens) / 10);
+        isValidTokenBonusMatch(oldTokens, oldBonus, incoming.tokens, incoming.bonusBalance);
+    }
 
-      let joinFeeDeduction = changed.hasOnly([
+    function isValidJoinFeeDeduction(existing, incoming, changed) {
+      let oldBal = numOrZero(existing, 'balance');
+      let oldWin = numOrZero(existing, 'winningBalance');
+      let oldBonus = numOrZero(existing, 'bonusBalance');
+      let oldMatches = numOrZero(existing, 'matchesPlayed');
+      return changed.hasOnly([
           'balance', 'winningBalance', 'bonusBalance', 'matchesPlayed',
           'inGameName', 'freeFireId', 'updatedAt'
         ]) &&
@@ -113,17 +149,32 @@ service cloud.firestore {
         incoming.matchesPlayed is int && incoming.matchesPlayed == oldMatches + 1 &&
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'freeFireId', 32);
+    }
 
-      let withdrawalDeduction = changed.hasOnly(['winningBalance', 'upiId', 'updatedAt']) &&
+    function isValidWithdrawalDeduction(existing, incoming, changed) {
+      let oldWin = numOrZero(existing, 'winningBalance');
+      return changed.hasOnly(['winningBalance', 'upiId', 'lastWithdrawalRequestId', 'updatedAt']) &&
         incoming.winningBalance is number &&
         incoming.winningBalance >= 0 &&
-        (oldWin - incoming.winningBalance) >= 50 &&
+        (oldWin - incoming.winningBalance) >= 49.99 &&
         (oldWin - incoming.winningBalance) <= 10000 &&
-        isNonEmptyString(incoming.upiId, 80);
+        isNonEmptyString(incoming.upiId, 80) &&
+        (!('lastWithdrawalRequestId' in changed) || isNonEmptyString(incoming.lastWithdrawalRequestId, 128));
+    }
 
-      return identitySafe &&
+    // Spark-plan-safe atomic user updates: prevents minting deposit/winning balance,
+    // role escalation, unbanning, double-claiming check-ins, or fake token rates.
+    function isValidOwnerUserUpdate(existing, incoming) {
+      let changed = incoming.diff(existing).affectedKeys();
+      return isOwnerIdentitySafe(existing, incoming) &&
         isValidTimestamp(incoming.updatedAt) &&
-        (profileEdit || dailyCheckIn || tokenConversion || joinFeeDeduction || withdrawalDeduction);
+        (
+          isValidProfileEditUpdate(existing, incoming, changed) ||
+          isValidDailyCheckInUpdate(existing, incoming, changed) ||
+          isValidTokenConversionUpdate(existing, incoming, changed) ||
+          isValidJoinFeeDeduction(existing, incoming, changed) ||
+          isValidWithdrawalDeduction(existing, incoming, changed)
+        );
     }
 
     function isValidParticipant(data) {
@@ -206,7 +257,10 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidUserCreate(request.resource.data);
       allow update: if isAdmin() || (isOwner(userId) && isValidOwnerUserUpdate(resource.data, request.resource.data));
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin() || (
+        isOwner(userId) &&
+        !isAccountRestricted(resource.data)
+      );
 
       match /private/{docId} {
         allow get, list, create, update, delete: if isOwner(userId) || isAdmin();
@@ -395,7 +449,11 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'PENDING' &&
-        isValidWithdrawal(request.resource.data);
+        isValidWithdrawal(request.resource.data) &&
+        !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastWithdrawalRequestId', '') == reqId &&
+        (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') -
+         numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance')) >= request.resource.data.amount - 0.01;
       allow update, delete: if isAdmin();
     }
 
