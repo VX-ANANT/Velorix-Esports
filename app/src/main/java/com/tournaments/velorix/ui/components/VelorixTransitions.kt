@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.tournaments.velorix.ui.motion.VeloRixMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -1900,25 +1901,25 @@ fun velorixTournamentMorphTransition(
     reduceMotion: Boolean = false
 ): ContentTransform {
     if (reduceMotion) {
-        return fadeIn(snap()) togetherWith fadeOut(snap())
+        return fadeIn(VeloRixMotion.fastEffects()) togetherWith fadeOut(VeloRixMotion.fastEffects())
     }
-    val iosEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    val spatial = VeloRixMotion.defaultSpatial<androidx.compose.ui.unit.IntOffset>(reduceMotion = false)
     return if (isOpening) {
         slideInHorizontally(
-            animationSpec = tween(300, easing = iosEaseOut),
+            animationSpec = spatial,
             initialOffsetX = { fullWidth -> fullWidth }
         ) togetherWith
             slideOutHorizontally(
-                animationSpec = tween(300, easing = iosEaseOut),
+                animationSpec = spatial,
                 targetOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
             )
     } else {
         slideInHorizontally(
-            animationSpec = tween(260, easing = iosEaseOut),
+            animationSpec = spatial,
             initialOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
         ) togetherWith
             slideOutHorizontally(
-                animationSpec = tween(260, easing = iosEaseOut),
+                animationSpec = spatial,
                 targetOffsetX = { fullWidth -> fullWidth }
             )
     }

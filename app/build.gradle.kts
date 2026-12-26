@@ -112,6 +112,9 @@ dependencies {
     // On-device Dynamic Thumbnail Palette Extraction
     implementation(libs.androidx.palette.ktx)
 
+    // Baseline Profile installer for 120 Hz AOT-compiled Compose & shader paths
+    implementation(libs.androidx.profileinstaller)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation("junit:junit:4.13.2")
