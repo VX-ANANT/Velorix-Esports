@@ -271,11 +271,11 @@ fun TournamentDetailsScreen(
                 val startPx = with(tabDensity) { 28.dp.toPx() } * dir
                 tabSlideOffsetPx.snapTo(startPx)
                 tabContentAlpha.snapTo(0.35f)
-                kotlinx.coroutines.coroutineScope {
-                    kotlinx.coroutines.launch {
+                coroutineScope {
+                    launch {
                         tabSlideOffsetPx.animateTo(0f, VeloRixMotion.defaultSpatial(false))
                     }
-                    kotlinx.coroutines.launch {
+                    launch {
                         tabContentAlpha.animateTo(1f, VeloRixMotion.fastEffects())
                     }
                 }
