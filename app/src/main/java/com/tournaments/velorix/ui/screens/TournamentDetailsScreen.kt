@@ -339,18 +339,8 @@ fun TournamentDetailsScreen(
         }
     }
 
-    // Avoid showing a duplicate Room Unlocked floating bar right over Live Lobby Capacity while the full Room Access card is visible on DETAILS.
-    val roomCardVisibleOnDetails = activeTab == TournamentDetailTab.DETAILS &&
-        tournament.roomId.isNotBlank() &&
-        listState.firstVisibleItemIndex < 2
-    val showRoomVaultDock = !isCompleted &&
-        (alreadyJoined || tournament.roomId.isNotBlank()) &&
-        !roomCardVisibleOnDetails
-    val bottomScrollPadding = when {
-        isCompleted -> 150.dp
-        showRoomVaultDock -> 238.dp
-        else -> 130.dp
-    }
+    // Floating Room Unlocked overlay card removed; Room ID quick-copy lives inside the single merged sticky bottom bar.
+    val bottomScrollPadding = if (isCompleted) 150.dp else 112.dp
 
     val containerSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
@@ -688,7 +678,10 @@ fun TournamentDetailsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         )
-                        HorizontalDivider(color = tokens.dividerColor, thickness = 1.dp)
+                        HorizontalDivider(
+                            color = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha),
+                            thickness = EditorialTokens.HairlineThickness
+                        )
                     }
                 }
             }
@@ -696,7 +689,7 @@ fun TournamentDetailsScreen(
             // Tab Body Content
             when (activeTab) {
                 TournamentDetailTab.DETAILS -> {
-                    // 1. Room Access Card (panelSurface)
+                    // 1. Room Access — Single tonal bordered credential strip (ROOM ID | PASSWORD) on the open canvas
                     item(key = "details_room_access") {
                         AnimatedVisibility(
                             visible = revealInnerChrome,
@@ -706,20 +699,6 @@ fun TournamentDetailsScreen(
                                 ) { it / 14 }
                         ) {
                             val roomUnlocked = tournament.roomId.isNotBlank()
-                            val roomBorderColor by animateColorAsState(
-                                targetValue = when {
-                                    roomUnlocked -> VelorixArenaAccents.Cyan.copy(alpha = 0.58f)
-                                    alreadyJoined -> VelorixArenaAccents.Emerald.copy(alpha = 0.36f)
-                                    else -> tokens.panelBorder
-                                },
-                                animationSpec = tween(420, easing = FastOutSlowInEasing),
-                                label = "room_access_border"
-                            )
-                            val roomSurfaceColor by animateColorAsState(
-                                targetValue = if (roomUnlocked) (if (tokens.isLight) Color(0xFFECFEFF) else Color(0xFF0A1417)) else tokens.panelSurface,
-                                animationSpec = tween(420, easing = FastOutSlowInEasing),
-                                label = "room_access_surface"
-                            )
                             val roomBadgeText = when {
                                 roomUnlocked -> "CREDENTIALS LIVE"
                                 alreadyJoined -> "REGISTERED"
@@ -729,39 +708,31 @@ fun TournamentDetailsScreen(
                                 targetValue = when {
                                     roomUnlocked -> VelorixArenaAccents.Cyan
                                     alreadyJoined -> VelorixArenaAccents.Emerald
-                                    else -> Color(0xFF94A3B8)
+                                    else -> tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha)
                                 },
                                 animationSpec = tween(320, easing = FastOutSlowInEasing),
                                 label = "room_badge_color"
                             )
                             val launchGameInteraction = remember { MutableInteractionSource() }
+                            val stripFill = tokens.textPrimary.copy(alpha = EditorialTokens.CredentialStripFillAlpha)
+                            val stripBorder = if (roomUnlocked) {
+                                VelorixArenaAccents.Cyan.copy(alpha = 0.45f)
+                            } else {
+                                tokens.textPrimary.copy(alpha = EditorialTokens.CredentialStripBorderAlpha)
+                            }
+                            val vHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineVerticalAlpha)
 
-                            Surface(
-                                color = roomSurfaceColor,
-                                shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(if (roomUnlocked) 1.25.dp else 1.dp, roomBorderColor),
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .padding(top = 16.dp, bottom = 12.dp)
-                                    .velorixCardResize()
+                                    .padding(horizontal = EditorialTokens.HorizontalGutter)
+                                    .padding(top = 18.dp),
+                                verticalArrangement = Arrangement.spacedBy(EditorialTokens.HeadlineBottomGap)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Room Access",
-                                            fontFamily = InterFont,
-                                            color = tokens.textPrimary,
-                                            fontSize = 15.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                EditorialSectionHeader(
+                                    title = "Room Access",
+                                    titleColor = tokens.textPrimary,
+                                    trailing = {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -771,7 +742,7 @@ fun TournamentDetailsScreen(
                                                     modifier = Modifier
                                                         .size(7.dp)
                                                         .velorixAmbientPulse(
-                                                            enabled = true,
+                                                            enabled = !reduceMotion,
                                                             minAlpha = 0.45f,
                                                             maxAlpha = 1f,
                                                             minScale = 0.9f,
@@ -794,104 +765,172 @@ fun TournamentDetailsScreen(
                                                     text = label,
                                                     fontFamily = OrbitronFont,
                                                     color = roomBadgeColor,
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     letterSpacing = 0.5.sp
                                                 )
                                             }
                                         }
                                     }
+                                )
 
-                                    AnimatedContent(
-                                        targetState = roomUnlocked,
-                                        transitionSpec = {
-                                            (fadeIn(tween(300)) +
-                                                scaleIn(
-                                                    initialScale = 0.96f,
-                                                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
-                                                ) +
-                                                expandVertically(
-                                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
-                                                )) togetherWith
-                                                (fadeOut(tween(180)) + shrinkVertically(tween(200)))
-                                        },
-                                        label = "room_access_body"
-                                    ) { isLiveCreds ->
-                                        if (isLiveCreds) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AnimatedContent(
+                                    targetState = roomUnlocked,
+                                    transitionSpec = {
+                                        (fadeIn(tween(260)) +
+                                            expandVertically(
+                                                animationSpec = spring(dampingRatio = 0.84f, stiffness = 340f)
+                                            )) togetherWith
+                                            (fadeOut(tween(180)) + shrinkVertically(tween(200)))
+                                    },
+                                    label = "room_access_body"
+                                ) { isLiveCreds ->
+                                    if (isLiveCreds) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            // ONLY tonal bordered container on the entire DETAILS tab (no nested boxes!)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(stripFill)
+                                                    .border(
+                                                        EditorialTokens.HairlineThickness,
+                                                        stripBorder,
+                                                        RoundedCornerShape(14.dp)
+                                                    ),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                val idPress = remember { MutableInteractionSource() }
                                                 Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    CredentialTile(
-                                                        label = "ROOM ID",
-                                                        value = tournament.roomId,
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp),
-                                                        onCopy = {
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .velorixPressSpringScale(idPress, 0.96f)
+                                                        .clickable(interactionSource = idPress, indication = null) {
                                                             VelorixUtils.performTactileTick(view)
                                                             VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
-                                                            onToast("Copied")
+                                                            onToast("Room ID copied!")
                                                         }
+                                                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(
+                                                            text = "ROOM ID",
+                                                            fontFamily = InterFont,
+                                                            color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                                            fontSize = 9.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            letterSpacing = 0.6.sp
+                                                        )
+                                                        Text(
+                                                            text = tournament.roomId,
+                                                            fontFamily = OrbitronFont,
+                                                            color = tokens.textPrimary,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.Default.ContentCopy,
+                                                        contentDescription = "Copy Room ID",
+                                                        tint = VelorixArenaAccents.Cyan,
+                                                        modifier = Modifier.size(16.dp)
                                                     )
-                                                    CredentialTile(
-                                                        label = "PASSWORD",
-                                                        value = tournament.roomPassword.ifBlank { "OPEN" },
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .velorixStaggeredEntrance(index = 1, staggerStepMs = 55L, slideDp = 12.dp),
-                                                        onCopy = {
+                                                }
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(EditorialTokens.HairlineThickness)
+                                                        .height(34.dp)
+                                                        .background(vHairline)
+                                                )
+
+                                                val passPress = remember { MutableInteractionSource() }
+                                                Row(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .velorixPressSpringScale(passPress, 0.96f)
+                                                        .clickable(interactionSource = passPress, indication = null) {
                                                             VelorixUtils.performTactileTick(view)
                                                             VelorixUtils.copyToClipboard(context, "Room Password", tournament.roomPassword)
-                                                            onToast("Copied")
+                                                            onToast("Password copied!")
                                                         }
+                                                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(
+                                                            text = "PASSWORD",
+                                                            fontFamily = InterFont,
+                                                            color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                                            fontSize = 9.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            letterSpacing = 0.6.sp
+                                                        )
+                                                        Text(
+                                                            text = tournament.roomPassword.ifBlank { "OPEN" },
+                                                            fontFamily = OrbitronFont,
+                                                            color = tokens.textPrimary,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.Default.ContentCopy,
+                                                        contentDescription = "Copy Password",
+                                                        tint = VelorixArenaAccents.Cyan,
+                                                        modifier = Modifier.size(16.dp)
                                                     )
                                                 }
-                                                Button(
-                                                    onClick = {
-                                                        val ok = VelorixUtils.launchEsportsGame(context, tournament.game)
-                                                        if (!ok) onToast("Install ${tournament.game} to launch directly.")
-                                                    },
-                                                    interactionSource = launchGameInteraction,
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
-                                                        contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B)
-                                                    ),
-                                                    shape = RoundedCornerShape(14.dp),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(44.dp)
-                                                        .velorixPressSpringScale(launchGameInteraction, 0.965f)
-                                                        .clip(RoundedCornerShape(14.dp))
-                                                        .velorixShimmerSweep(
-                                                            enabled = true,
-                                                            sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.24f),
-                                                            durationMs = 2400,
-                                                            pauseMs = 1300
-                                                        )
-                                                ) {
-                                                    Icon(Icons.Default.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text("Launch ${tournament.game}", fontFamily = InterFont, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                                                }
                                             }
-                                        } else {
-                                            Text(
-                                                text = "Room ID and Password unlock automatically here 15 minutes before scheduled drop.",
-                                                fontFamily = InterFont,
-                                                color = Color(0xFF94A3B8),
-                                                fontSize = 12.5.sp,
-                                                lineHeight = 18.sp
-                                            )
+
+                                            Button(
+                                                onClick = {
+                                                    val ok = VelorixUtils.launchEsportsGame(context, tournament.game)
+                                                    if (!ok) onToast("Install ${tournament.game} to launch directly.")
+                                                },
+                                                interactionSource = launchGameInteraction,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
+                                                    contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B)
+                                                ),
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(44.dp)
+                                                    .velorixPressSpringScale(launchGameInteraction, 0.965f)
+                                            ) {
+                                                Icon(Icons.Default.SportsEsports, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    text = "Launch ${tournament.game}",
+                                                    fontFamily = InterFont,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 13.sp
+                                                )
+                                            }
                                         }
+                                    } else {
+                                        Text(
+                                            text = "Room ID and Password unlock automatically here 15 minutes before scheduled drop.",
+                                            fontFamily = InterFont,
+                                            color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    // 2. Live Lobby Capacity + YOUR SLOT #N + LOBBY CHAT + Check-In + 4-Col Slot Grid
+                    // 2. Lobby Capacity — Box-free directly on the open canvas
                     item(key = "details_lobby_capacity") {
                         val remaining = (tournament.maxSlots - effectiveFilledSlots).coerceAtLeast(0)
                         val fillRatio = if (tournament.maxSlots > 0) {
@@ -906,92 +945,69 @@ fun TournamentDetailsScreen(
                         val slotRows = remember(slotCount) { (1..slotCount).toList().chunked(4) }
                         val chatShortcutPress = remember { MutableInteractionSource() }
                         val inviteSquadPress = remember { MutableInteractionSource() }
+                        val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
+                        val chipFill = tokens.textPrimary.copy(alpha = EditorialTokens.TonalChipAlpha)
 
-                        Surface(
-                            color = tokens.panelSurface,
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, tokens.panelBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .velorixStaggeredEntrance(index = 1, staggerStepMs = 55L, slideDp = 16.dp)
-                        ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            EditorialSectionDivider(color = sectionHairline)
+
                             Column(
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = EditorialTokens.HorizontalGutter),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = "Live Lobby Capacity",
-                                            fontFamily = InterFont,
-                                            color = tokens.textPrimary,
-                                            fontSize = 15.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        if (myParticipant != null) {
-                                            Surface(
-                                                color = VelorixArenaAccents.Emerald.copy(alpha = 0.16f),
-                                                shape = RoundedCornerShape(99.dp),
-                                                border = BorderStroke(0.8.dp, VelorixArenaAccents.Emerald.copy(alpha = 0.48f))
-                                            ) {
+                                EditorialSectionHeader(
+                                    title = "Lobby Capacity",
+                                    titleColor = tokens.textPrimary,
+                                    trailing = {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (myParticipant != null) {
                                                 Text(
-                                                    text = "YOUR SLOT #${myParticipant.slotNumber}",
+                                                    text = "SLOT #${myParticipant.slotNumber}",
                                                     fontFamily = OrbitronFont,
                                                     color = VelorixArenaAccents.Emerald,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier
+                                                    .velorixPressSpringScale(chatShortcutPress, 0.94f)
+                                                    .clip(RoundedCornerShape(99.dp))
+                                                    .background(chipFill)
+                                                    .clickable(
+                                                        interactionSource = chatShortcutPress,
+                                                        indication = null
+                                                    ) {
+                                                        VelorixUtils.performTactileTick(view)
+                                                        activeTab = TournamentDetailTab.LOBBY_CHAT
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .testTag("shortcut_lobby_chat_button"),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.ChatBubbleOutline,
+                                                    contentDescription = null,
+                                                    tint = VelorixArenaAccents.Cyan,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                                Text(
+                                                    text = "CHAT",
+                                                    fontFamily = OrbitronFont,
+                                                    color = tokens.textPrimary,
                                                     fontSize = 9.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    fontWeight = FontWeight.Bold
                                                 )
                                             }
                                         }
                                     }
-
-                                    Surface(
-                                        color = tokens.chipBg,
-                                        shape = RoundedCornerShape(99.dp),
-                                        border = BorderStroke(1.dp, tokens.panelBorder),
-                                        modifier = Modifier
-                                            .velorixPressSpringScale(chatShortcutPress, 0.94f)
-                                            .clip(RoundedCornerShape(99.dp))
-                                            .clickable(
-                                                interactionSource = chatShortcutPress,
-                                                indication = null
-                                            ) {
-                                                VelorixUtils.performTactileTick(view)
-                                                activeTab = TournamentDetailTab.LOBBY_CHAT
-                                            }
-                                            .testTag("shortcut_lobby_chat_button")
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.ChatBubbleOutline,
-                                                contentDescription = null,
-                                                tint = tokens.textPrimary,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Text(
-                                                text = "LOBBY CHAT",
-                                                fontFamily = OrbitronFont,
-                                                color = tokens.textPrimary,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
+                                )
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1001,14 +1017,14 @@ fun TournamentDetailsScreen(
                                     Text(
                                         text = "$effectiveFilledSlots / ${tournament.maxSlots} slots • $remaining remaining",
                                         fontFamily = InterFont,
-                                        color = Color(0xFF94A3B8),
-                                        fontSize = 12.sp
+                                        color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                        fontSize = 12.5.sp
                                     )
                                     Text(
                                         text = "$checkedInCount Checked In",
                                         fontFamily = InterFont,
                                         color = VelorixArenaAccents.Emerald,
-                                        fontSize = 12.sp,
+                                        fontSize = 12.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -1016,14 +1032,14 @@ fun TournamentDetailsScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(6.dp)
+                                        .height(4.dp)
                                         .clip(CircleShape)
-                                        .background(if (tokens.isLight) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.08f))
+                                        .background(tokens.textPrimary.copy(alpha = 0.08f))
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(animatedFillRatio)
-                                            .height(6.dp)
+                                            .height(4.dp)
                                             .clip(CircleShape)
                                             .background(VelorixArenaAccents.Emerald)
                                     )
@@ -1037,74 +1053,61 @@ fun TournamentDetailsScreen(
                                         val checked = myParticipant.checkedIn
                                         val checkInPress = remember { MutableInteractionSource() }
                                         val checkInBg by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else tokens.chipBg,
-                                            animationSpec = tween(260),
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else chipFill,
+                                            animationSpec = tween(240),
                                             label = "checkin_bg"
-                                        )
-                                        val checkInBorder by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.55f) else tokens.panelBorder,
-                                            animationSpec = tween(260),
-                                            label = "checkin_border"
                                         )
                                         val checkInTint by animateColorAsState(
                                             targetValue = if (checked) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
                                             animationSpec = tween(240),
                                             label = "checkin_tint"
                                         )
-                                        Surface(
-                                            color = checkInBg,
-                                            shape = RoundedCornerShape(14.dp),
-                                            border = BorderStroke(1.dp, checkInBorder),
+                                        Row(
                                             modifier = Modifier
                                                 .weight(1.3f)
-                                                .height(44.dp)
+                                                .height(42.dp)
                                                 .velorixPressSpringScale(checkInPress, 0.955f)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(checkInBg)
                                                 .clickable(interactionSource = checkInPress, indication = null) {
                                                     VelorixUtils.performSuccessHaptic(view)
                                                     onToggleCheckIn(!checked)
                                                 }
-                                                .testTag("ready_checkin_button")
+                                                .testTag("ready_checkin_button"),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxSize(),
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = null,
-                                                    tint = checkInTint,
-                                                    modifier = Modifier.size(15.dp)
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = checkInTint,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            AnimatedContent(
+                                                targetState = checked,
+                                                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                                                label = "checkin_label"
+                                            ) { isChecked ->
+                                                Text(
+                                                    text = if (isChecked) "CHECKED IN" else "CHECK IN NOW",
+                                                    fontFamily = InterFont,
+                                                    color = checkInTint,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    maxLines = 1
                                                 )
-                                                Spacer(Modifier.width(6.dp))
-                                                AnimatedContent(
-                                                    targetState = checked,
-                                                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                                                    label = "checkin_label"
-                                                ) { isChecked ->
-                                                    Text(
-                                                        text = if (isChecked) "CHECKED IN - READY" else "CHECK IN NOW",
-                                                        fontFamily = InterFont,
-                                                        color = checkInTint,
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        maxLines = 1
-                                                    )
-                                                }
                                             }
                                         }
                                     }
 
-                                    Surface(
-                                        color = tokens.chipBg,
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp, tokens.panelBorder),
+                                    Row(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(44.dp)
+                                            .height(42.dp)
                                             .velorixPressSpringScale(inviteSquadPress, 0.955f)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(chipFill)
                                             .clickable(interactionSource = inviteSquadPress, indication = null) {
                                                 VelorixUtils.performTactileTick(view)
                                                 VelorixUtils.shareText(
@@ -1116,33 +1119,29 @@ fun TournamentDetailsScreen(
                                                         if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee)
                                                 )
                                             }
-                                            .testTag("invite_squad_button")
+                                            .testTag("invite_squad_button"),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxSize(),
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.GroupAdd,
-                                                contentDescription = null,
-                                                tint = tokens.textPrimary,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(
-                                                text = "INVITE SQUAD",
-                                                fontFamily = InterFont,
-                                                color = tokens.textPrimary,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1
-                                            )
-                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.GroupAdd,
+                                            contentDescription = null,
+                                            tint = tokens.textPrimary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "INVITE SQUAD",
+                                            fontFamily = InterFont,
+                                            color = tokens.textPrimary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
                                     }
                                 }
 
-                                // 4-Column Slot Grid (#1 YOU .. #N OPEN)
+                                // 4-Column Slot Grid directly on the open canvas (borderless tonal cells)
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     slotRows.forEach { rowSlots ->
                                         Row(
@@ -1161,38 +1160,27 @@ fun TournamentDetailsScreen(
                                                 val cellBg by animateColorAsState(
                                                     targetValue = when {
                                                         isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.16f)
-                                                        holder != null -> tokens.chipBg
-                                                        else -> (if (tokens.isLight) Color.Black.copy(alpha = 0.025f) else Color.White.copy(alpha = 0.03f))
+                                                        holder != null -> chipFill
+                                                        else -> tokens.textPrimary.copy(alpha = 0.028f)
                                                     },
                                                     animationSpec = tween(220),
                                                     label = "slot_bg_$slotNum"
-                                                )
-                                                val cellBorder by animateColorAsState(
-                                                    targetValue = when {
-                                                        isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.55f)
-                                                        holder != null -> tokens.panelBorder
-                                                        else -> tokens.dividerColor
-                                                    },
-                                                    animationSpec = tween(220),
-                                                    label = "slot_border_$slotNum"
                                                 )
                                                 val cellTextColor by animateColorAsState(
                                                     targetValue = when {
                                                         isMe -> if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald
                                                         holder != null -> tokens.textPrimary
-                                                        else -> tokens.textSecondary
+                                                        else -> tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha)
                                                     },
                                                     animationSpec = tween(220),
                                                     label = "slot_text_$slotNum"
                                                 )
-                                                Surface(
-                                                    color = cellBg,
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    border = BorderStroke(0.9.dp, cellBorder),
+                                                Box(
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .velorixPressSpringScale(cellPress, 0.94f)
-                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clip(RoundedCornerShape(9.dp))
+                                                        .background(cellBg)
                                                         .clickable(interactionSource = cellPress, indication = null) {
                                                             VelorixUtils.performTactileTick(view)
                                                             if (holder != null) {
@@ -1205,7 +1193,8 @@ fun TournamentDetailsScreen(
                                                                     showJoinModal = true
                                                                 }
                                                             }
-                                                        }
+                                                        },
+                                                    contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
                                                         text = slotText,
@@ -1215,7 +1204,7 @@ fun TournamentDetailsScreen(
                                                         fontWeight = FontWeight.Bold,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp)
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
                                                     )
                                                 }
                                             }
@@ -1229,157 +1218,65 @@ fun TournamentDetailsScreen(
                         }
                     }
 
-                    // 3. Joined Players Section Header
-                    item(key = "details_joined_players_header") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "Joined Players",
-                                    fontFamily = InterFont,
-                                    color = tokens.textPrimary,
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Surface(
-                                    color = tokens.chipBg,
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = "${participants.size}",
-                                        fontFamily = OrbitronFont,
-                                        color = tokens.textPrimary,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Tap player for profile",
-                                fontFamily = InterFont,
-                                color = Color(0xFF94A3B8),
-                                fontSize = 11.5.sp
-                            )
-                        }
-                    }
-
-                    if (participants.isEmpty()) {
-                        item(key = "details_players_empty") {
-                            VelorixInteractiveEmptyState(
-                                variant = VelorixEmptyVariant.ROSTER_SLOTS,
-                                title = "No contenders locked in yet",
-                                subtitle = "Claim Slot #01 first and your squad badge anchors this lobby grid.",
-                                compact = true,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                            )
-                        }
-                    } else {
-                        itemsIndexed(participants, key = { _, it -> "player_${it.id}_${it.slotNumber}" }) { idx, p ->
-                            val isMe = p.userId == profile?.id
-                            JoinedPlayerRosterCard(
-                                participant = p,
-                                isMe = isMe,
-                                photoUrl = if (isMe) photoUrl else p.avatarUrl.ifBlank { null },
-                                panelSurface = tokens.panelSurface,
-                                panelBorder = tokens.panelBorder,
-                                onClick = {
-                                    VelorixUtils.performTactileTick(view)
-                                    previewParticipant = p
-                                },
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp, vertical = 5.dp)
-                                    .velorixStaggeredEntrance(index = idx, staggerStepMs = 45L, slideDp = 14.dp)
-                            )
-                        }
-                    }
-
-                    // 4. Canvas Donut Chart inside panelSurface
-                    item(key = "details_prize_donut") {
-                        Surface(
-                            color = tokens.panelSurface,
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, tokens.panelBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            PrizePoolDonutChartSection(
-                                breakdown = breakdown,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                    }
-
-                    // 5. Match Specifications
+                    // 3. Match Specifications — Box-free editorial key/value rows with 0.5.dp hairlines
                     item(key = "details_specs") {
-                        Surface(
-                            color = tokens.panelSurface,
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, tokens.panelBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        ) {
+                        val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
+                        val rowHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineRowAlpha)
+                        val labelColor = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha)
+
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            EditorialSectionDivider(color = sectionHairline)
+
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = EditorialTokens.HorizontalGutter)
                             ) {
-                                Text(
-                                    text = "Match Specifications",
-                                    fontFamily = InterFont,
-                                    color = tokens.textPrimary,
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.Bold
+                                EditorialSectionHeader(
+                                    title = "Match Specifications",
+                                    titleColor = tokens.textPrimary,
+                                    modifier = Modifier.padding(bottom = 8.dp)
                                 )
-                                MatchSpecRow("Schedule", scheduleText)
-                                MatchSpecRow("Arena Map", tournament.mapType)
-                                MatchSpecRow("Perspective", tournament.perspective)
-                                MatchSpecRow(
+                                EditorialKeyValueRow("Schedule", scheduleText, labelColor, tokens.textPrimary, rowHairline)
+                                EditorialKeyValueRow("Arena Map", tournament.mapType, labelColor, tokens.textPrimary, rowHairline)
+                                EditorialKeyValueRow("Perspective", tournament.perspective, labelColor, tokens.textPrimary, rowHairline)
+                                EditorialKeyValueRow(
                                     "Format",
-                                    "${tournament.format.uppercase()} • ${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()}"
+                                    "${tournament.format.uppercase()} • ${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()}",
+                                    labelColor,
+                                    tokens.textPrimary,
+                                    dividerColor = null
                                 )
                             }
                         }
                     }
 
-                    // 6. Match Briefing
+                    // 4. Match Briefing — Box-free editorial prose directly on the open canvas
                     item(key = "details_briefing") {
-                        Surface(
-                            color = tokens.panelSurface,
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, tokens.panelBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
+                        val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
+
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            EditorialSectionDivider(color = sectionHairline)
+
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = EditorialTokens.HorizontalGutter)
+                                    .padding(bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = "Match Briefing",
-                                    fontFamily = InterFont,
-                                    color = tokens.textPrimary,
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.Bold
+                                EditorialSectionHeader(
+                                    title = "Match Briefing",
+                                    titleColor = tokens.textPrimary
                                 )
                                 Text(
                                     text = tournament.rules.ifBlank {
                                         "Mobile devices only. Enter the custom lobby at least 5 minutes prior to launch using your T-15 Room Vault credentials."
                                     },
                                     fontFamily = InterFont,
-                                    color = tokens.textSecondary,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 18.5.sp
+                                    color = tokens.textPrimary.copy(alpha = EditorialTokens.TextBodyAlpha),
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 20.sp
                                 )
                             }
                         }
@@ -1822,65 +1719,98 @@ fun TournamentDetailsScreen(
                     panelSurface = tokens.panelSurface
                 )
             } else {
-                if (showRoomVaultDock) {
-                    ExpandableRoomVaultFloatingCard(
-                        tournament = tournament,
-                        expanded = isVaultExpanded,
-                        onToggleExpand = {
-                            VelorixUtils.performTactileTick(view)
-                            isVaultExpanded = !isVaultExpanded
-                        },
-                        onCheckAgain = {
-                            VelorixUtils.performTactileTick(view)
-                            onCheckRoomNow()
-                        },
-                        onCopyCredentials = {
-                            VelorixUtils.copyToClipboard(
-                                context,
-                                "Room Credentials",
-                                "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
-                            )
-                            onToast("Room ID & Password copied!")
-                        },
-                        onLaunchGame = {
-                            val ok = VelorixUtils.launchEsportsGame(context, tournament.game)
-                            if (!ok) onToast("Install ${tournament.game} to launch directly.")
-                        },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                // Single Merged Sticky Bottom Bar (Hairline + Optional Room ID Quick-Copy + Entry Fee + Primary CTA)
+                val barBg = tokens.bgBase.copy(alpha = EditorialTokens.StickyBarSurfaceAlpha)
+                val barHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
+                val roomLive = tournament.roomId.isNotBlank()
 
-                // Active Sticky Bottom Bar (ENTRY FEE + Pure White Primary CTA)
-                Surface(
-                    color = tokens.panelSurface,
-                    border = BorderStroke(1.dp, tokens.panelBorder),
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(barBg)
                 ) {
+                    HorizontalDivider(color = barHairline, thickness = EditorialTokens.HairlineThickness)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = EditorialTokens.HorizontalGutter, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column {
-                            Text(
-                                text = "ENTRY FEE",
-                                fontFamily = InterFont,
-                                color = Color(0xFF94A3B8),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            )
-                            val isFree = tournament.entryFee <= 0.0
-                            Text(
-                                text = if (isFree) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
-                                fontFamily = OrbitronFont,
-                                color = if (isFree) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
-                                fontSize = 17.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                        if (roomLive) {
+                            val quickCopyPress = remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .velorixPressSpringScale(quickCopyPress, 0.95f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(tokens.textPrimary.copy(alpha = EditorialTokens.TonalChipAlpha))
+                                    .border(
+                                        width = EditorialTokens.HairlineThickness,
+                                        color = VelorixArenaAccents.Emerald.copy(alpha = 0.42f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable(interactionSource = quickCopyPress, indication = null) {
+                                        VelorixUtils.performTactileTick(view)
+                                        VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
+                                        onToast("Room ID copied!")
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .testTag("sticky_quick_copy_room_id"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(VelorixArenaAccents.Emerald)
+                                )
+                                Column {
+                                    Text(
+                                        text = "ROOM ID",
+                                        fontFamily = InterFont,
+                                        color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                    Text(
+                                        text = tournament.roomId,
+                                        fontFamily = OrbitronFont,
+                                        color = tokens.textPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Copy Room ID",
+                                    tint = VelorixArenaAccents.Cyan,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        } else {
+                            Column {
+                                Text(
+                                    text = "ENTRY FEE",
+                                    fontFamily = InterFont,
+                                    color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                )
+                                val isFree = tournament.entryFee <= 0.0
+                                Text(
+                                    text = if (isFree) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
+                                    fontFamily = OrbitronFont,
+                                    color = if (isFree) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
+                                    fontSize = 16.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
 
                         if (myParticipant != null) {
@@ -1895,12 +1825,12 @@ fun TournamentDetailsScreen(
                                     containerColor = if (tokens.isLight) Color(0xFF0F172A) else Color.White,
                                     contentColor = if (tokens.isLight) Color.White else Color(0xFF09090B)
                                 ),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp)
+                                    .height(48.dp)
                                     .velorixPressSpringScale(matchPassPress, 0.96f)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .velorixShimmerSweep(
                                         enabled = true,
                                         sweepColor = VelorixArenaAccents.Emerald.copy(alpha = 0.2f),
@@ -1913,15 +1843,17 @@ fun TournamentDetailsScreen(
                                     imageVector = Icons.Default.QrCode2,
                                     contentDescription = "Match Pass",
                                     tint = if (tokens.isLight) Color.White else Color(0xFF09090B),
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(7.dp))
                                 Text(
                                     text = "MATCH PASS • #${myParticipant.slotNumber}",
                                     fontFamily = OrbitronFont,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.4.sp
+                                    letterSpacing = 0.4.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         } else {
@@ -1946,12 +1878,12 @@ fun TournamentDetailsScreen(
                                     disabledContainerColor = if (tokens.isLight) Color(0xFFE2E8F0) else Color(0xFF1E293B),
                                     disabledContentColor = Color(0xFF94A3B8)
                                 ),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp)
+                                    .height(48.dp)
                                     .velorixPressSpringScale(joinPress, 0.96f)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .velorixShimmerSweep(
                                         enabled = canJoin,
                                         sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.2f),
@@ -1967,7 +1899,7 @@ fun TournamentDetailsScreen(
                                         else -> "JOIN MATCH"
                                     },
                                     fontFamily = OrbitronFont,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.5.sp
                                 )
