@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
@@ -18,6 +19,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import com.tournaments.velorix.ui.motion.VeloRixMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -431,45 +435,29 @@ fun VelorixBitChordModalOverlay(
             modalOffsetY.snapTo(if (visible) 0f else 18f)
             return@LaunchedEffect
         }
-        val bitChordEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+        val spatialSpring = VeloRixMotion.defaultSpatial<Float>(reduceMotion = false)
+        val fastSpatialSpring = VeloRixMotion.fastSpatial<Float>(reduceMotion = false)
+        val effectsSpring = VeloRixMotion.fastEffects<Float>()
         if (visible) {
             keepMounted = true
             modalScale.snapTo(0.90f)
             modalAlpha.snapTo(0f)
             modalOffsetY.snapTo(18f)
             launch {
-                modalScale.animateTo(
-                    1f,
-                    spring(dampingRatio = 0.78f, stiffness = 420f)
-                )
+                modalScale.animateTo(1f, spatialSpring)
             }
             launch {
-                modalOffsetY.animateTo(
-                    0f,
-                    tween(280, easing = bitChordEase)
-                )
+                modalOffsetY.animateTo(0f, spatialSpring)
             }
-            modalAlpha.animateTo(
-                1f,
-                tween(240, easing = bitChordEase)
-            )
+            modalAlpha.animateTo(1f, effectsSpring)
         } else if (keepMounted) {
             launch {
-                modalScale.animateTo(
-                    0.94f,
-                    tween(180, easing = bitChordEase)
-                )
+                modalScale.animateTo(0.94f, fastSpatialSpring)
             }
             launch {
-                modalOffsetY.animateTo(
-                    12f,
-                    tween(180, easing = bitChordEase)
-                )
+                modalOffsetY.animateTo(12f, fastSpatialSpring)
             }
-            modalAlpha.animateTo(
-                0f,
-                tween(170, easing = bitChordEase)
-            )
+            modalAlpha.animateTo(0f, effectsSpring)
             keepMounted = false
         }
     }
@@ -677,8 +665,8 @@ fun VelorixBitChordDialog(
             enterProgress.snapTo(1f)
             enterScale.snapTo(1f)
         } else {
-            launch { enterScale.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 420f)) }
-            enterProgress.animateTo(1f, tween(250, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
+            launch { enterScale.animateTo(1f, VeloRixMotion.defaultSpatial(reduceMotion = false)) }
+            enterProgress.animateTo(1f, VeloRixMotion.fastEffects())
         }
     }
 
@@ -1252,22 +1240,37 @@ fun VelorixBrandToastPill(
         lower.contains("armed")
     val tintAccent = if (disableBlend) Color.White else if (isSuccess) Color(0xFF10B981) else Color(0xFF38BDF8)
 
+    val reduceMotion = LocalVelorixReduceAnimation.current
+    val density = LocalDensity.current
+    val slidePx = remember(density) { with(density) { 18.dp.roundToPx() } }
+
     AnimatedVisibility(
         visible = !message.isNullOrBlank(),
-        enter = fadeIn(tween(180)) + scaleIn(
-            initialScale = 0.92f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f)
-        ),
-        exit = fadeOut(tween(160)) + scaleOut(
-            targetScale = 0.94f,
-            animationSpec = tween(150)
-        ),
+        enter = fadeIn(VeloRixMotion.fastEffects()) +
+            scaleIn(
+                initialScale = 0.88f,
+                animationSpec = VeloRixMotion.fastSpatial(reduceMotion)
+            ) +
+            slideInVertically(
+                animationSpec = VeloRixMotion.fastSpatial(reduceMotion),
+                initialOffsetY = { slidePx }
+            ),
+        exit = fadeOut(VeloRixMotion.fastEffects()) +
+            scaleOut(
+                targetScale = 0.90f,
+                animationSpec = VeloRixMotion.fastSpatial(reduceMotion)
+            ) +
+            slideOutVertically(
+                animationSpec = VeloRixMotion.fastSpatial(reduceMotion),
+                targetOffsetY = { slidePx }
+            ),
         modifier = modifier
     ) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .widthIn(min = 180.dp, max = 340.dp)
+                .animateContentSize(animationSpec = VeloRixMotion.fastSpatial(reduceMotion))
                 .bitChordGlassSurface(
                     shape = pillShape,
                     surfaceTint = Color(0xE816181F),

@@ -2,7 +2,9 @@ package com.tournaments.velorix.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -67,6 +69,7 @@ val VelorixShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VelorixTheme(
     themeMode: String = "DARK",
@@ -80,8 +83,9 @@ fun VelorixTheme(
     }
 
     CompositionLocalProvider(LocalVelorixDarkTheme provides useDark) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = if (useDark) VelorixDarkColorScheme else VelorixLightColorScheme,
+            motionScheme = MotionScheme.expressive(),
             typography = VelorixTypography,
             shapes = VelorixShapes,
             content = content

@@ -159,6 +159,7 @@ import com.tournaments.velorix.ui.components.velorixFocusBlurModifier
 import com.tournaments.velorix.ui.components.velorixHorizontalCutoutInsets
 import com.tournaments.velorix.ui.components.velorixPushSlideTransition
 import com.tournaments.velorix.ui.components.velorixTournamentMorphTransition
+import com.tournaments.velorix.ui.motion.VeloRixMotion
 import com.tournaments.velorix.ui.performance.DisplayRefreshRates
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixTheme
@@ -1089,7 +1090,7 @@ private fun VelorixAuthenticatedShell(
                         }
                         val smoothTopBlurFactor by animateFloatAsState(
                             targetValue = activeTopBlurFactor,
-                            animationSpec = tween(durationMillis = 160),
+                            animationSpec = VeloRixMotion.fastEffects(),
                             label = "top_blur_scroll_factor"
                         )
                         val topBlurScrollTracker = remember(currentTab) {
@@ -1121,11 +1122,7 @@ private fun VelorixAuthenticatedShell(
                         ) {
                             val depthProgress by animateFloatAsState(
                                 targetValue = if (selectedTournament != null) 1f else 0f,
-                                animationSpec = if (effectiveReduceMotion) {
-                                    androidx.compose.animation.core.snap()
-                                } else {
-                                    tween(durationMillis = 240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                                },
+                                animationSpec = VeloRixMotion.defaultSpatial(effectiveReduceMotion),
                                 label = "feed_depth_reaction"
                             )
 
