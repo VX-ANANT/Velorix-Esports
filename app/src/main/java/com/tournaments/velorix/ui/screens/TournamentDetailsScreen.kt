@@ -144,6 +144,16 @@ import com.tournaments.velorix.ui.components.surfaceLiquidGlass
 import com.tournaments.velorix.ui.components.GlassActionButton
 import com.tournaments.velorix.ui.components.GlassActionMaterial
 import com.tournaments.velorix.ui.components.GlassActionSize
+import com.tournaments.velorix.ui.components.GlassSweepConfig
+import com.tournaments.velorix.ui.components.GlassSweepFrom
+import com.tournaments.velorix.ui.components.GlassSweepHost
+import com.tournaments.velorix.ui.components.GlassToastAlign
+import com.tournaments.velorix.ui.components.GlassToastSide
+import com.tournaments.velorix.ui.components.GlassToasterHost
+import com.tournaments.velorix.ui.components.SweepPalettes
+import com.tournaments.velorix.ui.components.rememberGlassToaster
+import com.tournaments.velorix.ui.components.rememberSweepController
+import androidx.compose.runtime.rememberCoroutineScope
 import com.tournaments.velorix.ui.components.InAppAlertData
 import com.tournaments.velorix.ui.motion.VeloRixMotion
 import com.tournaments.velorix.ui.components.JoinTournamentBitChordModal
@@ -451,6 +461,11 @@ fun TournamentDetailsScreen(
     // (causes RenderNode recording crashes on Android 14–16 / HyperOS when opening overlays).
     val modalBlurModifier = Modifier
 
+    val sweepController = rememberSweepController()
+    val glassToaster = rememberGlassToaster()
+    val detailScope = rememberCoroutineScope()
+
+    GlassSweepHost(controller = sweepController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -843,7 +858,10 @@ fun TournamentDetailsScreen(
                                                         .clickable(interactionSource = idPress, indication = null) {
                                                             VelorixUtils.performTactileTick(view)
                                                             VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
-                                                            onToast("Room ID copied!")
+                                                            glassToaster.success(
+                                                                title = "Room ID Copied",
+                                                                description = tournament.roomId
+                                                            )
                                                         }
                                                         .padding(horizontal = 14.dp, vertical = 14.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -891,7 +909,10 @@ fun TournamentDetailsScreen(
                                                         .clickable(interactionSource = passPress, indication = null) {
                                                             VelorixUtils.performTactileTick(view)
                                                             VelorixUtils.copyToClipboard(context, "Room Password", tournament.roomPassword)
-                                                            onToast("Password copied!")
+                                                            glassToaster.success(
+                                                                title = "Password Copied",
+                                                                description = "Ready to paste in custom room."
+                                                            )
                                                         }
                                                         .padding(horizontal = 14.dp, vertical = 14.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -1093,14 +1114,31 @@ fun TournamentDetailsScreen(
                                             errorLabel = "Retry Check In",
                                             material = GlassActionMaterial.TINTED,
                                             size = GlassActionSize.MD,
-                                            tintColor = if (checked) VelorixArenaAccents.Emerald else if (tokens.isLight) Color(0xFF0F172A) else Color(0xFF0A6CFF),
+                                            tintColor = if (checked) VelorixArenaAccents.Emerald else Color(0xFF0A6CFF),
                                             contentColor = Color.White,
                                             initialSuccess = checked,
                                             resetKey = tournament.id,
+                                            sweep = GlassSweepConfig(
+                                                from = GlassSweepFrom.CENTER,
+                                                colors = SweepPalettes.Green
+                                            ),
+                                            onSweepTrigger = { cfg ->
+                                                detailScope.launch {
+                                                    sweepController.sweepPage(
+                                                        from = cfg.from,
+                                                        colors = cfg.colors,
+                                                        reduceMotion = reduceMotion
+                                                    )
+                                                }
+                                                glassToaster.success(
+                                                    title = "Checked In • Slot #${myParticipant.slotNumber}",
+                                                    description = "You're locked and ready for ${tournament.title}."
+                                                )
+                                            },
                                             onAction = {
                                                 VelorixUtils.performSuccessHaptic(view)
                                                 onToggleCheckIn(true)
-                                                kotlinx.coroutines.delay(450L)
+                                                delay(420L)
                                             },
                                             modifier = Modifier
                                                 .weight(1.35f)
@@ -1764,12 +1802,15 @@ fun TournamentDetailsScreen(
                                     .clickable(interactionSource = quickCopyPress, indication = null) {
                                         VelorixUtils.performTactileTick(view)
                                         VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
-                                        onToast("Room ID copied!")
+                                        glassToaster.success(
+                                            title = "Room ID Copied",
+                                            description = tournament.roomId
+                                        )
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("sticky_quick_copy_room_id"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -1793,6 +1834,7 @@ fun TournamentDetailsScreen(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -1800,7 +1842,7 @@ fun TournamentDetailsScreen(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = "Copy Room ID",
                                     tint = VelorixArenaAccents.Cyan,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         } else {
@@ -2033,9 +2075,21 @@ fun TournamentDetailsScreen(
                     location = "VeloRix Custom Room",
                     startMillis = tournament.startTimeMillis
                 )
-                if (!ok) onToast("No calendar app found on this device.")
+                if (!ok) glassToaster.warning("No calendar app found on this device.")
             }
         )
+
+        // Live Stacked GlassToaster Host (pile → expandable list, swipe-to-dismiss, arrival ripple)
+        GlassToasterHost(
+            controller = glassToaster,
+            side = GlassToastSide.TOP,
+            align = GlassToastAlign.END,
+            title = "Match Alerts",
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(top = 56.dp)
+        )
+    }
     }
 }
 
