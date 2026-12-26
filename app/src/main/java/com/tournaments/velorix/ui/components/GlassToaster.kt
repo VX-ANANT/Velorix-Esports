@@ -134,7 +134,7 @@ class GlassToasterController(
     var arrivalCounter by mutableStateOf(0)
         private set
 
-    fun setExpanded(expanded: Boolean) {
+    fun updateExpanded(expanded: Boolean) {
         isExpanded = expanded && _toasts.size > 1
     }
 
@@ -429,7 +429,7 @@ fun GlassToasterHost(
                                     .clip(CircleShape)
                                     .background(pillFill)
                                     .border(0.8.dp, pillBorder, CircleShape)
-                                    .clickable { controller.setExpanded(false) }
+                                    .clickable { controller.updateExpanded(false) }
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Row(
@@ -520,7 +520,7 @@ fun GlassToasterHost(
                                 scope = scope,
                                 onDismiss = { reason -> controller.dismiss(item.id, reason) },
                                 onTap = {
-                                    if (toasts.size > 1) controller.setExpanded(true)
+                                    if (toasts.size > 1) controller.updateExpanded(true)
                                 },
                                 modifier = Modifier.graphicsLayer {
                                     translationY = if (side == GlassToastSide.TOP) targetOffsetY.toPx() else -targetOffsetY.toPx()
