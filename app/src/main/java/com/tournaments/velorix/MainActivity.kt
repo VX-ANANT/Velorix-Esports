@@ -498,6 +498,7 @@ private fun VelorixAuthenticatedShell(
     val hasLoadedTournaments by vm.hasLoadedTournaments.collectAsStateWithLifecycle()
     val hasLoadedTransactions by vm.hasLoadedTransactions.collectAsStateWithLifecycle()
     val depositOrders by vm.depositOrders.collectAsStateWithLifecycle()
+    val hasLoadedNotifications by vm.hasLoadedNotifications.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val withdrawals by vm.withdrawals.collectAsStateWithLifecycle()
     val tickets by vm.supportTickets.collectAsStateWithLifecycle()
@@ -646,9 +647,12 @@ private fun VelorixAuthenticatedShell(
         mutableStateOf(prefs.getString("custom_avatar_selection_$uid", null))
     }
     var activePopupAlert by remember { mutableStateOf<InAppAlertData?>(null) }
-    var seenNotificationIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val seenNotifPrefsKey = "seen_popup_notification_ids_$uid"
+    var seenNotificationIds by remember(uid) {
+        mutableStateOf(prefs.getStringSet(seenNotifPrefsKey, emptySet())?.toSet() ?: emptySet())
+    }
     var knownUnlockedRoomIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var notificationsInitialized by remember { mutableStateOf(false) }
+    var notificationsInitialized by remember(uid) { mutableStateOf(false) }
     var roomsInitialized by remember { mutableStateOf(false) }
     var onboardingDismissed by remember(uid) {
         mutableStateOf(prefs.getBoolean("onboarding_done_$uid", false))
@@ -722,15 +726,28 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // Trigger Minimal Dark Glass popup when a new live Firestore notification arrives
-    LaunchedEffect(notifications) {
+    // Trigger Minimal Dark Glass popup ONLY for genuinely new live Firestore notifications (never replay historical alerts on app open)
+    LaunchedEffect(notifications, hasLoadedNotifications) {
+        if (!hasLoadedNotifications) return@LaunchedEffect
         val currentIds = notifications.map { it.id }.toSet()
         if (!notificationsInitialized) {
-            seenNotificationIds = currentIds
+            val merged = (seenNotificationIds + currentIds)
+            seenNotificationIds = merged
             notificationsInitialized = true
+            prefs.edit().putStringSet(seenNotifPrefsKey, merged).apply()
         } else {
-            val newest = notifications.firstOrNull { it.id !in seenNotificationIds }
-            seenNotificationIds = currentIds
+            val nowMs = System.currentTimeMillis()
+            val freshCutoffMs = nowMs - (5 * 60_000L)
+            val newest = notifications.firstOrNull { item ->
+                if (item.id in seenNotificationIds) return@firstOrNull false
+                val ts = item.createdAt?.toDate()?.time
+                ts == null || ts >= freshCutoffMs
+            }
+            val merged = seenNotificationIds + currentIds
+            if (merged != seenNotificationIds) {
+                seenNotificationIds = merged
+                prefs.edit().putStringSet(seenNotifPrefsKey, merged).apply()
+            }
             if (newest != null) {
                 VelorixSoundEngine.play(context, VelorixSfx.ALERT_CHIME)
                 activePopupAlert = InAppAlertData(

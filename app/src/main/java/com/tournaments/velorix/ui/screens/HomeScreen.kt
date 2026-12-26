@@ -176,7 +176,6 @@ fun HomeScreen(
     var homeRevealSettled by remember { mutableStateOf(homeDataReady) }
     LaunchedEffect(homeDataReady) {
         if (homeDataReady && !homeRevealSettled) {
-            kotlinx.coroutines.delay(460L)
             homeRevealSettled = true
         }
     }

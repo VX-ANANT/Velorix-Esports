@@ -187,8 +187,13 @@ class VelorixViewModel(
     val depositOrders: StateFlow<List<DepositOrder>> =
         repository.observeDepositOrders(uid).safeStateIn(emptyList())
 
+    private val _hasLoadedNotifications = MutableStateFlow(false)
+    val hasLoadedNotifications: StateFlow<Boolean> = _hasLoadedNotifications.asStateFlow()
+
     val notifications: StateFlow<List<NotificationItem>> =
-        repository.observeNotifications(uid).safeStateIn(emptyList())
+        repository.observeNotifications(uid)
+            .onEach { _hasLoadedNotifications.value = true }
+            .safeStateIn(emptyList())
 
     val withdrawals: StateFlow<List<WithdrawalRequest>> =
         repository.observeWithdrawals(uid).safeStateIn(emptyList())

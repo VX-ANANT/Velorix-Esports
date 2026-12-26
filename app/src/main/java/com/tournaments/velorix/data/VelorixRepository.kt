@@ -10,10 +10,12 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import com.tournaments.velorix.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import kotlin.math.min
@@ -87,12 +89,13 @@ class VelorixRepository(context: Context) {
             FirestoreSafeParsers.userProfile(snap)
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeTournaments(): Flow<List<Tournament>> =
         // Query without server-side orderBy("createdAt") so documents added in Console without createdAt are never silently hidden
         db.collection("tournaments")
             .limit(100)
             .snapshots()
-            .map { snap ->
+            .transformLatest { snap ->
                 val parsed = snap.documents
                     .mapNotNull { doc -> FirestoreSafeParsers.tournament(doc) }
                     .sortedByDescending {
@@ -100,7 +103,14 @@ class VelorixRepository(context: Context) {
                             ?: it.updatedAt?.toDate()?.time
                             ?: it.startTimeMillis
                     }
-                TournamentArtworkResolver.enrichWithRtdbArtwork(parsed)
+                // Emit immediately so Home UI renders cards right away without waiting for RTDB base64 downloads.
+                emit(parsed)
+                if (parsed.isNotEmpty()) {
+                    val enriched = TournamentArtworkResolver.enrichWithRtdbArtwork(parsed)
+                    if (enriched != parsed) {
+                        emit(enriched)
+                    }
+                }
             }
 
     fun observeParticipants(tournamentId: String): Flow<List<TournamentParticipant>> =
