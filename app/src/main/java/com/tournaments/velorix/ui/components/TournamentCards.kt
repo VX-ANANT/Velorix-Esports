@@ -403,144 +403,115 @@ fun TournamentArenaCard(
                     )
                 }
 
-                // Top Row: Frosted Translucent Mode/Kill Pill + Status Pill
+                // Top Row: Clean Editorial Metadata Text + Glowing Status Dot (no inner boxes/borders)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                         .align(Alignment.TopCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        color = Color(0x5212181E),
-                        shape = pillShape,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                    Text(
+                        text = topMetaBadge,
+                        fontFamily = InterFont,
+                        color = Color.White.copy(alpha = 0.90f),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        Text(
-                            text = topMetaBadge,
-                            fontFamily = InterFont,
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.45.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
+                    )
 
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(10.dp))
 
                     val statusColor = when {
-                        isJoined -> VelorixArenaAccents.Emerald
-                        isLive -> VelorixArenaAccents.Emerald
                         isCompleted -> Color(0xFF94A3B8)
                         else -> VelorixArenaAccents.Emerald
                     }
                     val statusLabel = when {
                         isJoined && tournament.roomId.isNotBlank() -> "IN • LIVE"
                         isJoined -> "JOINED"
-                        tournament.roomId.isNotBlank() -> "ROOM"
+                        tournament.roomId.isNotBlank() -> "ROOM LIVE"
                         isLive -> "LIVE"
                         isCompleted -> "DONE"
                         else -> "OPEN"
-                    }
-
-                    Surface(
-                        color = if (isJoined) Color(0x88072B1E) else Color(0x5212181E),
-                        shape = pillShape,
-                        border = BorderStroke(
-                            1.dp,
-                            if (isJoined) VelorixArenaAccents.Emerald.copy(alpha = 0.48f)
-                            else Color.White.copy(alpha = 0.22f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.5.dp)
-                                    .velorixAmbientPulse(
-                                        enabled = isLive || (isJoined && tournament.roomId.isNotBlank()),
-                                        minAlpha = 0.45f,
-                                        maxAlpha = 1f,
-                                        minScale = 0.90f,
-                                        maxScale = 1.24f,
-                                        durationMs = 1100
-                                    )
-                                    .clip(CircleShape)
-                                    .background(statusColor)
-                            )
-                            Text(
-                                text = statusLabel,
-                                fontFamily = InterFont,
-                                color = if (isJoined) VelorixArenaAccents.Emerald else Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
-                            )
-                        }
-                    }
-                }
-
-                // Bottom Overlay inside Hero: Palette-Tinted #VLX Badge + Bold Title + Schedule Row
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomStart)
-                        .padding(horizontal = 14.dp)
-                        .padding(bottom = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Surface(
-                            color = tokens.accentTint.copy(alpha = if (tokens.isLight) 0.90f else 0.62f),
-                            shape = idBadgeShape,
-                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
-                            modifier = Modifier.then(idPillSharedModifier)
-                        ) {
-                            Text(
-                                text = "#$shortCode",
-                                fontFamily = InterFont,
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.25.sp,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp)
-                            )
-                        }
-
-                        Text(
-                            text = tournament.title,
-                            fontFamily = OrbitronFont,
-                            color = tokens.textPrimary,
-                            fontSize = 17.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(titleSharedModifier)
-                        )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .velorixAmbientPulse(
+                                    enabled = isLive || (isJoined && tournament.roomId.isNotBlank()),
+                                    minAlpha = 0.45f,
+                                    maxAlpha = 1f,
+                                    minScale = 0.90f,
+                                    maxScale = 1.24f,
+                                    durationMs = 1100
+                                )
+                                .clip(CircleShape)
+                                .background(statusColor)
+                        )
+                        Text(
+                            text = statusLabel,
+                            fontFamily = InterFont,
+                            color = if (isJoined || isLive) VelorixArenaAccents.Emerald else Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.55.sp
+                        )
+                    }
+                }
+
+                // Bottom Overlay inside Hero: Clean Stacked Hierarchy (Eyebrow #VLX -> Bold Title -> Schedule)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "#$shortCode • ${tournament.game.uppercase()}",
+                        fontFamily = InterFont,
+                        color = tokens.accentTint,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.65.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.then(idPillSharedModifier)
+                    )
+
+                    Text(
+                        text = tournament.title,
+                        fontFamily = OrbitronFont,
+                        color = tokens.textPrimary,
+                        fontSize = 18.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(titleSharedModifier)
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(top = 1.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.AccessTime,
                             contentDescription = null,
                             tint = tokens.textSecondary,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(12.5.dp)
                         )
                         Text(
                             text = "$scheduleText • ${tournament.mapType} (${tournament.perspective})",
@@ -738,8 +709,7 @@ fun TournamentArenaCard(
                         Surface(
                             color = tokens.chipBg,
                             shape = pillShape,
-                            border = BorderStroke(1.dp, tokens.panelBorder),
-                            modifier = Modifier.height(48.dp)
+                            modifier = Modifier.height(44.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -765,10 +735,9 @@ fun TournamentArenaCard(
                     }
                     isJoined -> {
                         Surface(
-                            color = emeraldValueColor.copy(alpha = 0.15f),
+                            color = emeraldValueColor.copy(alpha = 0.14f),
                             shape = pillShape,
-                            border = BorderStroke(1.dp, emeraldValueColor.copy(alpha = 0.50f)),
-                            modifier = Modifier.height(48.dp)
+                            modifier = Modifier.height(44.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 20.dp),

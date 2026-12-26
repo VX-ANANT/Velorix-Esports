@@ -345,51 +345,98 @@ fun GlassActionButton(
             val mergedRightX = this.size.width
             val actualBodyRightX = bodyRightX + (mergedRightX - bodyRightX) * m
 
-            // Draw pill body
+            val glassTop = when (material) {
+                GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.72f)
+                GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.24f)
+            }
+            val glassBottom = when (material) {
+                GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.44f)
+                GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.08f)
+            }
+            val glassBrush = Brush.verticalGradient(listOf(glassTop, glassBottom))
+            val sheenBrush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.46f),
+                0.55f to Color.White.copy(alpha = 0.08f),
+                1f to Color.Transparent,
+                startY = 0f,
+                endY = h * 0.56f
+            )
+            val rimBrush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.72f),
+                0.45f to Color.White.copy(alpha = 0.22f),
+                1f to tintColor.copy(alpha = 0.38f)
+            )
+
+            // Draw subtle ambient glow halo behind pill body
             drawRoundRect(
-                color = fillColor,
+                color = tintColor.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.22f else 0.10f),
+                topLeft = Offset(-2f, 2f),
+                size = Size(actualBodyRightX + 4f, h),
+                cornerRadius = CornerRadius(r + 2f, r + 2f)
+            )
+
+            // Draw translucent glass pill body
+            drawRoundRect(
+                brush = glassBrush,
                 topLeft = Offset.Zero,
                 size = Size(actualBodyRightX, h),
                 cornerRadius = CornerRadius(r, r)
+            )
+            // Inner top curved specular sheen
+            drawRoundRect(
+                brush = sheenBrush,
+                topLeft = Offset(2f, 1.5f),
+                size = Size((actualBodyRightX - 4f).coerceAtLeast(1f), h * 0.52f),
+                cornerRadius = CornerRadius(r * 0.92f, r * 0.92f)
             )
 
             // Gooey metaball neck bridge connecting body right edge and droplet left edge while melting
             val dropletLeftX = dropletCenterX - r
             if (m in 0.02f..0.98f && actualBodyRightX < dropletCenterX) {
-                val bridgeThickness = (h * 0.36f * (1f - kotlin.math.abs(m - 0.5f) * 1.4f)).coerceAtLeast(2f)
+                val bridgeThickness = (h * 0.38f * (1f - kotlin.math.abs(m - 0.5f) * 1.4f)).coerceAtLeast(2f)
                 val midX = (actualBodyRightX - r * 0.12f + dropletLeftX + r * 0.12f) / 2f
                 val bridgePath = Path().apply {
                     moveTo(actualBodyRightX - r * 0.25f, r - bridgeThickness)
-                    quadraticTo(midX, r - bridgeThickness * 0.42f, dropletLeftX + r * 0.25f, r - bridgeThickness)
+                    quadraticTo(midX, r - bridgeThickness * 0.38f, dropletLeftX + r * 0.25f, r - bridgeThickness)
                     lineTo(dropletLeftX + r * 0.25f, r + bridgeThickness)
-                    quadraticTo(midX, r + bridgeThickness * 0.42f, actualBodyRightX - r * 0.25f, r + bridgeThickness)
+                    quadraticTo(midX, r + bridgeThickness * 0.38f, actualBodyRightX - r * 0.25f, r + bridgeThickness)
                     close()
                 }
-                drawPath(bridgePath, color = fillColor)
+                drawPath(bridgePath, brush = glassBrush)
             }
 
-            // Separate glass droplet when not fully merged
+            // Separate liquid-glass droplet when not fully merged
             if (m < 0.99f) {
                 drawCircle(
-                    color = fillColor,
+                    color = tintColor.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.22f else 0.10f),
+                    radius = r + 2f,
+                    center = Offset(dropletCenterX, r + 2f)
+                )
+                drawCircle(
+                    brush = glassBrush,
                     radius = r,
                     center = Offset(dropletCenterX, r)
                 )
                 drawCircle(
-                    brush = Brush.verticalGradient(listOf(rimTopColor, rimBottomColor)),
-                    radius = r - 0.6f,
+                    brush = sheenBrush,
+                    radius = r * 0.86f,
+                    center = Offset(dropletCenterX, r - h * 0.09f)
+                )
+                drawCircle(
+                    brush = rimBrush,
+                    radius = r - 0.7f,
                     center = Offset(dropletCenterX, r),
-                    style = Stroke(width = 1.2f)
+                    style = Stroke(width = 1.35f)
                 )
             }
 
-            // Specular rim on main pill body
+            // Crisp refractive rim on main pill body
             drawRoundRect(
-                brush = Brush.verticalGradient(listOf(rimTopColor, rimBottomColor)),
-                topLeft = Offset(0.6f, 0.6f),
-                size = Size((actualBodyRightX - 1.2f).coerceAtLeast(1f), h - 1.2f),
+                brush = rimBrush,
+                topLeft = Offset(0.7f, 0.7f),
+                size = Size((actualBodyRightX - 1.4f).coerceAtLeast(1f), h - 1.4f),
                 cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = 1.2f)
+                style = Stroke(width = 1.35f)
             )
 
             // Center radial light-up pulse on success

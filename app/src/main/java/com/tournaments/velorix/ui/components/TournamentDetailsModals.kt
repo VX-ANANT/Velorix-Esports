@@ -339,24 +339,19 @@ fun QuickMatchStatusPopupCard(
         modifier = modifier
     ) {
         val cardShape = remember { RoundedCornerShape(24.dp) }
+        val isDark = LocalVelorixDarkTheme.current
+        val popupBg = if (isDark) Color(0xF50C101A) else Color(0xFAFFFFFF)
+        val popupBorder = if (isLive) VelorixMint.copy(alpha = 0.42f) else velorixModalBorder()
+        val bodyInk = if (isDark) Color(0xFFE2E8F0) else Color(0xFF334155)
+        val subInk = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .shadow(24.dp, cardShape, ambientColor = Color.Black, spotColor = Color.Black)
-                .velorixKyantLiquidGlass(
-                    shape = cardShape,
-                    blurRadius = 24.dp,
-                    surfaceTint = Color.Black.copy(alpha = 0.91f),
-                    borderBrush = Brush.verticalGradient(
-                        listOf(
-                            (if (isLive) VelorixMint else Color.White).copy(alpha = if (isLive) 0.40f else 0.22f),
-                            velorixModalHairline(),
-                            velorixModalBorder()
-                        )
-                    ),
-                    borderWidth = 1.dp
-                )
+                .shadow(28.dp, cardShape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(cardShape)
+                .background(popupBg)
+                .border(1.dp, popupBorder, cardShape)
                 .testTag("quick_match_status_popup")
         ) {
             Column(
@@ -391,7 +386,7 @@ fun QuickMatchStatusPopupCard(
 
                 Text(
                     text = "${tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase()} • ${tournament.format.uppercase()} • ${tournament.mapType} (${tournament.perspective})",
-                    color = VelorixTextSecondary,
+                    color = subInk,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -402,7 +397,7 @@ fun QuickMatchStatusPopupCard(
                     } else {
                         "${tournament.filledSlots}/${tournament.maxSlots} Slots Filled • Open for registration"
                     },
-                    color = if (myParticipant != null) VelorixMint else Color.White,
+                    color = if (myParticipant != null) VelorixMint else velorixModalInk(),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -414,16 +409,16 @@ fun QuickMatchStatusPopupCard(
                     Icon(
                         imageVector = Icons.Default.Key,
                         contentDescription = null,
-                        tint = Color(0xFF9EA8C7),
+                        tint = subInk,
                         modifier = Modifier.padding(top = 2.dp).size(15.dp)
                     )
                     Text(
                         text = if (tournament.roomId.isNotBlank()) {
-                            "Room ID ${tournament.roomId} is live! Expand the Room Vault below to copy credentials."
+                            "Room ID ${tournament.roomId} is live! View & copy credentials in Room Access below."
                         } else {
-                            "Match start reached — check the Room Vault for live credentials."
+                            "Match start reached — check Room Access below for live credentials."
                         },
-                        color = Color(0xFFD0D5DD),
+                        color = bodyInk,
                         fontSize = 13.sp,
                         lineHeight = 18.sp
                     )
