@@ -141,7 +141,11 @@ import com.tournaments.velorix.ui.components.BitChordGlassBackButton
 import com.tournaments.velorix.ui.components.BitChordTopFadeBlur
 import com.tournaments.velorix.ui.components.ContinuousCornerShape
 import com.tournaments.velorix.ui.components.surfaceLiquidGlass
+import com.tournaments.velorix.ui.components.GlassActionButton
+import com.tournaments.velorix.ui.components.GlassActionMaterial
+import com.tournaments.velorix.ui.components.GlassActionSize
 import com.tournaments.velorix.ui.components.InAppAlertData
+import com.tournaments.velorix.ui.motion.VeloRixMotion
 import com.tournaments.velorix.ui.components.JoinTournamentBitChordModal
 import com.tournaments.velorix.ui.components.LobbyChatHudCard
 import com.tournaments.velorix.ui.components.LocalVelorixDisableBlendEffects
@@ -184,6 +188,8 @@ import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -220,6 +226,10 @@ fun TournamentDetailsScreen(
     val tokens = rememberTournamentThemeTokens(tournament)
 
     var activeTab by remember { mutableStateOf(TournamentDetailTab.DETAILS) }
+    var lastTabOrdinal by remember { mutableStateOf(activeTab.ordinal) }
+    val tabSlideOffsetPx = remember { androidx.compose.animation.core.Animatable(0f) }
+    val tabContentAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+    val tabDensity = androidx.compose.ui.platform.LocalDensity.current
     var showQuickStatusPopup by remember { mutableStateOf(false) }
     var showContextMenu by remember { mutableStateOf(false) }
     var showMatchPassModal by remember { mutableStateOf(false) }
@@ -248,6 +258,30 @@ fun TournamentDetailsScreen(
     val disableBlendEffects = LocalVelorixDisableBlendEffects.current
     val appReduceMotion = LocalVelorixReduceAnimation.current
     val reduceMotion = appReduceMotion || remember(context) { isVelorixReducedMotionEnabled(context) }
+    val tabSlideModifier = Modifier.graphicsLayer {
+        translationX = tabSlideOffsetPx.value
+        alpha = tabContentAlpha.value
+    }
+    LaunchedEffect(activeTab, reduceMotion) {
+        val nextOrd = activeTab.ordinal
+        if (nextOrd != lastTabOrdinal) {
+            val dir = if (nextOrd > lastTabOrdinal) 1f else -1f
+            lastTabOrdinal = nextOrd
+            if (!reduceMotion) {
+                val startPx = with(tabDensity) { 28.dp.toPx() } * dir
+                tabSlideOffsetPx.snapTo(startPx)
+                tabContentAlpha.snapTo(0.35f)
+                coroutineScope {
+                    launch {
+                        tabSlideOffsetPx.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                    }
+                    launch {
+                        tabContentAlpha.animateTo(1f, VeloRixMotion.fastEffects())
+                    }
+                }
+            }
+        }
+    }
     val backButtonFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(tournament.id, reduceMotion) {
@@ -725,6 +759,7 @@ fun TournamentDetailsScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .then(tabSlideModifier)
                                     .padding(horizontal = EditorialTokens.HorizontalGutter)
                                     .padding(top = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(EditorialTokens.HeadlineBottomGap)
@@ -948,7 +983,7 @@ fun TournamentDetailsScreen(
                         val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
                         val chipFill = tokens.textPrimary.copy(alpha = EditorialTokens.TonalChipAlpha)
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.fillMaxWidth().then(tabSlideModifier)) {
                             EditorialSectionDivider(color = sectionHairline)
 
                             Column(
@@ -1051,54 +1086,26 @@ fun TournamentDetailsScreen(
                                 ) {
                                     if (myParticipant != null) {
                                         val checked = myParticipant.checkedIn
-                                        val checkInPress = remember { MutableInteractionSource() }
-                                        val checkInBg by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald.copy(alpha = 0.16f) else chipFill,
-                                            animationSpec = tween(240),
-                                            label = "checkin_bg"
-                                        )
-                                        val checkInTint by animateColorAsState(
-                                            targetValue = if (checked) (if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald) else tokens.textPrimary,
-                                            animationSpec = tween(240),
-                                            label = "checkin_tint"
-                                        )
-                                        Row(
+                                        GlassActionButton(
+                                            label = "Check In",
+                                            pendingLabel = "Checking In",
+                                            successLabel = "Checked In",
+                                            errorLabel = "Retry Check In",
+                                            material = GlassActionMaterial.TINTED,
+                                            size = GlassActionSize.MD,
+                                            tintColor = if (checked) VelorixArenaAccents.Emerald else if (tokens.isLight) Color(0xFF0F172A) else Color(0xFF0A6CFF),
+                                            contentColor = Color.White,
+                                            initialSuccess = checked,
+                                            resetKey = tournament.id,
+                                            onAction = {
+                                                VelorixUtils.performSuccessHaptic(view)
+                                                onToggleCheckIn(true)
+                                                kotlinx.coroutines.delay(450L)
+                                            },
                                             modifier = Modifier
-                                                .weight(1.3f)
-                                                .height(42.dp)
-                                                .velorixPressSpringScale(checkInPress, 0.955f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(checkInBg)
-                                                .clickable(interactionSource = checkInPress, indication = null) {
-                                                    VelorixUtils.performSuccessHaptic(view)
-                                                    onToggleCheckIn(!checked)
-                                                }
-                                                .testTag("ready_checkin_button"),
-                                            horizontalArrangement = Arrangement.Center,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = checkInTint,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            AnimatedContent(
-                                                targetState = checked,
-                                                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-                                                label = "checkin_label"
-                                            ) { isChecked ->
-                                                Text(
-                                                    text = if (isChecked) "CHECKED IN" else "CHECK IN NOW",
-                                                    fontFamily = InterFont,
-                                                    color = checkInTint,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
+                                                .weight(1.35f)
+                                                .testTag("ready_checkin_button")
+                                        )
                                     }
 
                                     Row(
@@ -1224,7 +1231,7 @@ fun TournamentDetailsScreen(
                         val rowHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineRowAlpha)
                         val labelColor = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha)
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.fillMaxWidth().then(tabSlideModifier)) {
                             EditorialSectionDivider(color = sectionHairline)
 
                             Column(
@@ -1255,7 +1262,7 @@ fun TournamentDetailsScreen(
                     item(key = "details_briefing") {
                         val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.fillMaxWidth().then(tabSlideModifier)) {
                             EditorialSectionDivider(color = sectionHairline)
 
                             Column(
@@ -1292,7 +1299,9 @@ fun TournamentDetailsScreen(
                             participantsCount = participants.size.coerceAtLeast(tournament.filledSlots),
                             messages = lobbyMessages,
                             onSendMessage = onSendLobbyMessage,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                            modifier = Modifier
+                                .then(tabSlideModifier)
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         )
                     }
                 }
@@ -1302,6 +1311,7 @@ fun TournamentDetailsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .then(tabSlideModifier)
                                 .padding(horizontal = 16.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -1385,6 +1395,7 @@ fun TournamentDetailsScreen(
                             border = BorderStroke(1.dp, tokens.panelBorder),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .then(tabSlideModifier)
                                 .padding(horizontal = 16.dp, vertical = 16.dp)
                         ) {
                             Column(
