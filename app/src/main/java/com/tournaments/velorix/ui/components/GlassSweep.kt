@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import com.tournaments.velorix.ui.motion.VeloRixMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -105,7 +106,7 @@ object SweepDefaults {
     var tune: SweepTune = SweepTune()
 }
 
-private data class SweepParticle(
+internal data class SweepParticle(
     val u: Float,
     val speed: Float,
     val radiusDp: Float,
