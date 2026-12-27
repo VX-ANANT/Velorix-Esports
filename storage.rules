@@ -1,0 +1,71 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('super_admin', false) == true ||
+        request.auth.token.get('role', '') == 'admin' ||
+        (
+          request.auth.token.get('email_verified', false) == true &&
+          request.auth.token.get('email', '') is string &&
+          request.auth.token.get('email', '').lower() in [
+            'anantisback47@gmail.com',
+            'service.veloxyra@gmail.com'
+          ]
+        )
+      );
+    }
+
+    function isImageUpload() {
+      return request.resource == null || (
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|avif)')
+      );
+    }
+
+    function isApkUpload() {
+      return request.resource == null || (
+        request.resource.size <= 250 * 1024 * 1024 &&
+        request.resource.contentType in [
+          'application/vnd.android.package-archive',
+          'application/octet-stream'
+        ]
+      );
+    }
+
+    // Home announcement banners uploaded from Web-Velorix-Admin
+    match /banners/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write, delete: if isAdmin() && isImageUpload();
+    }
+
+    // Tournament artwork thumbnails uploaded from Web-Velorix-Admin
+    match /tournaments/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write, delete: if isAdmin() && isImageUpload();
+    }
+
+    // Shared media_banners mirror folder
+    match /media_banners/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write, delete: if isAdmin() && isImageUpload();
+    }
+
+    // Signed Android APK releases uploaded from Web-Velorix-Admin
+    match /releases/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write, delete: if isAdmin() && isApkUpload();
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
