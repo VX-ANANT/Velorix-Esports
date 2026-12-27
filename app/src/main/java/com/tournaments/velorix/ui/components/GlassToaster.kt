@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.ui.motion.VeloRixMotion
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -557,6 +558,7 @@ private fun GlassToastCard(
     val rimBottom = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
 
     val shape = remember { RoundedCornerShape(22.dp) }
+    val actionShape = remember { concentricShape(outerRadius = 22.dp, padding = 12.dp, borderWidth = 0.85.dp) }
     val liveMode = if (toast.type == GlassToastType.ERROR) LiveRegionMode.Assertive else LiveRegionMode.Polite
 
     Row(
@@ -666,7 +668,7 @@ private fun GlassToastCard(
             val act = toast.action
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(actionShape)
                     .background(if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f))
                     .semantics { role = Role.Button }
                     .clickable(enabled = !actionPending) {

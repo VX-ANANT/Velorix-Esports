@@ -68,6 +68,7 @@ import com.tournaments.velorix.ui.components.SettledMatchCard
 import com.tournaments.velorix.ui.components.resolveSettlementState
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.tournamentSettledRef
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import kotlinx.coroutines.launch
@@ -282,10 +283,13 @@ fun TournamentHistoryScreen(
 
         // 3.2 Settlement Overview Card
         item(key = "history_settlement_overview") {
+            val overviewContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.dp) }
+            val overviewIconShape = remember(overviewContainer) { overviewContainer.shape(padding = 16.dp, desiredRadius = 8.dp) }
+            val overviewKpiShape = remember(overviewContainer) { overviewContainer.shape(padding = 16.dp, desiredRadius = 14.dp) }
             Surface(
                 color = cardSurface,
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, borderColor),
+                shape = RoundedCornerShape(overviewContainer.outerRadius),
+                border = BorderStroke(overviewContainer.borderWidth, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -305,7 +309,7 @@ fun TournamentHistoryScreen(
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(overviewIconShape)
                                     .background(goldBg),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -354,6 +358,7 @@ fun TournamentHistoryScreen(
                             surfaceColor = innerSurface,
                             borderColor = borderColor,
                             mutedColor = textMuted,
+                            shape = overviewKpiShape,
                             modifier = Modifier.weight(1f)
                         )
                         SettlementKpiCard(
@@ -364,6 +369,7 @@ fun TournamentHistoryScreen(
                             surfaceColor = innerSurface,
                             borderColor = borderColor,
                             mutedColor = textMuted,
+                            shape = overviewKpiShape,
                             modifier = Modifier.weight(1f)
                         )
                         SettlementKpiCard(
@@ -374,6 +380,7 @@ fun TournamentHistoryScreen(
                             surfaceColor = innerSurface,
                             borderColor = borderColor,
                             mutedColor = textMuted,
+                            shape = overviewKpiShape,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -383,10 +390,12 @@ fun TournamentHistoryScreen(
 
         // 3.3 Search & Filter Container
         item(key = "history_search_and_filters") {
+            val searchContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.dp) }
+            val searchInputShape = remember(searchContainer) { searchContainer.shape(padding = 14.dp, desiredRadius = 14.dp) }
             Surface(
                 color = cardSurface,
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, borderColor),
+                shape = RoundedCornerShape(searchContainer.outerRadius),
+                border = BorderStroke(searchContainer.borderWidth, borderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -397,7 +406,7 @@ fun TournamentHistoryScreen(
                     // Search Input
                     Surface(
                         color = searchBg,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = searchInputShape,
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -575,11 +584,12 @@ private fun SettlementKpiCard(
     surfaceColor: Color,
     borderColor: Color,
     mutedColor: Color,
+    shape: RoundedCornerShape = RoundedCornerShape(14.dp),
     modifier: Modifier = Modifier
 ) {
     Surface(
         color = surfaceColor,
-        shape = RoundedCornerShape(14.dp),
+        shape = shape,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
     ) {

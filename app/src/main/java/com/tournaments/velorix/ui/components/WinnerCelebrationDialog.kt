@@ -67,6 +67,8 @@ import com.tournaments.velorix.ui.theme.OrbitronFont
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixGold
 import com.tournaments.velorix.ui.theme.VelorixMint
+import com.tournaments.velorix.ui.theme.concentricRadius
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -160,11 +162,21 @@ fun WinnerCelebrationDialog(
                 }
             }
 
+            val posterRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding)
+            val posterShape = RoundedCornerShape(posterRadius)
+            val posterStatsShape = concentricShape(
+                outerRadius = posterRadius,
+                padding = 20.dp,
+                borderWidth = 1.2.dp,
+                desiredRadius = 10.dp
+            )
+            val dialogButtonShape = VelorixModalContainer.shape(padding = VelorixModalContentPadding)
+
             // Shareable esports Victory Card preview (screenshot-ready!)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(posterShape)
                     .background(
                         Brush.linearGradient(
                             if (isChampion) {
@@ -174,7 +186,7 @@ fun WinnerCelebrationDialog(
                             }
                         )
                     )
-                    .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                    .border(1.2.dp, accent.copy(alpha = 0.55f), posterShape)
                     .padding(horizontal = 20.dp, vertical = 22.dp)
             ) {
                 Column(
@@ -239,9 +251,9 @@ fun WinnerCelebrationDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(posterStatsShape)
                             .background(Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.10f), posterStatsShape)
                             .padding(vertical = 12.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
@@ -290,7 +302,7 @@ fun WinnerCelebrationDialog(
                             )
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = dialogButtonShape,
                     border = BorderStroke(1.dp, velorixModalBorder()),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = velorixModalTile(),
@@ -313,7 +325,7 @@ fun WinnerCelebrationDialog(
                             if (!ok) onToast("Unable to share victory card right now.")
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = dialogButtonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accent,
                         contentColor = Color(0xFF09090B)
@@ -339,7 +351,7 @@ fun WinnerCelebrationDialog(
                             onDismiss()
                             onOpenWallet()
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = dialogButtonShape,
                         border = BorderStroke(1.dp, if (isDark) VelorixMint.copy(alpha = 0.45f) else Color(0xFF059669)),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = if (isDark) VelorixMint else Color(0xFF047857)
@@ -355,7 +367,7 @@ fun WinnerCelebrationDialog(
                 }
                 Button(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = dialogButtonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = velorixModalCtaBg(),
                         contentColor = velorixModalCtaInk()

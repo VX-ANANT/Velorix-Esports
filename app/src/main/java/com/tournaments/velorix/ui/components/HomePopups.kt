@@ -72,6 +72,7 @@ import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -168,7 +169,7 @@ fun RealtimeSyncActiveModal(
 
             Surface(
                 color = tileBg,
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                 border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -243,7 +244,7 @@ fun RealtimeSyncActiveModal(
                     },
                     border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.14f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = textPrimary),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -261,7 +262,7 @@ fun RealtimeSyncActiveModal(
                         containerColor = if (isDark) Color.White else Color(0xFF0F172A),
                         contentColor = if (isDark) Color(0xFF09090B) else Color.White
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                     modifier = Modifier
                         .weight(1.25f)
                         .height(48.dp)
@@ -343,7 +344,7 @@ fun WalletBalanceQuickModal(
                             Color(0xFF10B981).copy(alpha = 0.09f)
                         )
                     ),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding)
                 )
                 .testTag("wallet_quick_balance_modal")
         ) {
@@ -359,9 +360,9 @@ fun WalletBalanceQuickModal(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding))
                             .background(emerald.copy(alpha = if (isDark) 0.18f else 0.12f))
-                            .border(1.dp, emerald.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                            .border(1.dp, emerald.copy(alpha = 0.35f), VelorixModalContainer.shape(padding = VelorixModalContentPadding)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -437,7 +438,7 @@ fun WalletBalanceQuickModal(
                 ) {
                     Surface(
                         color = tileBg,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                         border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -468,7 +469,7 @@ fun WalletBalanceQuickModal(
 
                     Surface(
                         color = tileBg,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                         border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -501,7 +502,7 @@ fun WalletBalanceQuickModal(
                 if (bonus > 0.0 || tokens > 0) {
                     Surface(
                         color = tileBg,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                         border = BorderStroke(1.dp, tileBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -536,7 +537,7 @@ fun WalletBalanceQuickModal(
                         containerColor = Color(0xFF00E676),
                         contentColor = Color(0xFF041C10)
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -879,9 +880,9 @@ fun MissionsDirectiveModal(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding))
                         .background(if (isDark) Color(0xFF1A202C) else Color(0xFFE2E8F0))
-                        .border(1.dp, tileBorder, RoundedCornerShape(12.dp)),
+                        .border(1.dp, tileBorder, VelorixModalContainer.shape(padding = VelorixModalContentPadding)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -933,7 +934,7 @@ fun MissionsDirectiveModal(
             // Daily Token Cap Limit Card (shield icon + crisp white bar & count)
             Surface(
                 color = tileBg,
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding),
                 border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1029,9 +1030,12 @@ fun MissionsDirectiveModal(
             }
 
             // 3-Tab Pill Switcher
+            val tabTrackRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding)
+            val tabTrackShape = RoundedCornerShape(tabTrackRadius)
+            val tabItemShape = concentricShape(outerRadius = tabTrackRadius, padding = 4.dp, borderWidth = 1.dp)
             Surface(
                 color = tileBg,
-                shape = RoundedCornerShape(14.dp),
+                shape = tabTrackShape,
                 border = BorderStroke(1.dp, tileBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1058,7 +1062,7 @@ fun MissionsDirectiveModal(
                                 .weight(1f)
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(tabItemShape)
                                 .background(bg)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
@@ -1099,11 +1103,26 @@ fun MissionsDirectiveModal(
                     val isClaimedDaily = spec.id == "d_streak" && !isDailyClaimable
                     val isComplete = spec.current >= spec.target
 
+                    val missionCardRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding)
+                    val missionBorderWidth = if (spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable) 1.2.dp else 1.dp
+                    val missionInnerChipShape = concentricShape(
+                        outerRadius = missionCardRadius,
+                        padding = 14.dp,
+                        borderWidth = missionBorderWidth,
+                        desiredRadius = 8.dp
+                    )
+                    val missionActionShape = concentricShape(
+                        outerRadius = missionCardRadius,
+                        padding = 14.dp,
+                        borderWidth = missionBorderWidth,
+                        desiredRadius = 12.dp
+                    )
+
                     Surface(
                         color = if (isDark) Color.White.copy(alpha = if (isClaimedDaily || isComplete) 0.055f else 0.03f) else Color(0xFFF2F2F7),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(missionCardRadius),
                         border = BorderStroke(
-                            width = if (spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable) 1.2.dp else 1.dp,
+                            width = missionBorderWidth,
                             color = when {
                                 spec.action == MissionDirectiveAction.CLAIM_DAILY && isDailyClaimable -> accentBtnBg.copy(alpha = 0.80f)
                                 isClaimedDaily || isComplete -> Color(0xFF10B981).copy(alpha = 0.35f)
@@ -1123,7 +1142,7 @@ fun MissionsDirectiveModal(
                             ) {
                                 Surface(
                                     color = if (isDark) Color(0xFF11141B) else Color.White,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = missionInnerChipShape,
                                     border = BorderStroke(1.dp, tileBorder)
                                 ) {
                                     Text(
@@ -1148,7 +1167,7 @@ fun MissionsDirectiveModal(
 
                                 Surface(
                                     color = if (isDark) Color(0xFF0E1D3B) else Color(0xFFEFF6FF),
-                                    shape = RoundedCornerShape(9.dp),
+                                    shape = missionInnerChipShape,
                                     border = BorderStroke(1.dp, Color(0xFF2563EB).copy(alpha = 0.55f))
                                 ) {
                                     Text(
@@ -1218,7 +1237,7 @@ fun MissionsDirectiveModal(
                                     isClaimedDaily -> emerald.copy(alpha = if (isDark) 0.22f else 0.12f)
                                     else -> if (isDark) Color(0xFF080A0E) else Color.White
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = missionActionShape,
                                 border = BorderStroke(
                                     width = 1.dp,
                                     color = when {
@@ -1230,7 +1249,7 @@ fun MissionsDirectiveModal(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(missionActionShape)
                                     .clickable(enabled = !isBusy && !isClaimedDaily) {
                                         VelorixUtils.performTactileTick(view)
                                         when (spec.action) {

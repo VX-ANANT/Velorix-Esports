@@ -50,6 +50,7 @@ import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.OrbitronFont
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlin.math.abs
 
 /**
@@ -161,9 +162,13 @@ fun SettledLedgerBottomDrawer(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(concentricShape(outerRadius = 24.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 16.dp))
                         .background(Color(0xFF06080B))
-                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.08f),
+                            concentricShape(outerRadius = 24.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 16.dp)
+                        )
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

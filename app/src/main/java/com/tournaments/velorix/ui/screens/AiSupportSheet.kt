@@ -117,6 +117,8 @@ import com.tournaments.velorix.data.SupportTicket
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
+import com.tournaments.velorix.ui.components.VelorixModalContainer
+import com.tournaments.velorix.ui.components.VelorixModalContentPadding
 import com.tournaments.velorix.ui.components.velorixModalBorder
 import com.tournaments.velorix.ui.components.velorixModalCtaBg
 import com.tournaments.velorix.ui.components.velorixModalCtaInk
@@ -136,6 +138,7 @@ import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
 import com.tournaments.velorix.ui.theme.VelorixTextPrimary
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 import com.tournaments.velorix.viewmodel.GeminiChatSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -463,7 +466,7 @@ fun AiSupportSheetDialog(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .minimumInteractiveComponentSize()
-                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clip(concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 12.dp))
                                                     .clickable {
                                                         VelorixUtils.performTactileTick(view)
                                                         onLoadSession(session.id)
@@ -496,12 +499,12 @@ fun AiSupportSheetDialog(
                             // My Support Tickets bar
                             Surface(
                                 color = Color(0xFF141720),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp),
                                 border = BorderStroke(1.dp, Color(0xFF28344B)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp))
                                     .clickable {
                                         VelorixUtils.performTactileTick(view)
                                         coroutineScope.launch {
@@ -543,12 +546,12 @@ fun AiSupportSheetDialog(
                             // Submit Manual Report amber bar
                             Surface(
                                 color = Color(0xFF251A09),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp),
                                 border = BorderStroke(1.dp, Color(0xFF6B4B16)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp))
                                     .clickable {
                                         VelorixUtils.performTactileTick(view)
                                         coroutineScope.launch {
@@ -620,12 +623,12 @@ fun AiSupportSheetDialog(
                             // Wipe Account History crimson bar
                             Surface(
                                 color = Color(0xFF281016),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp),
                                 border = BorderStroke(1.dp, Color(0xFF6B2230)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(46.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(concentricShape(outerRadius = 26.dp, padding = 18.dp, desiredRadius = 16.dp))
                                     .clickable {
                                         VelorixUtils.performTactileTick(view)
                                         onWipeHistory()
@@ -1418,7 +1421,7 @@ fun AiSupportSheetDialog(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(22.dp)
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(concentricShape(outerRadius = 16.dp, padding = 10.dp, borderWidth = 1.dp, desiredRadius = 6.dp))
                         )
                         Text(
                             text = localBannerNotice.orEmpty(),
@@ -1499,9 +1502,9 @@ private fun GeminiAiSettingsModal(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp))
                         .background(velorixModalTile())
-                        .border(1.dp, velorixModalBorder(), RoundedCornerShape(12.dp)),
+                        .border(1.dp, velorixModalBorder(), VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1529,7 +1532,7 @@ private fun GeminiAiSettingsModal(
 
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1562,7 +1565,7 @@ private fun GeminiAiSettingsModal(
 
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1588,7 +1591,7 @@ private fun GeminiAiSettingsModal(
                 label = { Text("Response Style Note (Optional)") },
                 placeholder = { Text("e.g. Reply in Hinglish bullet points", fontSize = 12.sp) },
                 maxLines = 3,
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixRoyalBlueBright,
                     unfocusedBorderColor = velorixModalBorder(),
@@ -1610,7 +1613,7 @@ private fun GeminiAiSettingsModal(
                     onClick = { noteDraft = "" },
                     border = BorderStroke(1.dp, velorixModalBorder()),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = velorixModalInk()),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -1620,7 +1623,7 @@ private fun GeminiAiSettingsModal(
                 Button(
                     onClick = { onSavePreferenceNote(noteDraft.trim()) },
                     colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     modifier = Modifier
                         .weight(1.3f)
                         .height(48.dp)

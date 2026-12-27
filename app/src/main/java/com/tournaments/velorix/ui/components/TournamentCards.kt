@@ -82,6 +82,7 @@ import com.tournaments.velorix.ui.theme.VelorixSurface
 import com.tournaments.velorix.ui.theme.VelorixSurfaceElevated
 import com.tournaments.velorix.ui.theme.VelorixTextPrimary
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlin.math.abs
 
 @Composable
@@ -133,12 +134,18 @@ fun VelorixAnnouncementCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val announcementIconShape = concentricShape(
+                outerRadius = 14.dp,
+                padding = 12.dp,
+                borderWidth = 1.dp,
+                desiredRadius = 11.dp
+            )
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(announcementIconShape)
                     .background(accent.copy(alpha = 0.14f))
-                    .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(11.dp)),
+                    .border(1.dp, accent.copy(alpha = 0.32f), announcementIconShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -176,7 +183,14 @@ fun VelorixAnnouncementCard(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(
+                            concentricShape(
+                                outerRadius = 14.dp,
+                                padding = 12.dp,
+                                borderWidth = 1.dp,
+                                desiredRadius = 10.dp
+                            )
+                        )
                         .background(if (isDark) VelorixSurfaceElevated else Color(0xFFF2F4F7)),
                     contentAlignment = Alignment.Center
                 ) {

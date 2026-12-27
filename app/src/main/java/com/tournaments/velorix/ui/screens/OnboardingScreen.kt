@@ -54,6 +54,7 @@ import com.tournaments.velorix.ui.components.VelorixBeamColorVariant
 import com.tournaments.velorix.ui.components.VelorixCrestImage
 import com.tournaments.velorix.ui.components.VelorixEtherFabricAmbientBackground
 import com.tournaments.velorix.ui.components.VelorixSquircleShape
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.OrbitronFont
 import com.tournaments.velorix.ui.theme.PlusJakartaSansFont
 import com.tournaments.velorix.ui.theme.VelorixCyan
@@ -168,9 +169,17 @@ fun OnboardingScreen(
                 }
             }
 
+            val onboardingCardContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.5.dp) }
+            val themeTrackRadius = remember(onboardingCardContainer) { onboardingCardContainer.radius(padding = 18.dp, desiredRadius = 12.dp) }
+            val themeTrackShape = RoundedCornerShape(themeTrackRadius)
+            val themeSegmentShape = remember(themeTrackRadius) {
+                ConcentricContainer(outerRadius = themeTrackRadius, borderWidth = 0.dp).shape(padding = 4.dp, desiredRadius = 9.dp)
+            }
+            val stateChipShape = remember(onboardingCardContainer) { onboardingCardContainer.shape(padding = 18.dp, desiredRadius = 10.dp) }
+
             VelorixBeamCard(
                 colorVariant = VelorixBeamColorVariant.COLORFUL,
-                cornerRadius = 22.dp,
+                cornerRadius = onboardingCardContainer.outerRadius,
                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -216,7 +225,7 @@ fun OnboardingScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(themeTrackShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -226,7 +235,7 @@ fun OnboardingScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .clip(themeSegmentShape)
                                     .background(if (selected) VelorixIndigo else Color.Transparent)
                                     .clickable { onChangeThemeMode(key) }
                                     .padding(vertical = 8.dp)
@@ -258,7 +267,7 @@ fun OnboardingScreen(
                             val selected = state.equals(st, ignoreCase = true)
                             Surface(
                                 color = if (selected) VelorixIndigo else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = stateChipShape,
                                 border = BorderStroke(
                                     1.dp,
                                     if (selected) VelorixIndigo else MaterialTheme.colorScheme.outline

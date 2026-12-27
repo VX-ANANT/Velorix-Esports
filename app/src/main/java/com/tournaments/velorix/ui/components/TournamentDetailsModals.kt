@@ -112,6 +112,8 @@ import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -452,7 +454,7 @@ fun QuickMatchStatusPopupCard(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(concentricShape(outerRadius = 24.dp, padding = 18.dp, borderWidth = 1.dp, desiredRadius = 10.dp))
                             .clickable(onClick = onDismiss)
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                             .testTag("close_quick_status_popup")
@@ -575,9 +577,10 @@ fun OfficialMatchPassBitChordModal(
             Spacer(Modifier.height(18.dp))
 
             // White QR Card with Centered VeloRix Crest
+            val qrOuterRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 22.dp)
             Surface(
                 color = velorixModalInk(),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(qrOuterRadius),
                 modifier = Modifier.size(216.dp)
             ) {
                 Box(
@@ -598,9 +601,9 @@ fun OfficialMatchPassBitChordModal(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(concentricShape(outerRadius = qrOuterRadius, padding = 12.dp, desiredRadius = 10.dp))
                             .background(Color.Black)
-                            .border(2.5.dp, Color.White, RoundedCornerShape(10.dp)),
+                            .border(2.5.dp, Color.White, concentricShape(outerRadius = qrOuterRadius, padding = 12.dp, desiredRadius = 10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -682,7 +685,7 @@ fun OfficialMatchPassBitChordModal(
             val unlocked = tournament.roomId.isNotBlank()
             Surface(
                 color = if (unlocked) VelorixMint.copy(alpha = 0.10f) else velorixModalTile(),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 border = BorderStroke(
                     1.dp,
                     if (unlocked) VelorixMint.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.09f)
@@ -761,12 +764,12 @@ fun OfficialMatchPassBitChordModal(
             ) {
                 Surface(
                     color = velorixModalTile(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                     border = BorderStroke(1.dp, velorixModalBorder()),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp))
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             val ok = VelorixUtils.addMatchToCalendar(
@@ -803,11 +806,11 @@ fun OfficialMatchPassBitChordModal(
 
                 Surface(
                     color = Color.Transparent,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp))
                         .background(
                             Brush.horizontalGradient(listOf(VelorixRoyalBlue, VelorixRoyalBlueBright))
                         )
@@ -1036,12 +1039,12 @@ fun JoinTournamentBitChordModal(
                                         scaleY = chosenScale
                                     }
                                     .velorixPressSpringScale(slotPress, 0.90f)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp))
                                     .background(slotBg)
                                     .border(
                                         if (isChosen) 1.4.dp else 1.dp,
                                         slotBorder,
-                                        RoundedCornerShape(10.dp)
+                                        VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp)
                                     )
                                     .clickable(
                                         enabled = !isTaken,
@@ -1085,7 +1088,7 @@ fun JoinTournamentBitChordModal(
                 onValueChange = { ignInput = it.take(40) },
                 label = { Text("In-Game Name (IGN)") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = fieldColors,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1097,7 +1100,7 @@ fun JoinTournamentBitChordModal(
                 onValueChange = { uidInput = it.take(32) },
                 label = { Text("Game UID / Character ID") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = fieldColors,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1107,7 +1110,7 @@ fun JoinTournamentBitChordModal(
             // Wallet Balance Info Strip
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1160,12 +1163,12 @@ fun JoinTournamentBitChordModal(
                     containerColor = VelorixRoyalBlue,
                     contentColor = Color.White
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
                     .velorixPressSpringScale(confirmPress, 0.96f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp))
                     .velorixShimmerSweep(
                         enabled = confirmEnabled,
                         sweepColor = Color.White.copy(alpha = 0.24f),
@@ -1507,13 +1510,15 @@ fun PlayerProfilePreviewModal(
                         )
                     }
 
+                    val identityCardRadius = VelorixModalContainer.radius(padding = 22.dp, desiredRadius = 18.dp)
+                    val identityCardContainer = ConcentricContainer(outerRadius = identityCardRadius, borderWidth = 1.dp)
                     // In-Game Identity Box (#060809)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(identityCardRadius))
                             .background(velorixModalTile())
-                            .border(1.dp, velorixModalHairline(), RoundedCornerShape(18.dp))
+                            .border(1.dp, velorixModalHairline(), RoundedCornerShape(identityCardRadius))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -1559,7 +1564,7 @@ fun PlayerProfilePreviewModal(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(identityCardContainer.shape(padding = 16.dp, desiredRadius = 10.dp))
                                     .background(velorixModalHairline())
                                     .clickable {
                                         VelorixUtils.performTactileTick(view)
@@ -1614,7 +1619,7 @@ fun PlayerProfilePreviewModal(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(concentricShape(outerRadius = VelorixModalContainer.radius(22.dp, 18.dp), padding = 16.dp, borderWidth = 1.dp, desiredRadius = 10.dp))
                                     .background(velorixModalHairline())
                                     .clickable(enabled = participant.freeFireId.isNotBlank()) {
                                         VelorixUtils.performTactileTick(view)

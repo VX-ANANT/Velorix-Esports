@@ -108,6 +108,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.tournaments.velorix.R
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import androidx.compose.material3.LocalContentColor
@@ -402,6 +403,9 @@ fun velorixModalCtaInk(): Color = if (LocalVelorixDarkTheme.current) Color(0xFF0
 @Composable
 fun velorixModalHairline(): Color =
     if (LocalVelorixDarkTheme.current) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+
+val VelorixModalContentPadding = 18.dp
+val VelorixModalContainer = ConcentricContainer(outerRadius = 28.dp, borderWidth = 1.dp)
 
 @Composable
 fun VelorixBitChordModalOverlay(

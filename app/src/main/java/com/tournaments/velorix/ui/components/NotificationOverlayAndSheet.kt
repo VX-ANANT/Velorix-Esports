@@ -74,6 +74,8 @@ import com.tournaments.velorix.ui.theme.VelorixCrimson
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixGold
+import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.concentricShape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -160,7 +162,7 @@ fun InAppNotificationOverlay(
                     Spacer(Modifier.width(8.dp))
                     Surface(
                         color = Color.White.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(999.dp),
+                        shape = concentricShape(outerRadius = 18.dp, padding = 12.dp, borderWidth = 1.dp),
                         modifier = Modifier
                             .clickable {
                                 onAction(item.actionRoute)
@@ -820,7 +822,7 @@ fun LegalAndAboutDialog(
                         val selected = tabIndex == idx
                         Surface(
                             color = if (selected) VelorixCrimson else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp),
                             border = BorderStroke(1.dp, if (selected) VelorixCrimson else MaterialTheme.colorScheme.outline),
                             modifier = Modifier
                                 .clickable { tabIndex = idx }
@@ -839,11 +841,13 @@ fun LegalAndAboutDialog(
 
                 Spacer(Modifier.height(12.dp))
 
+                val legalBodyRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 14.dp)
+                val legalBodyContainer = ConcentricContainer(outerRadius = legalBodyRadius, borderWidth = 0.dp)
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(legalBodyRadius))
                         .background(velorixModalTile())
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp)
@@ -868,7 +872,7 @@ fun LegalAndAboutDialog(
                             VELORIX_OPEN_SOURCE_NOTICES.forEach { item ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surface,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = legalBodyContainer.shape(padding = 14.dp, desiredRadius = 12.dp),
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -998,7 +1002,7 @@ fun LegalAndAboutDialog(
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = VelorixCrimson, contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

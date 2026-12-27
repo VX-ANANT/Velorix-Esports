@@ -97,6 +97,7 @@ import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixCrimson
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixIndigo
+import com.tournaments.velorix.ui.theme.concentricContinuousShape
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -249,7 +250,7 @@ fun MaintenanceModeOverlay(
                         Spacer(Modifier.height(18.dp))
                         Surface(
                             color = velorixModalHairline(),
-                            shape = ContinuousCornerShape(16.dp),
+                            shape = concentricContinuousShape(outerRadius = 28.dp, padding = 24.dp, borderWidth = 1.dp),
                             border = BorderStroke(1.dp, VelorixCrimson.copy(alpha = 0.35f))
                         ) {
                             Text(
@@ -268,7 +269,7 @@ fun MaintenanceModeOverlay(
                     Button(
                         onClick = onCheckStatus,
                         enabled = !isChecking,
-                        shape = ContinuousCornerShape(16.dp),
+                        shape = concentricContinuousShape(outerRadius = 28.dp, padding = 24.dp, borderWidth = 1.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = velorixModalCtaBg(),
                             contentColor = velorixModalCtaInk(),
@@ -385,7 +386,7 @@ fun UpdateAvailableDialog(
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .clip(ContinuousCornerShape(12.dp))
+                                    .clip(concentricContinuousShape(outerRadius = 28.dp, padding = 22.dp, borderWidth = 1.dp))
                                     .background(velorixModalHairline())
                                     .padding(5.dp)
                             )
@@ -465,12 +466,13 @@ fun UpdateAvailableDialog(
                     // Bulleted changelog
                     if (release.changelog.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
+                        val changelogShape = concentricContinuousShape(outerRadius = 28.dp, padding = 22.dp, borderWidth = 1.dp)
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(ContinuousCornerShape(18.dp))
+                                .clip(changelogShape)
                                 .background(velorixModalTile())
-                                .border(1.dp, velorixModalHairline(), ContinuousCornerShape(18.dp))
+                                .border(1.dp, velorixModalHairline(), changelogShape)
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -912,7 +914,7 @@ fun AdminFloatingBanner(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(ContinuousCornerShape(10.dp))
+                                .clip(concentricContinuousShape(outerRadius = 22.dp, padding = 12.dp, borderWidth = 1.dp))
                         )
                     } else {
                         Box(

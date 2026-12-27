@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -637,6 +638,8 @@ fun VelorixSkeletonTournamentFeed(
             )
         }
 
+        val skeletonHeroShape = concentricShape(22.dp, 14.dp, 1.dp, 16.dp)
+        val skeletonStatShape = concentricShape(22.dp, 14.dp, 1.dp, 10.dp)
         repeat(cardCount) {
             Column(
                 modifier = Modifier
@@ -651,7 +654,7 @@ fun VelorixSkeletonTournamentFeed(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(126.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(skeletonHeroShape)
                         .background(boneSoft.copy(alpha = boneSoft.alpha * pulseAlpha))
                 )
                 Row(
@@ -683,7 +686,7 @@ fun VelorixSkeletonTournamentFeed(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(skeletonStatShape)
                                 .background(boneSoft.copy(alpha = boneSoft.alpha * pulseAlpha))
                         )
                     }

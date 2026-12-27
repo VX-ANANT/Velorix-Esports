@@ -135,6 +135,8 @@ import com.tournaments.velorix.data.safeHttpsUrl
 import com.tournaments.velorix.ui.components.LocalVelorixGlassBlurIntensity
 import com.tournaments.velorix.ui.components.LocalVelorixReduceDynamicBlur
 import com.tournaments.velorix.ui.components.VelorixBitChordModalOverlay
+import com.tournaments.velorix.ui.components.VelorixModalContainer
+import com.tournaments.velorix.ui.components.VelorixModalContentPadding
 import com.tournaments.velorix.ui.components.velorixModalBorder
 import com.tournaments.velorix.ui.components.velorixModalCtaBg
 import com.tournaments.velorix.ui.components.velorixModalCtaInk
@@ -149,6 +151,7 @@ import com.tournaments.velorix.ui.components.VelorixLiquidSlider
 import com.tournaments.velorix.ui.components.VelorixLiquidToggle
 import com.tournaments.velorix.ui.components.VelorixTextStateSwap
 import com.tournaments.velorix.ui.components.velorixCardResize
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.VelorixAmethyst
 import com.tournaments.velorix.ui.theme.VelorixCrimson
@@ -158,6 +161,7 @@ import com.tournaments.velorix.ui.theme.VelorixGold
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -313,9 +317,9 @@ fun EsportsPassportQrModal(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 11.dp))
                             .background(velorixModalHairline())
-                            .border(1.dp, velorixModalBorder(), RoundedCornerShape(11.dp)),
+                            .border(1.dp, velorixModalBorder(), VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 11.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -345,10 +349,12 @@ fun EsportsPassportQrModal(
                 }
             }
 
+            val passportCardRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 20.dp)
+            val passportCardContainer = ConcentricContainer(outerRadius = passportCardRadius, borderWidth = 1.dp)
             // Inner Verified Athlete Card
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(passportCardRadius),
                 border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -392,11 +398,12 @@ fun EsportsPassportQrModal(
 
                     Spacer(Modifier.height(16.dp))
 
+                    val qrFrameRadius = passportCardContainer.radius(padding = 18.dp, desiredRadius = 18.dp)
                     // Crisp White QR Card with centered VeloRix Crest
                     Box(
                         modifier = Modifier
                             .size(216.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(qrFrameRadius))
                             .background(Color.White)
                             .padding(10.dp),
                         contentAlignment = Alignment.Center
@@ -408,12 +415,13 @@ fun EsportsPassportQrModal(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
+                        val crestShape = concentricShape(outerRadius = qrFrameRadius, padding = 10.dp, desiredRadius = 10.dp)
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(crestShape)
                                 .background(Color.Black)
-                                .border(2.dp, Color.White, RoundedCornerShape(10.dp)),
+                                .border(2.dp, Color.White, crestShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
@@ -481,7 +489,7 @@ fun EsportsPassportQrModal(
                     },
                     border = BorderStroke(1.dp, velorixModalBorder()),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = velorixModalInk()),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -497,7 +505,7 @@ fun EsportsPassportQrModal(
                         VelorixUtils.shareText(context, "VeloRix Esports Passport", share)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
@@ -560,7 +568,7 @@ fun ChooseAvatarBitChordModal(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 11.dp))
                         .background(velorixModalHairline()),
                     contentAlignment = Alignment.Center
                 ) {
@@ -600,7 +608,7 @@ fun ChooseAvatarBitChordModal(
                     containerColor = velorixModalTile(),
                     contentColor = velorixModalInk()
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -633,11 +641,11 @@ fun ChooseAvatarBitChordModal(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp))
                                     .border(
                                         width = if (selected) 2.dp else 1.dp,
                                         color = if (selected) VelorixCyan else velorixModalBorder(),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp)
                                     )
                                     .clickable { draftSelection = preset.key }
                                     .testTag("preset_avatar_${preset.key}"),
@@ -701,7 +709,7 @@ fun ChooseAvatarBitChordModal(
                         onDismiss()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = VelorixEmerald, contentColor = Color.White),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     modifier = Modifier
                         .height(44.dp)
                         .testTag("save_avatar_button")
@@ -878,7 +886,7 @@ fun DeveloperInfoBitChordModal(
                     // 3. Version Badge Pill (V1-8.8-Dev)
                     Surface(
                         color = velorixModalTile(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 8.dp),
                         border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier.padding(top = 10.dp)
                     ) {
@@ -908,7 +916,7 @@ fun DeveloperInfoBitChordModal(
 
                     Surface(
                         color = velorixModalTile(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 20.dp),
                         border = BorderStroke(1.dp, velorixModalHairline()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -980,7 +988,7 @@ fun DeveloperInfoBitChordModal(
 
                     Surface(
                         color = velorixModalTile(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 20.dp),
                         border = BorderStroke(1.dp, velorixModalHairline()),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1036,7 +1044,7 @@ fun DeveloperInfoBitChordModal(
                     ) {
                         Surface(
                             color = velorixModalTile(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 14.dp),
                             border = BorderStroke(1.dp, velorixModalBorder()),
                             modifier = Modifier
                                 .weight(1f)
@@ -1045,7 +1053,7 @@ fun DeveloperInfoBitChordModal(
                                     scaleX = starScale
                                     scaleY = starScale
                                 }
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 14.dp))
                                 .clickable(
                                     interactionSource = starInteraction,
                                     indication = LocalIndication.current
@@ -1079,7 +1087,7 @@ fun DeveloperInfoBitChordModal(
 
                         Surface(
                             color = velorixModalCtaBg(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 14.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -1087,7 +1095,7 @@ fun DeveloperInfoBitChordModal(
                                     scaleX = continueScale
                                     scaleY = continueScale
                                 }
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 14.dp))
                                 .clickable(
                                     interactionSource = continueInteraction,
                                     indication = LocalIndication.current
@@ -1139,9 +1147,13 @@ private fun DevModalLinkRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(concentricShape(outerRadius = 14.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 12.dp))
                 .background(velorixModalHairline())
-                .border(1.dp, velorixModalBorder(), RoundedCornerShape(12.dp)),
+                .border(
+                    1.dp,
+                    velorixModalBorder(),
+                    concentricShape(outerRadius = 14.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 12.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
             if (tintIcon) {
@@ -1438,7 +1450,7 @@ fun ReportRequestBitChordModal(
                         containerColor = velorixModalTile(),
                         contentColor = velorixModalInk()
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                     modifier = Modifier
                         .weight(0.78f)
                         .height(48.dp)
@@ -1472,7 +1484,7 @@ fun ReportRequestBitChordModal(
                         disabledContainerColor = velorixModalBorder(),
                         disabledContentColor = velorixModalMuted()
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                     modifier = Modifier
                         .weight(1.22f)
                         .height(48.dp)
@@ -1500,7 +1512,7 @@ private fun ReportDarkField(
 ) {
     Surface(
         color = velorixModalTile(),
-        shape = RoundedCornerShape(13.dp),
+        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 13.dp),
         border = BorderStroke(1.dp, velorixModalBorder()),
         modifier = Modifier
             .fillMaxWidth()
@@ -1849,7 +1861,7 @@ fun MyTicketsBitChordModal(
                                         ) {
                                             Surface(
                                                 color = velorixModalTile(),
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = concentricShape(outerRadius = 18.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 8.dp),
                                                 border = BorderStroke(1.dp, velorixModalBorder())
                                             ) {
                                                 Text(
@@ -1862,7 +1874,7 @@ fun MyTicketsBitChordModal(
                                             }
                                             Surface(
                                                 color = if (isDark) Color(0xFF102438) else Color(0xFFE0F2FE),
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = concentricShape(outerRadius = 18.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 8.dp),
                                                 border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.30f))
                                             ) {
                                                 Text(
@@ -1877,7 +1889,7 @@ fun MyTicketsBitChordModal(
 
                                         Surface(
                                             color = statusBg,
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = concentricShape(outerRadius = 18.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 10.dp),
                                             border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f))
                                         ) {
                                             Row(
@@ -1919,7 +1931,7 @@ fun MyTicketsBitChordModal(
                                     if (expanded && ticket.adminReply.isNotBlank()) {
                                         Surface(
                                             color = if (isDark) Color(0xFF062118) else Color(0xFFECFDF5),
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = concentricShape(outerRadius = 18.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 10.dp),
                                             border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -2063,7 +2075,7 @@ fun RedeemVoucherBitChordModal(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 11.dp))
                         .background(VelorixCyan.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2084,7 +2096,7 @@ fun RedeemVoucherBitChordModal(
                 placeholder = { Text("Enter promo or gift code (e.g. VLX-DROP)", color = VelorixTextSecondary, fontSize = 13.sp) },
                 singleLine = true,
                 enabled = false,
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixCyan,
                     unfocusedBorderColor = velorixModalBorder(),
@@ -2115,7 +2127,7 @@ fun RedeemVoucherBitChordModal(
                     disabledContainerColor = velorixModalBorder(),
                     disabledContentColor = velorixModalMuted()
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -2266,7 +2278,7 @@ fun LiquidGlassSettingsBitChordModal(
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = velorixModalCtaBg(), contentColor = velorixModalCtaInk()),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
@@ -2354,7 +2366,7 @@ fun LocalDiagnosticsAudioTesterModal(
             tracks.forEach { (title, cue, sfx) ->
                 Surface(
                     color = velorixModalTile(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                     border = BorderStroke(1.dp, velorixModalHairline()),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2390,14 +2402,14 @@ fun LocalDiagnosticsAudioTesterModal(
                     onClick = { onDismiss(); onPreviewSituation(SituationPreviewType.MAINTENANCE) },
                     border = BorderStroke(1.dp, VelorixGold.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VelorixGold),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                     modifier = Modifier.weight(1f)
                 ) { Text("Maintenance", fontSize = 11.5.sp, maxLines = 1) }
                 OutlinedButton(
                     onClick = { onDismiss(); onPreviewSituation(SituationPreviewType.SUSPENDED) },
                     border = BorderStroke(1.dp, VelorixCrimson.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VelorixCrimson),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                     modifier = Modifier.weight(1f)
                 ) { Text("Suspended", fontSize = 11.5.sp, maxLines = 1) }
             }
@@ -2409,7 +2421,7 @@ fun LocalDiagnosticsAudioTesterModal(
 private fun StatusPillChip(label: String, color: Color, modifier: Modifier = Modifier) {
     Surface(
         color = color.copy(alpha = 0.14f),
-        shape = RoundedCornerShape(10.dp),
+        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp),
         border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
         modifier = modifier
     ) {

@@ -87,6 +87,8 @@ import com.tournaments.velorix.ui.components.VelorixBeamCard
 import com.tournaments.velorix.ui.components.VelorixBeamColorVariant
 import com.tournaments.velorix.ui.components.VelorixEtherFabricAmbientBackground
 import com.tournaments.velorix.ui.components.VelorixNotificationBadge
+import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.concentricShape
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixCrimson
@@ -187,6 +189,21 @@ fun ProfileAndTicketsScreen(
 
     val metrics = rememberVelorixDisplayMetrics()
     val statusBarTop = velorixStatusBarTopPadding()
+
+    // Shared concentric shapes for elements nested inside ProfileSectionCard(22.dp, 1.dp, padding = 18.dp)
+    val sectionContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.dp) }
+    val innerTileRadius = remember(sectionContainer) { sectionContainer.radius(padding = 18.dp, desiredRadius = 16.dp) }
+    val innerTileShape = RoundedCornerShape(innerTileRadius)
+    val innerRowRadius = remember(sectionContainer) { sectionContainer.radius(padding = 18.dp, desiredRadius = 14.dp) }
+    val innerRowShape = RoundedCornerShape(innerRowRadius)
+    val innerBtnShape = remember(sectionContainer) { sectionContainer.shape(padding = 18.dp, desiredRadius = 12.dp) }
+    val innerNestedContainer = remember(innerTileRadius) { ConcentricContainer(outerRadius = innerTileRadius, borderWidth = 1.dp) }
+    val innerNestedCopyShape = remember(innerNestedContainer) { innerNestedContainer.shape(padding = 12.dp, desiredRadius = 10.dp) }
+    val innerNestedBtnShape = remember(innerNestedContainer) { innerNestedContainer.shape(padding = 12.dp, desiredRadius = 12.dp) }
+    val innerNestedBadgeShape = remember(innerNestedContainer) { innerNestedContainer.shape(padding = 13.dp, desiredRadius = 10.dp) }
+    val innerTesterIconShape = remember(innerNestedContainer) { innerNestedContainer.shape(padding = 14.dp, desiredRadius = 11.dp) }
+    val innerTesterTagShape = remember(innerNestedContainer) { innerNestedContainer.shape(padding = 14.dp, desiredRadius = 6.dp) }
+    val aboutCardIconShape = remember { concentricShape(outerRadius = 20.dp, padding = 15.dp, borderWidth = 1.dp, desiredRadius = 12.dp) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
@@ -529,7 +546,7 @@ fun ProfileAndTicketsScreen(
                                         containerColor = if (canConvert) essence.primaryPillBg else essence.secondaryPillBg,
                                         contentColor = if (canConvert) essence.primaryPillContent else textMuted
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = innerBtnShape,
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                     modifier = Modifier.testTag("profile_convert_tokens_button")
                                 ) {
@@ -779,7 +796,7 @@ fun ProfileAndTicketsScreen(
                                     val part = myParticipations[m.id]
                                     Surface(
                                         color = innerBg,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = innerRowShape,
                                         border = BorderStroke(1.dp, cardBorder),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -811,7 +828,7 @@ fun ProfileAndTicketsScreen(
                                     containerColor = if (isDark) Color.White else Color(0xFF0F172A),
                                     contentColor = if (isDark) Color.Black else Color.White
                                 ),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = innerRowShape,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
@@ -847,7 +864,7 @@ fun ProfileAndTicketsScreen(
 
                             Surface(
                                 color = innerBg,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = innerTileShape,
                                 border = BorderStroke(1.dp, cardBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -883,7 +900,7 @@ fun ProfileAndTicketsScreen(
                                     ) {
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(innerNestedCopyShape)
                                                 .clickable {
                                                     VelorixUtils.copyToClipboard(context, "Referral Code", myCode)
                                                     onToast("Referral code $myCode copied!")
@@ -908,7 +925,7 @@ fun ProfileAndTicketsScreen(
                                                 containerColor = if (isDark) Color.White else Color(0xFF0F172A),
                                                 contentColor = if (isDark) Color.Black else Color.White
                                             ),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = innerNestedBtnShape,
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                             modifier = Modifier.testTag("share_referral_code_button")
                                         ) {
@@ -952,7 +969,7 @@ fun ProfileAndTicketsScreen(
                                         onValueChange = { friendInviteCode = it.uppercase().take(18) },
                                         placeholder = { Text("e.g. VLX7890", color = textMuted, fontSize = 13.sp) },
                                         singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = innerRowShape,
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedBorderColor = VelorixRoyalBlueBright,
                                             unfocusedBorderColor = cardBorder,
@@ -982,7 +999,7 @@ fun ProfileAndTicketsScreen(
                                             disabledContainerColor = innerBg,
                                             disabledContentColor = textMuted
                                         ),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = innerRowShape,
                                         modifier = Modifier
                                             .height(52.dp)
                                             .testTag("redeem_friend_code_button")
@@ -1002,7 +1019,7 @@ fun ProfileAndTicketsScreen(
 
                             Surface(
                                 color = innerBg,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = innerTileShape,
                                 border = BorderStroke(1.dp, cardBorder),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1064,7 +1081,7 @@ fun ProfileAndTicketsScreen(
                                 // Launch Gemini Assistant (sleek dark pill in both themes)
                                 Surface(
                                     color = Color(0xFF10131A),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = innerTileShape,
                                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1092,7 +1109,7 @@ fun ProfileAndTicketsScreen(
                                 // Redeem Code & Gift Vouchers (cyan-teal tinted card)
                                 Surface(
                                     color = if (isDark) Color(0xFF0A2025) else Color(0xFFECFEFF),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = innerTileShape,
                                     border = BorderStroke(1.dp, VelorixCyan.copy(alpha = if (isDark) 0.35f else 0.45f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1106,7 +1123,7 @@ fun ProfileAndTicketsScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(36.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(innerNestedBadgeShape)
                                                 .background(VelorixCyan.copy(alpha = 0.16f)),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1140,7 +1157,7 @@ fun ProfileAndTicketsScreen(
                             ) {
                                 Surface(
                                     color = if (isDark) Color(0xFF211014) else Color(0xFFFEF2F2),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = innerRowShape,
                                     border = BorderStroke(1.dp, VelorixCrimson.copy(alpha = 0.42f)),
                                     modifier = Modifier
                                         .weight(1f)
@@ -1170,7 +1187,7 @@ fun ProfileAndTicketsScreen(
 
                                 Surface(
                                     color = innerBg,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = innerRowShape,
                                     border = BorderStroke(1.dp, cardBorder),
                                     modifier = Modifier
                                         .weight(1f)
@@ -1215,7 +1232,7 @@ fun ProfileAndTicketsScreen(
                                 )
                                 Surface(
                                     color = Color(0xFF1A1407),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = innerTileShape,
                                     border = BorderStroke(1.dp, VelorixGold.copy(alpha = 0.45f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1229,7 +1246,7 @@ fun ProfileAndTicketsScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(38.dp)
-                                                .clip(RoundedCornerShape(11.dp))
+                                                .clip(innerTesterIconShape)
                                                 .background(VelorixGold.copy(alpha = 0.16f)),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -1239,7 +1256,7 @@ fun ProfileAndTicketsScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 Text("System Situation Tester", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                                Surface(color = VelorixGold, shape = RoundedCornerShape(6.dp)) {
+                                                Surface(color = VelorixGold, shape = innerTesterTagShape) {
                                                     Text(
                                                         text = "LIVE UI",
                                                         color = Color.Black,
@@ -1277,7 +1294,7 @@ fun ProfileAndTicketsScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(aboutCardIconShape)
                                             .background(Color.White.copy(alpha = 0.08f)),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1375,7 +1392,7 @@ fun ProfileAndTicketsScreen(
                                     },
                                     border = BorderStroke(1.dp, cardBorder),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = textPrimary),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = innerRowShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
@@ -1390,7 +1407,7 @@ fun ProfileAndTicketsScreen(
                                     onClick = onSignOut,
                                     border = BorderStroke(1.dp, cardBorder),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = textPrimary),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = innerRowShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
@@ -1405,7 +1422,7 @@ fun ProfileAndTicketsScreen(
                                     onClick = { showDeleteConfirm = true },
                                     border = BorderStroke(1.dp, VelorixCrimson.copy(alpha = 0.55f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VelorixCrimson),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = innerRowShape,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
@@ -1600,7 +1617,7 @@ private fun ProfileInfoFieldRow(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = concentricShape(outerRadius = 22.dp, padding = 18.dp, borderWidth = 1.dp, desiredRadius = 12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = VelorixRoyalBlueBright,
                     unfocusedBorderColor = borderColor,
@@ -1718,7 +1735,7 @@ fun SituationGateOverlay(
                 Button(
                     onClick = onSignOut,
                     colors = ButtonDefaults.buttonColors(containerColor = VelorixIndigo, contentColor = Color.White),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = concentricShape(outerRadius = 24.dp, padding = 24.dp, borderWidth = 1.5.dp, desiredRadius = 14.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     Text(primaryButtonLabel, fontWeight = FontWeight.Bold)

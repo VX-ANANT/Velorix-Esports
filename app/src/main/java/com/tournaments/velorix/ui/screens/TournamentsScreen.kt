@@ -83,6 +83,7 @@ import com.tournaments.velorix.ui.components.VelorixSlidingTabs
 import com.tournaments.velorix.ui.components.VelorixTextsRevealLine
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCyan
@@ -627,11 +628,16 @@ private fun EnrolledMatchCampaignCard(
         label = "checkin_text"
     )
 
-    val shape = RoundedCornerShape(22.dp)
+    val cardContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 0.5.dp) }
+    val cardPadding = 16.dp
+    val shape = RoundedCornerShape(cardContainer.outerRadius)
+    val chipShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 8.dp) }
+    val thumbShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 14.dp) }
+    val ctaShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 12.dp) }
     Surface(
         color = cardBg,
         shape = shape,
-        border = BorderStroke(0.5.dp, cardBorder),
+        border = BorderStroke(cardContainer.borderWidth, cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
@@ -639,7 +645,7 @@ private fun EnrolledMatchCampaignCard(
             .testTag("enrolled_match_card_${tournament.id}")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(cardPadding),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Row(
@@ -653,7 +659,7 @@ private fun EnrolledMatchCampaignCard(
                 ) {
                     Surface(
                         color = blueChipBg,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = chipShape
                     ) {
                         Text(
                             text = shortCode,
@@ -666,7 +672,7 @@ private fun EnrolledMatchCampaignCard(
 
                     Surface(
                         color = if (isDark) Color.White else Color(0xFF000000),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = chipShape
                     ) {
                         Text(
                             text = shortGameLabel,
@@ -688,11 +694,11 @@ private fun EnrolledMatchCampaignCard(
 
                 Surface(
                     color = mintBg,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = chipShape,
                     border = BorderStroke(0.5.dp, mintColor.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(chipShape)
                         .clickable(onClick = onOpenPass)
                         .testTag("match_card_pass_badge_${tournament.id}")
                 ) {
@@ -714,9 +720,9 @@ private fun EnrolledMatchCampaignCard(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(thumbShape)
                         .background(btnSecondaryBg)
-                        .border(0.5.dp, cardBorder, RoundedCornerShape(14.dp))
+                        .border(0.5.dp, cardBorder, thumbShape)
                 ) {
                     val thumbContext = LocalContext.current
                     val artworkModel = remember(tournament.bannerUrl) {
@@ -804,7 +810,7 @@ private fun EnrolledMatchCampaignCard(
                     Box(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(chipShape)
                             .clickable(onClick = onCopyCredentials)
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
@@ -825,13 +831,13 @@ private fun EnrolledMatchCampaignCard(
             ) {
                 Surface(
                     color = checkInBg,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ctaShape,
                     border = BorderStroke(0.5.dp, checkInBorder),
                     modifier = Modifier
                         .weight(1.45f)
                         .minimumInteractiveComponentSize()
                         .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(ctaShape)
                         .clickable { onToggleCheckIn(!participant.checkedIn) }
                         .testTag("match_card_checkin_${tournament.id}")
                 ) {
@@ -862,13 +868,13 @@ private fun EnrolledMatchCampaignCard(
 
                 Surface(
                     color = btnSecondaryBg,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ctaShape,
                     border = BorderStroke(0.5.dp, btnSecondaryBorder),
                     modifier = Modifier
                         .weight(0.95f)
                         .minimumInteractiveComponentSize()
                         .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(ctaShape)
                         .clickable(onClick = onInviteSquad)
                         .testTag("match_card_invite_${tournament.id}")
                 ) {

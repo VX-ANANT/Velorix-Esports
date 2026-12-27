@@ -104,6 +104,8 @@ import com.tournaments.velorix.data.SystemAppConfig
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.VelorixLiquidSlider
 import com.tournaments.velorix.ui.components.VelorixLiquidToggle
+import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.concentricShape
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixAmethyst
@@ -138,11 +140,12 @@ fun VelorixAppearanceThemeControls(
     val textPrimary = MaterialTheme.colorScheme.onSurface
     val textMuted = MaterialTheme.colorScheme.onSurfaceVariant
 
+    val tileShape = remember { concentricShape(outerRadius = 22.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 16.dp) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // System Match Toggle Row
         Surface(
             color = tileBg,
-            shape = RoundedCornerShape(16.dp),
+            shape = tileShape,
             border = BorderStroke(1.dp, borderNormal),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -217,7 +220,7 @@ fun VelorixAppearanceThemeControls(
                 val selected = themeMode.equals(key, ignoreCase = true)
                 Surface(
                     color = if (selected) tileActiveBg else tileBg,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = tileShape,
                     border = BorderStroke(if (selected) 1.6.dp else 1.dp, if (selected) borderActive else borderNormal),
                     modifier = Modifier
                         .weight(1f)
@@ -377,12 +380,15 @@ private fun EcosystemShowcaseCard(
     onAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardContainer = remember { ConcentricContainer(outerRadius = 20.dp, borderWidth = 1.dp) }
+    val cardShape = RoundedCornerShape(cardContainer.outerRadius)
+    val playIconShape = remember(cardContainer) { cardContainer.shape(padding = 16.dp, desiredRadius = 13.dp) }
     Surface(
         color = Color.Transparent,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, spec.borderColor),
+        shape = cardShape,
+        border = BorderStroke(cardContainer.borderWidth, spec.borderColor),
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(cardShape)
             .background(Brush.verticalGradient(spec.bgColors))
             .clickable(onClick = onAction)
     ) {
@@ -419,9 +425,9 @@ private fun EcosystemShowcaseCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(playIconShape)
                     .background(spec.ctaColor.copy(alpha = 0.18f))
-                    .border(1.dp, spec.ctaColor.copy(alpha = 0.4f), RoundedCornerShape(13.dp)),
+                    .border(1.dp, spec.ctaColor.copy(alpha = 0.4f), playIconShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -840,6 +846,18 @@ fun AppSettingsAndInfoScreen(
 
     val settingsMetrics = rememberVelorixDisplayMetrics()
     val settingsStatusBarTop = velorixStatusBarTopPadding()
+    val settingsCardContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.dp) }
+    val innerTileRadius = remember(settingsCardContainer) { settingsCardContainer.radius(padding = 16.dp, desiredRadius = 16.dp) }
+    val innerTileShape = RoundedCornerShape(innerTileRadius)
+    val innerTileNestedContainer = remember(innerTileRadius) { ConcentricContainer(outerRadius = innerTileRadius, borderWidth = 1.dp) }
+    val innerLiquidIconShape = remember(innerTileNestedContainer) { innerTileNestedContainer.shape(padding = 13.dp, desiredRadius = 11.dp) }
+    val innerLiquidBadgeShape = remember(innerTileNestedContainer) { innerTileNestedContainer.shape(padding = 13.dp, desiredRadius = 6.dp) }
+    val innerClearBtnShape = remember(settingsCardContainer) { settingsCardContainer.shape(padding = 16.dp, desiredRadius = 14.dp) }
+    val innerLegalRowRadius = remember(settingsCardContainer) { settingsCardContainer.radius(padding = 12.dp, desiredRadius = 14.dp) }
+    val innerLegalRowShape = RoundedCornerShape(innerLegalRowRadius)
+    val innerLegalIconShape = remember(innerLegalRowRadius) {
+        ConcentricContainer(outerRadius = innerLegalRowRadius, borderWidth = 1.dp).shape(padding = 12.dp, desiredRadius = 10.dp)
+    }
 
     Box(
         modifier = Modifier
@@ -954,7 +972,7 @@ fun AppSettingsAndInfoScreen(
 
                     Surface(
                         color = if (isDark) Color(0xFF13161E) else Color(0xFFF8FAFC),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = innerTileShape,
                         border = BorderStroke(1.dp, cardBorder),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1021,7 +1039,7 @@ fun AppSettingsAndInfoScreen(
 
                     Surface(
                         color = if (isDark) Color(0xFF14111D) else Color(0xFFFDF2F8),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = innerTileShape,
                         border = BorderStroke(1.dp, VelorixMagenta.copy(alpha = 0.34f)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1035,7 +1053,7 @@ fun AppSettingsAndInfoScreen(
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp))
+                                    .clip(innerLiquidIconShape)
                                     .background(Brush.linearGradient(listOf(VelorixMagenta.copy(alpha = 0.35f), VelorixAmethyst.copy(alpha = 0.25f)))),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1045,7 +1063,7 @@ fun AppSettingsAndInfoScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text("Liquid Glass (Beta)", color = textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Surface(color = VelorixMagenta.copy(alpha = 0.2f), shape = RoundedCornerShape(6.dp)) {
+                                    Surface(color = VelorixMagenta.copy(alpha = 0.2f), shape = innerLiquidBadgeShape) {
                                         Text(
                                             text = "NEW",
                                             color = VelorixMagenta,
@@ -1067,7 +1085,7 @@ fun AppSettingsAndInfoScreen(
                     // Performance & Refresh Rate Sub-Screen Entry Row
                     Surface(
                         color = if (isDark) Color(0xFF121215) else Color.White,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = innerTileShape,
                         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE4E7EC)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1096,7 +1114,7 @@ fun AppSettingsAndInfoScreen(
                     // Settings -> Language (opens 1:1 BitChord AppLanguageDialog)
                     Surface(
                         color = if (isDark) Color(0xFF121215) else Color.White,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = innerTileShape,
                         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE4E7EC)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1350,7 +1368,7 @@ fun AppSettingsAndInfoScreen(
                         },
                         border = BorderStroke(1.dp, cardBorder),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = textPrimary),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = innerClearBtnShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
@@ -1464,7 +1482,7 @@ fun AppSettingsAndInfoScreen(
                     VELORIX_LEGAL_ROWS.forEach { row ->
                         Surface(
                             color = if (isDark) Color(0xFF13161E) else Color(0xFFF8FAFC),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = innerLegalRowShape,
                             border = BorderStroke(1.dp, cardBorder),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1477,7 +1495,7 @@ fun AppSettingsAndInfoScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(34.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(innerLegalIconShape)
                                         .background(row.accent.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1560,7 +1578,7 @@ private fun AboutIconRow(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(concentricShape(outerRadius = 20.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 10.dp))
                 .background(accent.copy(alpha = 0.13f)),
             contentAlignment = Alignment.Center
         ) {
@@ -1598,7 +1616,7 @@ private fun AboutVectorRow(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(concentricShape(outerRadius = 20.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 10.dp))
                 .background(accent.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
@@ -1632,7 +1650,7 @@ private fun SettingsOutlineLinkCard(
 ) {
     Surface(
         color = containerColor,
-        shape = RoundedCornerShape(16.dp),
+        shape = concentricShape(outerRadius = 22.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 16.dp),
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
             .fillMaxWidth()
@@ -1664,7 +1682,7 @@ private fun SettingsActionTile(
     val isDark = LocalVelorixDarkTheme.current
     Surface(
         color = if (isDark) Color(0xFF13161E) else Color(0xFFF8FAFC),
-        shape = RoundedCornerShape(16.dp),
+        shape = concentricShape(outerRadius = 22.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 16.dp),
         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE4E7EC)),
         modifier = Modifier
             .fillMaxWidth()

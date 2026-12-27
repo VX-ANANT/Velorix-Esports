@@ -81,6 +81,8 @@ import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixMint
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
@@ -183,9 +185,13 @@ fun UpiPaymentQrDialog(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 13.dp))
                             .background(velorixModalTile())
-                            .border(1.dp, velorixModalBorder(), RoundedCornerShape(13.dp)),
+                            .border(
+                                1.dp,
+                                velorixModalBorder(),
+                                VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 13.dp)
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -231,7 +237,7 @@ fun UpiPaymentQrDialog(
             // Payable Amount Card
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(18.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 18.dp),
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -272,9 +278,10 @@ fun UpiPaymentQrDialog(
             Spacer(Modifier.height(14.dp))
 
             // Mode Segmented Switcher (Scan UPI QR | Open UPI App)
+            val modeSwitchRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 16.dp)
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(modeSwitchRadius),
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -321,9 +328,11 @@ fun UpiPaymentQrDialog(
                 )
             } else if (payMode == UpiPayMode.SCAN_QR) {
                 // Universal UPI QR Card (matches screenshots media_4 & media_6)
+                val qrCardRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 22.dp)
+                val qrCardContainer = ConcentricContainer(outerRadius = qrCardRadius, borderWidth = 1.dp)
                 Surface(
                     color = velorixModalTile(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(qrCardRadius),
                     border = BorderStroke(1.dp, velorixModalHairline()),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -374,7 +383,7 @@ fun UpiPaymentQrDialog(
                             Box(
                                 modifier = Modifier
                                     .size(240.dp)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(qrCardContainer.shape(padding = 16.dp, desiredRadius = 20.dp))
                                     .background(Color.White)
                                     .padding(14.dp),
                                 contentAlignment = Alignment.Center
@@ -401,7 +410,7 @@ fun UpiPaymentQrDialog(
                         // Merchant VPA Copy Pill
                         Surface(
                             color = velorixModalTile(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 12.dp),
                             border = BorderStroke(1.dp, velorixModalHairline()),
                             modifier = Modifier
                                 .clickable {
@@ -439,7 +448,7 @@ fun UpiPaymentQrDialog(
                         ) {
                             Surface(
                                 color = velorixModalTile(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 14.dp),
                                 border = BorderStroke(1.dp, velorixModalBorder()),
                                 modifier = Modifier
                                     .weight(1f)
@@ -459,7 +468,7 @@ fun UpiPaymentQrDialog(
 
                             Surface(
                                 color = VelorixMint,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 14.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -521,7 +530,7 @@ fun UpiPaymentQrDialog(
                             containerColor = VelorixMint,
                             contentColor = Color.Black
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
@@ -543,7 +552,7 @@ fun UpiPaymentQrDialog(
                     // Dedicated FamPay Button
                     Surface(
                         color = velorixModalTile(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                         border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -562,7 +571,7 @@ fun UpiPaymentQrDialog(
                     // Emerald-Outlined Bank-Limit Bypass Toggle Pill
                     Surface(
                         color = if (universalSafeMode) VelorixEmerald.copy(alpha = 0.08f) else velorixModalTile(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                         border = BorderStroke(
                             1.2.dp,
                             if (universalSafeMode) VelorixMint else velorixModalBorder()
@@ -601,7 +610,7 @@ fun UpiPaymentQrDialog(
                     // Copy UPI ID Pill
                     Surface(
                         color = velorixModalTile(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                         border = BorderStroke(1.dp, velorixModalBorder()),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -659,7 +668,7 @@ fun UpiPaymentQrDialog(
             // Auto-Verify Notice Card
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -707,7 +716,7 @@ fun UpiPaymentQrDialog(
                     containerColor = velorixModalCtaBg(),
                     contentColor = velorixModalCtaInk()
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -740,7 +749,7 @@ fun UpiPaymentQrDialog(
             // Dark Cancel Payment & Return Button
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(14.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 border = BorderStroke(1.dp, velorixModalBorder()),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -795,7 +804,7 @@ fun UpiPaymentQrDialog(
                         label = { Text("12-Digit UPI UTR Number", fontSize = 12.sp) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = VelorixMint,
                             unfocusedBorderColor = velorixModalBorder(),
@@ -810,7 +819,7 @@ fun UpiPaymentQrDialog(
                         onClick = { onSubmitUtr(utrInput) },
                         enabled = !isBusy && utrInput.length == 12,
                         colors = ButtonDefaults.buttonColors(containerColor = VelorixMint, contentColor = Color.Black),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
@@ -931,7 +940,7 @@ private fun UpiModeTab(
 ) {
     Surface(
         color = if (selected) velorixModalTile() else Color.Transparent,
-        shape = RoundedCornerShape(12.dp),
+        shape = concentricShape(outerRadius = 14.dp, padding = 4.dp, borderWidth = 1.dp),
         border = if (selected) BorderStroke(1.dp, velorixModalBorder()) else null,
         modifier = modifier
             .height(48.dp)
@@ -1002,9 +1011,11 @@ private fun PaymentProcessingTrackerCard(
     )
     val elapsedLabel = String.format(Locale.US, "00:%02ds", elapsedSec % 60)
 
+    val trackerRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 22.dp)
+    val trackerContainer = ConcentricContainer(outerRadius = trackerRadius, borderWidth = 1.dp)
     Surface(
         color = velorixModalTile(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(trackerRadius),
         border = BorderStroke(1.dp, velorixModalBorder()),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1067,7 +1078,7 @@ private fun PaymentProcessingTrackerCard(
             // Geometric Animated Verification Banner
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(18.dp),
+                shape = trackerContainer.shape(padding = 16.dp, desiredRadius = 18.dp),
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1160,7 +1171,7 @@ private fun PaymentProcessingTrackerCard(
             // 3-Step Verification Checklist
             Surface(
                 color = velorixModalTile(),
-                shape = RoundedCornerShape(16.dp),
+                shape = trackerContainer.shape(padding = 16.dp, desiredRadius = 16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(

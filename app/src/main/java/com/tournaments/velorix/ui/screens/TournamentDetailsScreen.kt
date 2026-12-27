@@ -188,6 +188,7 @@ import com.tournaments.velorix.ui.components.backdrop.backdrops.layerBackdrop
 import com.tournaments.velorix.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.OrbitronFont
@@ -1107,16 +1108,24 @@ fun TournamentDetailsScreen(
                                 ) {
                                     if (myParticipant != null) {
                                         val checked = myParticipant.checkedIn
+                                        val slotNum = myParticipant.slotNumber
+                                        val animatedCheckInTint by animateColorAsState(
+                                            targetValue = if (checked) VelorixArenaAccents.Emerald else Color(0xFF0A6CFF),
+                                            animationSpec = VeloRixMotion.defaultEffects(),
+                                            label = "check_in_btn_tint"
+                                        )
                                         GlassActionButton(
                                             label = "Check In",
                                             pendingLabel = "Checking In",
                                             successLabel = "Checked In",
+                                            successPendingLabel = "Checking Out",
                                             errorLabel = "Retry Check In",
                                             material = GlassActionMaterial.TINTED,
                                             size = GlassActionSize.MD,
-                                            tintColor = if (checked) VelorixArenaAccents.Emerald else Color(0xFF0A6CFF),
+                                            tintColor = animatedCheckInTint,
                                             contentColor = Color.White,
                                             initialSuccess = checked,
+                                            allowClickOnSuccess = true,
                                             resetKey = tournament.id,
                                             sweep = GlassSweepConfig(
                                                 from = GlassSweepFrom.CENTER,
@@ -1131,7 +1140,7 @@ fun TournamentDetailsScreen(
                                                     )
                                                 }
                                                 glassToaster.success(
-                                                    title = "Checked In • Slot #${myParticipant.slotNumber}",
+                                                    title = "Checked In • Slot #$slotNum",
                                                     description = "You're locked and ready for ${tournament.title}."
                                                 )
                                             },
@@ -1139,6 +1148,15 @@ fun TournamentDetailsScreen(
                                                 VelorixUtils.performSuccessHaptic(view)
                                                 onToggleCheckIn(true)
                                                 delay(420L)
+                                            },
+                                            onSuccessClick = {
+                                                VelorixUtils.performTactileTick(view)
+                                                onToggleCheckIn(false)
+                                                delay(360L)
+                                                glassToaster.info(
+                                                    title = "Checked Out • Slot #$slotNum",
+                                                    description = "Your check-in status has been cleared."
+                                                )
                                             },
                                             modifier = Modifier
                                                 .weight(1.35f)
@@ -2124,17 +2142,18 @@ private fun CredentialTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(14.dp),
     onCopy: () -> Unit
 ) {
     val isDark = LocalVelorixDarkTheme.current
     val tilePress = remember { MutableInteractionSource() }
     Surface(
         color = if (isDark) Color(0xCC0B1114) else Color.White,
-        shape = RoundedCornerShape(14.dp),
+        shape = shape,
         border = BorderStroke(1.dp, (if (isDark) VelorixArenaAccents.Cyan else Color(0xFF0284C7)).copy(alpha = 0.38f)),
         modifier = modifier
             .velorixPressSpringScale(tilePress, 0.95f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .clickable(interactionSource = tilePress, indication = null, onClick = onCopy)
     ) {
         Row(
@@ -2184,16 +2203,20 @@ private fun JoinedPlayerRosterCard(
         }
     }
 
+    val rosterContainer = remember { ConcentricContainer(outerRadius = 18.dp, borderWidth = 1.dp) }
+    val rosterShape = RoundedCornerShape(rosterContainer.outerRadius)
+    val slotBadgeShape = remember(rosterContainer) { rosterContainer.shape(padding = 12.dp, desiredRadius = 9.dp) }
+
     Surface(
         color = panelSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = rosterShape,
         border = BorderStroke(
-            1.dp,
+            rosterContainer.borderWidth,
             if (isMe) VelorixArenaAccents.Emerald.copy(alpha = 0.35f) else panelBorder
         ),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(rosterShape)
             .clickable(onClick = onClick)
             .testTag("joined_player_card_${participant.slotNumber}")
     ) {
@@ -2274,7 +2297,7 @@ private fun JoinedPlayerRosterCard(
 
             Surface(
                 color = if (LocalVelorixDarkTheme.current) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                shape = RoundedCornerShape(9.dp)
+                shape = slotBadgeShape
             ) {
                 Text(
                     text = "#${participant.slotNumber}",
@@ -2419,7 +2442,13 @@ private fun ExpandableRoomVaultFloatingCard(
             accentSecondary.copy(alpha = 0.88f)
         )
     )
-    val shape = RoundedCornerShape(22.dp)
+    val vaultContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 1.3.dp) }
+    val shape = RoundedCornerShape(vaultContainer.outerRadius)
+    val vaultTileShape = remember(vaultContainer) { vaultContainer.shape(padding = 14.dp, desiredRadius = 14.dp) }
+    val vaultWaitRadius = remember(vaultContainer) { vaultContainer.radius(padding = 14.dp, desiredRadius = 16.dp) }
+    val vaultWaitContainer = remember(vaultWaitRadius) { ConcentricContainer(outerRadius = vaultWaitRadius, borderWidth = 1.dp) }
+    val vaultWaitShape = RoundedCornerShape(vaultWaitRadius)
+    val vaultWaitBtnShape = remember(vaultWaitContainer) { vaultWaitContainer.shape(padding = 14.dp, desiredRadius = 14.dp) }
     val copyBothPress = remember { MutableInteractionSource() }
     val launchPress = remember { MutableInteractionSource() }
     val checkAgainPress = remember { MutableInteractionSource() }
@@ -2429,7 +2458,7 @@ private fun ExpandableRoomVaultFloatingCard(
             .fillMaxWidth()
             .clip(shape)
             .background(if (isDark) Color(0xFA080D10) else Color(0xFCFFFFFF))
-            .border(1.3.dp, borderBrush, shape)
+            .border(vaultContainer.borderWidth, borderBrush, shape)
             .velorixCardResize()
             .testTag("expandable_room_vault_card")
     ) {
@@ -2628,12 +2657,14 @@ private fun ExpandableRoomVaultFloatingCard(
                                         label = "ROOM ID",
                                         value = tournament.roomId,
                                         modifier = Modifier.weight(1f),
+                                        shape = vaultTileShape,
                                         onCopy = onCopyCredentials
                                     )
                                     CredentialTile(
                                         label = "PASSWORD",
                                         value = tournament.roomPassword.ifBlank { "OPEN" },
                                         modifier = Modifier.weight(1f),
+                                        shape = vaultTileShape,
                                         onCopy = onCopyCredentials
                                     )
                                 }
@@ -2643,13 +2674,13 @@ private fun ExpandableRoomVaultFloatingCard(
                                 ) {
                                     Surface(
                                         color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = vaultTileShape,
                                         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)),
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(44.dp)
                                             .velorixPressSpringScale(copyBothPress, 0.955f)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(vaultTileShape)
                                             .clickable(interactionSource = copyBothPress, indication = null, onClick = onCopyCredentials)
                                     ) {
                                         Row(
@@ -2664,12 +2695,12 @@ private fun ExpandableRoomVaultFloatingCard(
                                     }
                                     Surface(
                                         color = if (isDark) Color.White else Color(0xFF0F172A),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = vaultTileShape,
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(44.dp)
                                             .velorixPressSpringScale(launchPress, 0.955f)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(vaultTileShape)
                                             .velorixShimmerSweep(
                                                 enabled = true,
                                                 sweepColor = VelorixArenaAccents.Cyan.copy(alpha = 0.24f),
@@ -2693,7 +2724,7 @@ private fun ExpandableRoomVaultFloatingCard(
                         } else {
                             Surface(
                                 color = if (isDark) Color(0xFF101316) else Color(0xFFFFFBEB),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = vaultWaitShape,
                                 border = BorderStroke(1.dp, VelorixArenaAccents.Gold.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -2748,13 +2779,13 @@ private fun ExpandableRoomVaultFloatingCard(
                                     }
                                     Surface(
                                         color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = vaultWaitBtnShape,
                                         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(44.dp)
                                             .velorixPressSpringScale(checkAgainPress, 0.96f)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(vaultWaitBtnShape)
                                             .clickable(interactionSource = checkAgainPress, indication = null, onClick = onCheckAgain)
                                             .testTag("vault_check_again_button")
                                     ) {

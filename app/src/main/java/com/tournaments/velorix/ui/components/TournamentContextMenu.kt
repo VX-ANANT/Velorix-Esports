@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.concentricContinuousShape
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -393,7 +394,7 @@ private fun QuickIconStripItem(
 ) {
     Column(
         modifier = modifier
-            .clip(ContinuousCornerShape(CornerSize(16.dp), CornerSize(16.dp), CornerSize(16.dp), CornerSize(16.dp)))
+            .clip(concentricContinuousShape(outerRadius = 28.dp, padding = 8.dp, borderWidth = 1.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 4.dp)
             .testTag(testTag),

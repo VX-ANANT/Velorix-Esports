@@ -62,6 +62,7 @@ import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 
 enum class WalletCardTheme(
     val shortName: String,
@@ -274,7 +275,7 @@ fun WithdrawWinningsBitChordModal(
                 onValueChange = { upiInput = it.take(64) },
                 label = { Text("UPI ID (e.g. name@okhdfc)", fontSize = 12.sp) },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     unfocusedBorderColor = velorixModalBorder(),
@@ -332,7 +333,7 @@ fun WithdrawWinningsBitChordModal(
                 placeholder = { Text("Amount (VT) - Min 50", color = VelorixTextSecondary) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     unfocusedBorderColor = velorixModalBorder(),
@@ -450,7 +451,7 @@ fun ConvertTokensBitChordModal(
                 label = { Text("Tokens to Convert", fontSize = 12.sp) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(16.dp),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     unfocusedBorderColor = velorixModalBorder(),
@@ -590,13 +591,13 @@ fun CardInfoSettingsBitChordModal(
                 Box(
                     modifier = Modifier
                         .size(width = 96.dp, height = 58.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp))
                         .background(
                             Brush.linearGradient(
                                 listOf(selectedTheme.cardBaseColor, selectedTheme.cardGlowColor)
                             )
                         )
-                        .border(0.8.dp, velorixModalBorder(), RoundedCornerShape(10.dp))
+                        .border(0.8.dp, velorixModalBorder(), VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 10.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
@@ -627,7 +628,7 @@ fun CardInfoSettingsBitChordModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(26.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(concentricShape(outerRadius = 28.dp, padding = VelorixModalContentPadding, borderWidth = 1.dp, desiredRadius = 8.dp))
                         .background(velorixModalTile())
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.CenterStart

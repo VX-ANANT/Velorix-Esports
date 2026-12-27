@@ -85,6 +85,7 @@ import com.tournaments.velorix.ui.theme.VelorixIndigo
 import com.tournaments.velorix.ui.theme.VelorixMagenta
 import com.tournaments.velorix.ui.theme.VelorixTextPrimary
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -783,7 +784,12 @@ fun VelorixGenesisGiftOverlay(
                             Button(
                                 onClick = onDismiss,
                                 colors = ButtonDefaults.buttonColors(containerColor = VelorixIndigo, contentColor = Color.White),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = concentricShape(
+                                    outerRadius = 28.dp,
+                                    padding = 24.dp,
+                                    borderWidth = 1.8.dp,
+                                    desiredRadius = 14.dp
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)

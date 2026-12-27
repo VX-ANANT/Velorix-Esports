@@ -67,6 +67,7 @@ import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.screens.ProfileAvatarImage
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.theme.concentricContinuousShape
 import kotlinx.coroutines.launch
 
 /**
@@ -271,7 +272,7 @@ fun BitChordAccountPopup(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(ContinuousCornerShape(CornerSize(18.dp), CornerSize(18.dp), CornerSize(18.dp), CornerSize(18.dp)))
+                        .clip(concentricContinuousShape(outerRadius = 28.dp, padding = 22.dp, borderWidth = 1.dp))
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             onDismiss()
@@ -422,7 +423,7 @@ private fun BitChordPopupActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .clip(ContinuousCornerShape(CornerSize(14.dp), CornerSize(14.dp), CornerSize(14.dp), CornerSize(14.dp)))
+            .clip(concentricContinuousShape(outerRadius = 28.dp, padding = 22.dp, borderWidth = 1.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp)
             .testTag(testTag),

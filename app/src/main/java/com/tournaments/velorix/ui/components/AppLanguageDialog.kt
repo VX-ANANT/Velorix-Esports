@@ -56,6 +56,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.os.LocaleListCompat
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
+import com.tournaments.velorix.ui.theme.concentricContinuousShape
 
 data class VelorixLanguageOption(
     val tag: String,
@@ -125,7 +126,7 @@ fun AppLanguageDialog(
 
     var selectedTag by remember(visible) { mutableStateOf(AppLanguagePreferences.savedTag(context)) }
     val cardShape = remember { ContinuousCornerShape(28.dp) }
-    val rowShape = remember { ContinuousCornerShape(16.dp) }
+    val rowShape = remember { concentricContinuousShape(outerRadius = 28.dp, padding = 20.dp, borderWidth = 1.dp) }
     val ctaShape = remember { ContinuousCornerShape(percent = 50) }
     val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
     val textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF64748B)

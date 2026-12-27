@@ -58,7 +58,9 @@ import androidx.compose.ui.unit.sp
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlin.math.abs
 
 private val SettledCardBg = Color(0xFF0B0D10)
@@ -159,7 +161,16 @@ fun SettledMatchCard(
         if (sortedStandings.isNotEmpty()) sortedStandings.size else tournament.filledSlots
     }
 
-    val cardShape = RoundedCornerShape(20.dp)
+    val cardContainer = remember { ConcentricContainer(outerRadius = 20.dp, borderWidth = 1.dp) }
+    val cardShape = remember { RoundedCornerShape(20.dp) }
+    val innerBadgeShape = remember { cardContainer.shape(padding = 16.dp, desiredRadius = 8.dp) }
+    val innerStripShape = remember { cardContainer.shape(padding = 16.dp, desiredRadius = 14.dp) }
+    val accordionContainer = remember {
+        ConcentricContainer(
+            outerRadius = cardContainer.radius(padding = 16.dp, desiredRadius = 14.dp),
+            borderWidth = 1.dp
+        )
+    }
     Surface(
         color = SettledCardBg,
         shape = cardShape,
@@ -182,7 +193,7 @@ fun SettledMatchCard(
             ) {
                 Surface(
                     color = SettledBadgeBg,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = innerBadgeShape,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
                 ) {
                     Text(
@@ -197,7 +208,7 @@ fun SettledMatchCard(
 
                 Surface(
                     color = SettledBadgeBg,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = innerBadgeShape,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
                 ) {
                     Text(
@@ -316,7 +327,7 @@ fun SettledMatchCard(
             // Row 4: Personal Result Strip
             Surface(
                 color = SettledRowBg,
-                shape = RoundedCornerShape(14.dp),
+                shape = innerStripShape,
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -370,13 +381,13 @@ fun SettledMatchCard(
             // Row 5: Expandable Leaderboard Accordion Header Button
             Surface(
                 color = SettledRowBg,
-                shape = RoundedCornerShape(14.dp),
+                shape = innerStripShape,
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp)
                     .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(innerStripShape)
                     .clickable {
                         VelorixUtils.performTactileTick(view)
                         val nextExpanded = !expanded
@@ -438,7 +449,7 @@ fun SettledMatchCard(
             ) {
                 Surface(
                     color = SettledAccordionTableBg,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = innerStripShape,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -620,7 +631,7 @@ fun SettledMatchCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(accordionContainer.shape(padding = 12.dp, desiredRadius = 10.dp))
                                 .clickable(onClick = onOpenDetails)
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.Center,

@@ -86,6 +86,7 @@ import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixEmerald
 import com.tournaments.velorix.ui.theme.VelorixGold
 import com.tournaments.velorix.ui.theme.VelorixIndigo
+import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -232,10 +233,21 @@ fun VelorixInteractiveEmptyState(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val stageShape = if (showContainer) {
+                concentricShape(
+                    outerRadius = 24.dp,
+                    padding = if (compact) 16.dp else 22.dp,
+                    borderWidth = 1.dp,
+                    desiredRadius = 18.dp
+                )
+            } else {
+                RoundedCornerShape(18.dp)
+            }
             InteractiveSceneHost(
                 variant = variant,
                 palette = palette,
                 stageHeight = if (compact) 152.dp else 188.dp,
+                stageShape = stageShape,
                 hint = resolvedHint
             )
 
@@ -347,6 +359,7 @@ private fun InteractiveSceneHost(
     variant: VelorixEmptyVariant,
     palette: EmptyStagePalette,
     stageHeight: Dp,
+    stageShape: RoundedCornerShape,
     hint: String
 ) {
     val context = LocalContext.current
@@ -372,7 +385,7 @@ private fun InteractiveSceneHost(
         modifier = Modifier
             .fillMaxWidth()
             .height(stageHeight)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(stageShape)
             .testTag("empty_state_stage_${variant.name.lowercase()}"),
         contentAlignment = Alignment.Center
     ) {

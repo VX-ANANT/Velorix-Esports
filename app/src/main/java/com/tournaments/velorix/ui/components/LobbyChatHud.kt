@@ -73,8 +73,11 @@ import com.tournaments.velorix.data.LobbyChatMessage
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.OrbitronFont
+import com.tournaments.velorix.ui.theme.concentricRadius
+import com.tournaments.velorix.ui.theme.concentricShape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -140,7 +143,12 @@ fun LobbyChatHudCard(
     val showBotCard = (chatFilter == "ALL" || chatFilter == "PINNED") &&
         (searchQuery.isBlank() || "velorix lobby bot room id rules".contains(searchQuery, ignoreCase = true))
 
-    val outerShape = RoundedCornerShape(24.dp)
+    val outerContainer = remember { ConcentricContainer(outerRadius = 24.dp, borderWidth = 1.dp) }
+    val outerShape = remember { RoundedCornerShape(24.dp) }
+    val innerControlShape = remember { outerContainer.shape(padding = 16.dp, desiredRadius = 14.dp) }
+    val innerFeedRadius = remember { outerContainer.radius(padding = 16.dp, desiredRadius = 20.dp) }
+    val innerFeedShape = remember { RoundedCornerShape(innerFeedRadius) }
+    val innerComposerShape = remember { outerContainer.shape(padding = 16.dp, desiredRadius = 18.dp) }
 
     Box(
         modifier = modifier
@@ -177,12 +185,12 @@ fun LobbyChatHudCard(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(innerControlShape)
                             .background(Color(0xFF0E1B20))
                             .border(
                                 1.dp,
                                 Color(0xFF06B6D4).copy(alpha = 0.35f),
-                                RoundedCornerShape(14.dp)
+                                innerControlShape
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -287,9 +295,9 @@ fun LobbyChatHudCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(innerControlShape)
                         .background(Color(0xFF081215))
-                        .border(1.dp, Color(0xFF06B6D4).copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .border(1.dp, Color(0xFF06B6D4).copy(alpha = 0.35f), innerControlShape)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -377,9 +385,9 @@ fun LobbyChatHudCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(innerFeedShape)
                     .background(Color(0xD905090B))
-                    .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.06f), innerFeedShape)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -416,7 +424,8 @@ fun LobbyChatHudCard(
                 if (showBotCard) {
                     VeloRixLobbyBotCard(
                         tournament = tournament,
-                        participantCount = participantsCount
+                        participantCount = participantsCount,
+                        outerFeedRadius = innerFeedRadius
                     )
                 }
 
@@ -436,6 +445,7 @@ fun LobbyChatHudCard(
                         HudPlayerMessageBubble(
                             message = msg,
                             isMine = isMine,
+                            outerFeedRadius = innerFeedRadius,
                             fireReacted = reactedChips[fireKey] == true,
                             targetReacted = reactedChips[targetKey] == true,
                             onToggleFire = {
@@ -495,9 +505,9 @@ fun LobbyChatHudCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(innerComposerShape)
                         .background(Color(0xFF081215))
-                        .border(1.dp, composerBorder, RoundedCornerShape(18.dp))
+                        .border(1.dp, composerBorder, innerComposerShape)
                         .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -573,16 +583,23 @@ fun LobbyChatHudCard(
 @Composable
 private fun VeloRixLobbyBotCard(
     tournament: Tournament,
-    participantCount: Int
+    participantCount: Int,
+    outerFeedRadius: androidx.compose.ui.unit.Dp = 20.dp
 ) {
     val unlocked = tournament.roomId.isNotBlank()
+    val botCardShape = concentricShape(
+        outerRadius = outerFeedRadius,
+        padding = 14.dp,
+        borderWidth = 1.dp,
+        desiredRadius = 14.dp
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(botCardShape)
             .background(Color(0xFF0B1519))
-            .border(1.dp, Color(0xFF06B6D4).copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFF06B6D4).copy(alpha = 0.25f), botCardShape)
     ) {
         Box(
             modifier = Modifier
@@ -669,6 +686,7 @@ private fun VeloRixLobbyBotCard(
 private fun HudPlayerMessageBubble(
     message: LobbyChatMessage,
     isMine: Boolean,
+    outerFeedRadius: androidx.compose.ui.unit.Dp = 20.dp,
     fireReacted: Boolean,
     targetReacted: Boolean,
     onToggleFire: () -> Unit,
@@ -680,10 +698,16 @@ private fun HudPlayerMessageBubble(
         else SimpleDateFormat("hh:mm a", Locale.US).format(Date(ms))
     }
 
+    val bubbleCorner = concentricRadius(
+        outerRadius = outerFeedRadius,
+        padding = 14.dp,
+        borderWidth = 1.dp,
+        desiredRadius = 16.dp
+    )
     val bubbleShape = if (isMine) {
-        RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 4.dp)
+        RoundedCornerShape(topStart = bubbleCorner, topEnd = bubbleCorner, bottomStart = bubbleCorner, bottomEnd = 4.dp)
     } else {
-        RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp)
+        RoundedCornerShape(topStart = bubbleCorner, topEnd = bubbleCorner, bottomStart = 4.dp, bottomEnd = bubbleCorner)
     }
 
     val styledText = remember(message.text) {

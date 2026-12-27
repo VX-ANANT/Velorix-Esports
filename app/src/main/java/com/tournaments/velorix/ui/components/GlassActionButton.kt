@@ -128,6 +128,7 @@ fun GlassActionButton(
     modifier: Modifier = Modifier,
     pendingLabel: String = label,
     successLabel: String = label,
+    successPendingLabel: String? = null,
     errorLabel: String? = null,
     material: GlassActionMaterial = GlassActionMaterial.TINTED,
     size: GlassActionSize = GlassActionSize.MD,
@@ -135,8 +136,10 @@ fun GlassActionButton(
     contentColor: Color = if (tintColor.luminance() > 0.5f) Color(0xFF09090B) else Color.White,
     enabled: Boolean = true,
     initialSuccess: Boolean = false,
+    allowClickOnSuccess: Boolean = false,
     resetAfterMs: Long = 0L,
     resetKey: Any? = Unit,
+    onSuccessClick: (suspend () -> Unit)? = null,
     onActionError: ((Throwable) -> Unit)? = null,
     onSweepTrigger: ((GlassSweepConfig) -> Unit)? = null,
     sweep: GlassSweepConfig? = null,
@@ -148,6 +151,7 @@ fun GlassActionButton(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     var state by remember { mutableStateOf(if (initialSuccess) GlassActionState.SUCCESS else GlassActionState.IDLE) }
+    var isReversing by remember { mutableStateOf(false) }
     var runGeneration by remember { mutableIntStateOf(0) }
 
     // 0f = droplet floating apart, 1f = droplet melted into pill body
@@ -183,6 +187,7 @@ fun GlassActionButton(
     LaunchedEffect(resetKey) {
         if (runGeneration > 0 || (state != GlassActionState.IDLE && !initialSuccess)) {
             runGeneration += 1
+            isReversing = false
             state = GlassActionState.IDLE
             successPulse.snapTo(0f)
             checkDrawProgress.snapTo(0f)
@@ -217,7 +222,7 @@ fun GlassActionButton(
 
     val activeLabel = when (state) {
         GlassActionState.IDLE -> label
-        GlassActionState.PENDING -> pendingLabel
+        GlassActionState.PENDING -> if (isReversing) (successPendingLabel ?: pendingLabel) else pendingLabel
         GlassActionState.SUCCESS -> successLabel
         GlassActionState.ERROR -> errorLabel ?: label
     }
@@ -229,9 +234,11 @@ fun GlassActionButton(
     val rimTopColor = Color.White.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.42f else 0.50f)
     val rimBottomColor = Color.White.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.10f else 0.14f)
 
-    val canPress = enabled && state != GlassActionState.PENDING && state != GlassActionState.SUCCESS
+    val canPress = enabled &&
+        state != GlassActionState.PENDING &&
+        (state != GlassActionState.SUCCESS || allowClickOnSuccess)
     val announcement = when (state) {
-        GlassActionState.PENDING -> pendingLabel
+        GlassActionState.PENDING -> if (isReversing) (successPendingLabel ?: pendingLabel) else pendingLabel
         GlassActionState.SUCCESS -> successLabel
         GlassActionState.ERROR -> errorLabel ?: label
         GlassActionState.IDLE -> ""
@@ -239,63 +246,96 @@ fun GlassActionButton(
 
     val triggerAction: () -> Unit = {
         if (canPress) {
+            val reversingFromSuccess = state == GlassActionState.SUCCESS && allowClickOnSuccess
             val myGen = ++runGeneration
+            isReversing = reversingFromSuccess
             state = GlassActionState.PENDING
             scope.launch {
-                checkDrawProgress.snapTo(0f)
-                if (reduceMotion) {
-                    mergeProgress.snapTo(1f)
-                } else {
-                    launch { mergeProgress.animateTo(1f, VeloRixMotion.defaultSpatial(false)) }
-                }
-                try {
-                    onAction()
-                    if (myGen != runGeneration) return@launch
-                    state = GlassActionState.SUCCESS
-                    if (sweep != null) {
-                        if (reduceMotion || onSweepTrigger == null) {
-                            sweep.change?.invoke()
-                        } else {
-                            onSweepTrigger(sweep)
-                        }
-                    }
+                if (reversingFromSuccess) {
                     if (reduceMotion) {
-                        checkDrawProgress.snapTo(1f)
-                        successPulse.snapTo(0f)
+                        mergeProgress.snapTo(1f)
                     } else {
-                        launch {
-                            checkDrawProgress.animateTo(1f, tween(durationMillis = 300))
-                        }
-                        launch {
-                            successPulse.snapTo(0f)
-                            successPulse.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
-                            delay(140L)
-                            successPulse.animateTo(0f, VeloRixMotion.defaultSpatial(false))
-                        }
+                        launch { mergeProgress.animateTo(1f, VeloRixMotion.defaultSpatial(false)) }
                     }
-                    if (resetAfterMs > 0L) {
-                        delay(resetAfterMs)
-                        if (myGen == runGeneration) {
-                            state = GlassActionState.IDLE
-                            checkDrawProgress.snapTo(0f)
-                            if (reduceMotion) {
-                                mergeProgress.snapTo(0f)
+                    try {
+                        onSuccessClick?.invoke()
+                        if (myGen != runGeneration) return@launch
+                        isReversing = false
+                        state = GlassActionState.IDLE
+                        successPulse.snapTo(0f)
+                        checkDrawProgress.snapTo(0f)
+                        if (reduceMotion) {
+                            mergeProgress.snapTo(0f)
+                        } else {
+                            mergeProgress.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (err: Throwable) {
+                        if (myGen != runGeneration) return@launch
+                        isReversing = false
+                        state = GlassActionState.SUCCESS
+                        checkDrawProgress.snapTo(1f)
+                        onActionError?.invoke(err)
+                    }
+                } else {
+                    checkDrawProgress.snapTo(0f)
+                    if (reduceMotion) {
+                        mergeProgress.snapTo(1f)
+                    } else {
+                        launch { mergeProgress.animateTo(1f, VeloRixMotion.defaultSpatial(false)) }
+                    }
+                    try {
+                        onAction()
+                        if (myGen != runGeneration) return@launch
+                        isReversing = false
+                        state = GlassActionState.SUCCESS
+                        if (sweep != null) {
+                            if (reduceMotion || onSweepTrigger == null) {
+                                sweep.change?.invoke()
                             } else {
-                                mergeProgress.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                                onSweepTrigger(sweep)
                             }
                         }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (err: Throwable) {
-                    if (myGen != runGeneration) return@launch
-                    state = GlassActionState.ERROR
-                    checkDrawProgress.snapTo(0f)
-                    onActionError?.invoke(err)
-                    if (reduceMotion) {
-                        mergeProgress.snapTo(0f)
-                    } else {
-                        mergeProgress.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                        if (reduceMotion) {
+                            checkDrawProgress.snapTo(1f)
+                            successPulse.snapTo(0f)
+                        } else {
+                            launch {
+                                checkDrawProgress.animateTo(1f, tween(durationMillis = 300))
+                            }
+                            launch {
+                                successPulse.snapTo(0f)
+                                successPulse.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 560f))
+                                delay(140L)
+                                successPulse.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                            }
+                        }
+                        if (resetAfterMs > 0L) {
+                            delay(resetAfterMs)
+                            if (myGen == runGeneration) {
+                                state = GlassActionState.IDLE
+                                checkDrawProgress.snapTo(0f)
+                                if (reduceMotion) {
+                                    mergeProgress.snapTo(0f)
+                                } else {
+                                    mergeProgress.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                                }
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (err: Throwable) {
+                        if (myGen != runGeneration) return@launch
+                        isReversing = false
+                        state = GlassActionState.ERROR
+                        checkDrawProgress.snapTo(0f)
+                        onActionError?.invoke(err)
+                        if (reduceMotion) {
+                            mergeProgress.snapTo(0f)
+                        } else {
+                            mergeProgress.animateTo(0f, VeloRixMotion.defaultSpatial(false))
+                        }
                     }
                 }
             }
@@ -315,7 +355,11 @@ fun GlassActionButton(
             }
             .semantics {
                 role = Role.Button
-                contentDescription = label
+                contentDescription = if (state == GlassActionState.SUCCESS && allowClickOnSuccess) {
+                    "$successLabel, tap to undo"
+                } else {
+                    activeLabel
+                }
                 if (announcement.isNotBlank()) {
                     stateDescription = announcement
                     liveRegion = LiveRegionMode.Polite
