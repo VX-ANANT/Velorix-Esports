@@ -584,59 +584,51 @@ fun TournamentDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp)
+                                .then(idPillSharedModifier)
                                 .horizontalScroll(rememberScrollState())
                         ) {
-                            Surface(
-                                color = VelorixArenaAccents.Cyan.copy(alpha = 0.22f),
-                                shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, VelorixArenaAccents.Cyan.copy(alpha = 0.65f)),
-                                modifier = idPillSharedModifier
-                            ) {
-                                Text(
-                                    text = "MATCH $shortCode",
-                                    fontFamily = OrbitronFont,
-                                    color = if (tokens.isLight) Color(0xFF0369A1) else Color(0xFF8BE9FD),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.3.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-
-                            Surface(
-                                color = VelorixArenaAccents.Cyan,
-                                shape = RoundedCornerShape(9.dp)
-                            ) {
-                                Text(
-                                    text = tournament.game.uppercase(),
-                                    fontFamily = InterFont,
-                                    color = Color(0xFF061317),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.4.sp,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-                                )
-                            }
-
-                            Surface(
-                                color = tokens.chipBg,
-                                shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, tokens.panelBorder)
-                            ) {
-                                Text(
-                                    text = tournament.format.uppercase(),
-                                    fontFamily = InterFont,
-                                    color = tokens.textPrimary,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.4.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
+                            Text(
+                                text = tournament.game.uppercase(),
+                                fontFamily = InterFont,
+                                color = if (tokens.isLight) Color(0xFF0369A1) else VelorixArenaAccents.Cyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                text = "•",
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = tournament.format.uppercase(),
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp
+                            )
+                            Text(
+                                text = "•",
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = shortCode,
+                                fontFamily = OrbitronFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.4.sp
+                            )
                         }
 
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1021,7 +1013,7 @@ fun TournamentDetailsScreen(
                                     trailing = {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
                                             if (myParticipant != null) {
                                                 Text(
@@ -1035,8 +1027,6 @@ fun TournamentDetailsScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .velorixPressSpringScale(chatShortcutPress, 0.94f)
-                                                    .clip(RoundedCornerShape(99.dp))
-                                                    .background(chipFill)
                                                     .clickable(
                                                         interactionSource = chatShortcutPress,
                                                         indication = null
@@ -1044,7 +1034,7 @@ fun TournamentDetailsScreen(
                                                         VelorixUtils.performTactileTick(view)
                                                         activeTab = TournamentDetailTab.LOBBY_CHAT
                                                     }
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .padding(vertical = 4.dp)
                                                     .testTag("shortcut_lobby_chat_button"),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1058,8 +1048,8 @@ fun TournamentDetailsScreen(
                                                 Text(
                                                     text = "CHAT",
                                                     fontFamily = OrbitronFont,
-                                                    color = tokens.textPrimary,
-                                                    fontSize = 9.5.sp,
+                                                    color = if (tokens.isLight) Color(0xFF0369A1) else VelorixArenaAccents.Cyan,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -1773,7 +1763,7 @@ fun TournamentDetailsScreen(
                 )
             } else {
                 // Single Merged Sticky Bottom Bar (Hairline + Optional Room ID Quick-Copy + Entry Fee + Primary CTA)
-                val barBg = tokens.bgBase.copy(alpha = EditorialTokens.StickyBarSurfaceAlpha)
+                val barBg = tokens.bgBase
                 val barHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
                 val roomLive = tournament.roomId.isNotBlank()
 
@@ -1796,13 +1786,6 @@ fun TournamentDetailsScreen(
                             Row(
                                 modifier = Modifier
                                     .velorixPressSpringScale(quickCopyPress, 0.95f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.textPrimary.copy(alpha = EditorialTokens.TonalChipAlpha))
-                                    .border(
-                                        width = EditorialTokens.HairlineThickness,
-                                        color = VelorixArenaAccents.Emerald.copy(alpha = 0.42f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
                                     .clickable(interactionSource = quickCopyPress, indication = null) {
                                         VelorixUtils.performTactileTick(view)
                                         VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
@@ -1811,7 +1794,7 @@ fun TournamentDetailsScreen(
                                             description = tournament.roomId
                                         )
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .padding(vertical = 4.dp)
                                     .testTag("sticky_quick_copy_room_id"),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1835,7 +1818,7 @@ fun TournamentDetailsScreen(
                                         text = tournament.roomId,
                                         fontFamily = OrbitronFont,
                                         color = tokens.textPrimary,
-                                        fontSize = 11.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
                                         softWrap = false,
