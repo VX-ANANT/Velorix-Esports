@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -583,59 +584,51 @@ fun TournamentDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp)
+                                .then(idPillSharedModifier)
                                 .horizontalScroll(rememberScrollState())
                         ) {
-                            Surface(
-                                color = VelorixArenaAccents.Cyan.copy(alpha = 0.22f),
-                                shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, VelorixArenaAccents.Cyan.copy(alpha = 0.65f)),
-                                modifier = idPillSharedModifier
-                            ) {
-                                Text(
-                                    text = "MATCH $shortCode",
-                                    fontFamily = OrbitronFont,
-                                    color = if (tokens.isLight) Color(0xFF0369A1) else Color(0xFF8BE9FD),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.3.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-
-                            Surface(
-                                color = VelorixArenaAccents.Cyan,
-                                shape = RoundedCornerShape(9.dp)
-                            ) {
-                                Text(
-                                    text = tournament.game.uppercase(),
-                                    fontFamily = InterFont,
-                                    color = Color(0xFF061317),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.4.sp,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-                                )
-                            }
-
-                            Surface(
-                                color = tokens.chipBg,
-                                shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(1.dp, tokens.panelBorder)
-                            ) {
-                                Text(
-                                    text = tournament.format.uppercase(),
-                                    fontFamily = InterFont,
-                                    color = tokens.textPrimary,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.4.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
+                            Text(
+                                text = tournament.game.uppercase(),
+                                fontFamily = InterFont,
+                                color = if (tokens.isLight) Color(0xFF0369A1) else VelorixArenaAccents.Cyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                text = "•",
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = tournament.format.uppercase(),
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp
+                            )
+                            Text(
+                                text = "•",
+                                fontFamily = InterFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = shortCode,
+                                fontFamily = OrbitronFont,
+                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.4.sp
+                            )
                         }
 
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1020,7 +1013,7 @@ fun TournamentDetailsScreen(
                                     trailing = {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
                                             if (myParticipant != null) {
                                                 Text(
@@ -1034,8 +1027,6 @@ fun TournamentDetailsScreen(
                                             Row(
                                                 modifier = Modifier
                                                     .velorixPressSpringScale(chatShortcutPress, 0.94f)
-                                                    .clip(RoundedCornerShape(99.dp))
-                                                    .background(chipFill)
                                                     .clickable(
                                                         interactionSource = chatShortcutPress,
                                                         indication = null
@@ -1043,7 +1034,7 @@ fun TournamentDetailsScreen(
                                                         VelorixUtils.performTactileTick(view)
                                                         activeTab = TournamentDetailTab.LOBBY_CHAT
                                                     }
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .padding(vertical = 4.dp)
                                                     .testTag("shortcut_lobby_chat_button"),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1057,8 +1048,8 @@ fun TournamentDetailsScreen(
                                                 Text(
                                                     text = "CHAT",
                                                     fontFamily = OrbitronFont,
-                                                    color = tokens.textPrimary,
-                                                    fontSize = 9.5.sp,
+                                                    color = if (tokens.isLight) Color(0xFF0369A1) else VelorixArenaAccents.Cyan,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -1364,79 +1355,74 @@ fun TournamentDetailsScreen(
 
                 TournamentDetailTab.PRIZE_POOL -> {
                     item(key = "prize_pool_tab_body") {
+                        val sectionHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
+                        val rowHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineRowAlpha)
+                        val labelColor = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha)
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(tabSlideModifier)
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                .padding(top = 18.dp, bottom = 12.dp)
                         ) {
-                            Surface(
-                                color = tokens.panelSurface,
-                                shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(1.dp, tokens.panelBorder),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                PrizePoolDonutChartSection(
-                                    breakdown = breakdown,
-                                    modifier = Modifier.padding(16.dp)
-                                )
-                            }
+                            PrizePoolDonutChartSection(
+                                breakdown = breakdown,
+                                modifier = Modifier.padding(horizontal = EditorialTokens.HorizontalGutter)
+                            )
 
-                            Surface(
-                                color = tokens.panelSurface,
-                                shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(1.dp, tokens.panelBorder),
-                                modifier = Modifier.fillMaxWidth()
+                            EditorialSectionDivider(color = sectionHairline)
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = EditorialTokens.HorizontalGutter)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                EditorialSectionHeader(
+                                    title = "Standing Payouts",
+                                    titleColor = tokens.textPrimary,
+                                    modifier = Modifier.padding(bottom = EditorialTokens.HeadlineBottomGap),
+                                    trailing = {
                                         Text(
-                                            text = "Standing Payouts",
-                                            fontFamily = InterFont,
-                                            color = tokens.textPrimary,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "POOL: ${VelorixUtils.formatVt(breakdown.totalPool)}",
+                                            text = "POOL ${VelorixUtils.formatVt(breakdown.totalPool)}",
                                             fontFamily = OrbitronFont,
                                             color = VelorixArenaAccents.Gold,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.ExtraBold
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 0.4.sp
                                         )
                                     }
+                                )
 
-                                    breakdown.slices.forEachIndexed { idx, slice ->
-                                        Box(modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)) {
-                                            StandingPayoutRow(
-                                                label = slice.standingLabel,
-                                                amount = VelorixUtils.formatVt(slice.amount)
-                                            )
-                                        }
-                                    }
-                                    if (breakdown.rank4To10Each > 0.0) {
-                                        Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size, staggerStepMs = 40L, slideDp = 12.dp)) {
-                                            StandingPayoutRow(
-                                                label = "Rank 4 – 10",
-                                                amount = VelorixUtils.formatVt(breakdown.rank4To10Each)
-                                            )
-                                        }
-                                    }
-                                    Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size + 1, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                breakdown.slices.forEachIndexed { idx, slice ->
+                                    Box(modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)) {
                                         StandingPayoutRow(
-                                            label = "Per Kill Bounty",
-                                            amount = VelorixUtils.formatVt(tournament.killBounty),
-                                            showDivider = false
+                                            label = slice.standingLabel,
+                                            amount = VelorixUtils.formatVt(slice.amount),
+                                            labelColor = labelColor,
+                                            valueColor = if (idx == 0) VelorixArenaAccents.Gold else tokens.textPrimary,
+                                            dividerColor = rowHairline
                                         )
                                     }
+                                }
+                                if (breakdown.rank4To10Each > 0.0) {
+                                    Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                        StandingPayoutRow(
+                                            label = "Rank 4 – 10",
+                                            amount = VelorixUtils.formatVt(breakdown.rank4To10Each),
+                                            labelColor = labelColor,
+                                            valueColor = tokens.textPrimary,
+                                            dividerColor = rowHairline
+                                        )
+                                    }
+                                }
+                                Box(modifier = Modifier.velorixStaggeredEntrance(index = breakdown.slices.size + 1, staggerStepMs = 40L, slideDp = 12.dp)) {
+                                    StandingPayoutRow(
+                                        label = "Per Kill Bounty",
+                                        amount = VelorixUtils.formatVt(tournament.killBounty),
+                                        labelColor = labelColor,
+                                        valueColor = tokens.textPrimary,
+                                        showDivider = false
+                                    )
                                 }
                             }
                         }
@@ -1445,31 +1431,20 @@ fun TournamentDetailsScreen(
 
                 TournamentDetailTab.RULES -> {
                     item(key = "rules_tab_body") {
-                        Surface(
-                            color = tokens.panelSurface,
-                            shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.dp, tokens.panelBorder),
+                        val rowHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineRowAlpha)
+                        val bodyColor = tokens.textPrimary.copy(alpha = EditorialTokens.TextBodyAlpha)
+
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(tabSlideModifier)
-                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                                .padding(horizontal = EditorialTokens.HorizontalGutter, vertical = 18.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Rules & Fair Play",
-                                        fontFamily = InterFont,
-                                        color = tokens.textPrimary,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                            EditorialSectionHeader(
+                                title = "Rules & Fair Play",
+                                titleColor = tokens.textPrimary,
+                                modifier = Modifier.padding(bottom = EditorialTokens.HeadlineBottomGap),
+                                trailing = {
                                     Text(
                                         text = tournament.customRuleBadge.ifBlank { "STANDARD RULES" }.uppercase(),
                                         fontFamily = OrbitronFont,
@@ -1479,40 +1454,41 @@ fun TournamentDetailsScreen(
                                         letterSpacing = 0.5.sp
                                     )
                                 }
+                            )
 
-                                rulesList.forEachIndexed { idx, ruleText ->
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                                        modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)
+                            rulesList.forEachIndexed { idx, ruleText ->
+                                Column(
+                                    modifier = Modifier.velorixStaggeredEntrance(index = idx, staggerStepMs = 40L, slideDp = 12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 13.dp),
+                                        verticalAlignment = Alignment.Top,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.Top,
-                                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                        ) {
-                                            Text(
-                                                text = String.format(Locale.US, "%02d", idx + 1),
-                                                fontFamily = OrbitronFont,
-                                                color = VelorixArenaAccents.Emerald,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(top = 1.dp)
-                                            )
-                                            Text(
-                                                text = ruleText,
-                                                fontFamily = InterFont,
-                                                color = tokens.textPrimary,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 19.5.sp,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (idx < rulesList.lastIndex) {
-                                            HorizontalDivider(
-                                                thickness = 1.dp,
-                                                color = tokens.dividerColor
-                                            )
-                                        }
+                                        Text(
+                                            text = String.format(Locale.US, "%02d", idx + 1),
+                                            fontFamily = OrbitronFont,
+                                            color = VelorixArenaAccents.Emerald,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(top = 1.dp)
+                                        )
+                                        Text(
+                                            text = ruleText,
+                                            fontFamily = InterFont,
+                                            color = bodyColor,
+                                            fontSize = 13.5.sp,
+                                            lineHeight = 20.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (idx < rulesList.lastIndex) {
+                                        HorizontalDivider(
+                                            thickness = EditorialTokens.HairlineThickness,
+                                            color = rowHairline
+                                        )
                                     }
                                 }
                             }
@@ -1787,7 +1763,7 @@ fun TournamentDetailsScreen(
                 )
             } else {
                 // Single Merged Sticky Bottom Bar (Hairline + Optional Room ID Quick-Copy + Entry Fee + Primary CTA)
-                val barBg = tokens.bgBase.copy(alpha = EditorialTokens.StickyBarSurfaceAlpha)
+                val barBg = tokens.bgBase
                 val barHairline = tokens.textPrimary.copy(alpha = EditorialTokens.HairlineSectionAlpha)
                 val roomLive = tournament.roomId.isNotBlank()
 
@@ -1810,13 +1786,6 @@ fun TournamentDetailsScreen(
                             Row(
                                 modifier = Modifier
                                     .velorixPressSpringScale(quickCopyPress, 0.95f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(tokens.textPrimary.copy(alpha = EditorialTokens.TonalChipAlpha))
-                                    .border(
-                                        width = EditorialTokens.HairlineThickness,
-                                        color = VelorixArenaAccents.Emerald.copy(alpha = 0.42f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
                                     .clickable(interactionSource = quickCopyPress, indication = null) {
                                         VelorixUtils.performTactileTick(view)
                                         VelorixUtils.copyToClipboard(context, "Room ID", tournament.roomId)
@@ -1825,7 +1794,7 @@ fun TournamentDetailsScreen(
                                             description = tournament.roomId
                                         )
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .padding(vertical = 4.dp)
                                     .testTag("sticky_quick_copy_room_id"),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1849,7 +1818,7 @@ fun TournamentDetailsScreen(
                                         text = tournament.roomId,
                                         fontFamily = OrbitronFont,
                                         color = tokens.textPrimary,
-                                        fontSize = 11.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
                                         softWrap = false,
@@ -2348,32 +2317,44 @@ private fun MatchSpecRow(label: String, value: String) {
 private fun StandingPayoutRow(
     label: String,
     amount: String,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    labelColor: Color? = null,
+    valueColor: Color? = null,
+    dividerColor: Color? = null
 ) {
     val isDark = LocalVelorixDarkTheme.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val resolvedLabel = labelColor ?: if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
+    val resolvedValue = valueColor ?: if (isDark) Color.White else Color(0xFF0F172A)
+    val resolvedDivider = dividerColor ?: if (isDark) Color.White.copy(alpha = EditorialTokens.HairlineRowAlpha) else Color.Black.copy(alpha = EditorialTokens.HairlineRowAlpha)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = EditorialTokens.RowHeight),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = label,
                 fontFamily = InterFont,
-                color = if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155),
+                color = resolvedLabel,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = amount,
                 fontFamily = OrbitronFont,
-                color = if (isDark) Color.White else Color(0xFF0F172A),
+                color = resolvedValue,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }
         if (showDivider) {
-            HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f))
+            HorizontalDivider(
+                thickness = EditorialTokens.HairlineThickness,
+                color = resolvedDivider
+            )
         }
     }
 }
