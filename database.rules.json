@@ -8,7 +8,7 @@
       ".write": "auth != null && (auth.token.admin === true || auth.token.super_admin === true || auth.token.role === 'admin' || (auth.token.email_verified === true && (auth.token.email === 'service.veloxyra@gmail.com' || auth.token.email === 'anantisback47@gmail.com')) || root.child('admins').child(auth.uid).exists())",
       "$bucket": {
         "$assetId": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 450000) || (newData.hasChild('dataUrl') && newData.child('dataUrl').isString() && newData.child('dataUrl').val().length <= 450000)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 1000000) || (newData.hasChild('dataUrl') && newData.child('dataUrl').isString() && newData.child('dataUrl').val().length <= 1000000)"
         }
       }
     },
