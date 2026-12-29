@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -158,7 +157,6 @@ import com.tournaments.velorix.ui.components.isGlassSupported
 import com.tournaments.velorix.ui.components.velorixFocusBlurModifier
 import com.tournaments.velorix.ui.components.velorixHorizontalCutoutInsets
 import com.tournaments.velorix.ui.components.velorixPushSlideTransition
-import com.tournaments.velorix.ui.components.velorixTournamentMorphTransition
 import com.tournaments.velorix.ui.motion.VeloRixMotion
 import com.tournaments.velorix.ui.performance.DisplayRefreshRates
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
@@ -1129,7 +1127,7 @@ private fun VelorixAuthenticatedShell(
                         // Pause outer backdrop/haze recording while TournamentDetailsScreen is active
                         // (it manages its own detailBackdrop/detailHazeState; double-recording stutters on open).
                         val captureOuterBackdrop = recordAppBackdrop && selectedTournament == null
-                        SharedTransitionLayout(
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .nestedScroll(navBarScroll)
@@ -1137,60 +1135,31 @@ private fun VelorixAuthenticatedShell(
                                 .then(if (captureOuterBackdrop) Modifier.layerBackdrop(appBackdrop) else Modifier)
                                 .then(if (selectedTournament == null) Modifier.hazeSource(state = hazeState) else Modifier)
                         ) {
-                            val depthProgress by animateFloatAsState(
-                                targetValue = if (selectedTournament != null) 1f else 0f,
-                                animationSpec = VeloRixMotion.defaultSpatial(effectiveReduceMotion),
-                                label = "feed_depth_reaction"
-                            )
-
-                            AnimatedContent(
-                                targetState = selectedTournament,
-                                contentKey = { it?.id ?: "feed_root" },
-                                transitionSpec = {
-                                    velorixTournamentMorphTransition(
-                                        isOpening = targetState != null,
-                                        reduceMotion = effectiveReduceMotion
-                                    )
-                                },
-                                label = "tournament_container_morph"
-                            ) { targetTournament ->
-                                if (targetTournament != null) {
-                                    TournamentDetailsScreen(
-                                        tournament = targetTournament,
-                                        profile = profile,
-                                        photoUrl = photoUrl,
-                                        participants = participants,
-                                        lobbyMessages = lobbyMessages,
-                                        isBusy = isBusy,
-                                        sharedTransitionScope = null,
-                                        animatedVisibilityScope = null,
-                                        onBack = {
-                                            if (selectedTournamentId == targetTournament.id) {
-                                                selectedTournamentId = null
-                                            }
-                                        },
-                                        onJoin = { ign, gid, slot -> vm.joinTournament(targetTournament, ign, gid, slot) },
-                                        onToggleCheckIn = { checked -> vm.toggleParticipantCheckIn(targetTournament.id, checked) },
-                                        onSendLobbyMessage = { slot, ch, txt -> vm.sendLobbyMessage(targetTournament.id, slot, ch, txt) },
-                                        onCheckRoomNow = { vm.checkRoomCredentialsNow(targetTournament.id) },
-                                        isAccountSuspended = isAccountSuspended,
-                                        onTriggerAlertBanner = { alert -> activePopupAlert = alert },
-                                        onToast = showUiToast
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer {
-                                                // Pure GPU recess (zero per-frame RenderEffect blur reallocation).
-                                                if (!effectiveReduceMotion) {
-                                                    val sc = 1f - (0.025f * depthProgress)
-                                                    scaleX = sc
-                                                    scaleY = sc
-                                                }
-                                                alpha = 1f - (0.18f * depthProgress)
-                                            }
-                                    ) {
+                            val targetTournament = selectedTournament
+                            if (targetTournament != null) {
+                                TournamentDetailsScreen(
+                                    tournament = targetTournament,
+                                    profile = profile,
+                                    photoUrl = photoUrl,
+                                    participants = participants,
+                                    lobbyMessages = lobbyMessages,
+                                    isBusy = isBusy,
+                                    sharedTransitionScope = null,
+                                    animatedVisibilityScope = null,
+                                    onBack = {
+                                        if (selectedTournamentId == targetTournament.id) {
+                                            selectedTournamentId = null
+                                        }
+                                    },
+                                    onJoin = { ign, gid, slot -> vm.joinTournament(targetTournament, ign, gid, slot) },
+                                    onToggleCheckIn = { checked -> vm.toggleParticipantCheckIn(targetTournament.id, checked) },
+                                    onSendLobbyMessage = { slot, ch, txt -> vm.sendLobbyMessage(targetTournament.id, slot, ch, txt) },
+                                    onCheckRoomNow = { vm.checkRoomCredentialsNow(targetTournament.id) },
+                                    isAccountSuspended = isAccountSuspended,
+                                    onTriggerAlertBanner = { alert -> activePopupAlert = alert },
+                                    onToast = showUiToast
+                                )
+                            } else {
                                         AnimatedContent(
                                             targetState = currentTab,
                                             transitionSpec = {
@@ -1320,8 +1289,6 @@ private fun VelorixAuthenticatedShell(
                                                 }
                                             }
                                         }
-                                    }
-                                }
                             }
                         }
 
