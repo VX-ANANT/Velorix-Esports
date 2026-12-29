@@ -103,6 +103,8 @@ data class UserProfile(
     val banReason: String = "",
     val suspended: Boolean = false,
     val suspendReason: String = "",
+    val suspendedUntil: Long = 0L,
+    val hwidBanned: Boolean = false,
     val state: String = "Maharashtra",
     val ageVerified: Boolean = true,
     val legalConsentAccepted: Boolean = true,

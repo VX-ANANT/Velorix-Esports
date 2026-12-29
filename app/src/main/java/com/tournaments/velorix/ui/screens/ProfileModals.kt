@@ -169,7 +169,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-private data class PresetAvatarSpec(
+internal data class PresetAvatarSpec(
     val key: String,
     val label: String,
     val bgColors: List<Color>,
@@ -177,7 +177,7 @@ private data class PresetAvatarSpec(
     val monogram: String
 )
 
-private val VELORIX_PRESET_AVATARS = listOf(
+internal val VELORIX_PRESET_AVATARS = listOf(
     PresetAvatarSpec("preset:0", "Founder", listOf(Color(0xFF1E293B), Color(0xFF0F172A)), R.drawable.developer_pfp, "VX"),
     PresetAvatarSpec("preset:1", "Crest", listOf(Color(0xFF1D4ED8), Color(0xFF0F172A)), R.drawable.velorix_logo_image, "VR"),
     PresetAvatarSpec("preset:2", "Cyber", listOf(Color(0xFF0284C7), Color(0xFF1E1B4B)), null, "CY"),

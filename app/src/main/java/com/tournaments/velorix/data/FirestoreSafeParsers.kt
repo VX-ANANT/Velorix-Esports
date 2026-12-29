@@ -151,10 +151,15 @@ object FirestoreSafeParsers {
         sampleConfirmedServerTime(snap, "updatedAt", "createdAt")
         val statusUpper = str(snap, "status").uppercase()
         val suspendedUntil = longVal(snap, "suspendedUntil")
-        val isBanned = boolVal(snap, "banned") || statusUpper == "BANNED"
-        val isSuspended = boolVal(snap, "suspended") ||
-            statusUpper == "SUSPENDED" ||
-            (suspendedUntil > 0L && suspendedUntil > VelorixSkewGuard.nowServerMillis())
+        val isHwidBanned = boolVal(snap, "hwidBanned")
+        val isBanned = boolVal(snap, "banned") || statusUpper == "BANNED" || isHwidBanned
+        val isSuspended = !isBanned && (
+            boolVal(snap, "suspended") ||
+                statusUpper == "SUSPENDED" ||
+                (suspendedUntil > 0L && suspendedUntil > VelorixSkewGuard.nowServerMillis())
+            )
+        val parsedBanReason = str(snap, "banReason", "suspendReason")
+        val parsedSuspendReason = str(snap, "suspendReason", "banReason")
         UserProfile(
             id = snap.id,
             username = str(snap, "username", "fullName", "name", default = "Player"),
@@ -178,9 +183,11 @@ object FirestoreSafeParsers {
             totalWins = intVal(snap, "totalWins", "wins").coerceAtLeast(0),
             role = str(snap, "role", default = "PLAYER").uppercase(),
             banned = isBanned,
-            banReason = str(snap, "banReason"),
+            banReason = parsedBanReason,
             suspended = isSuspended,
-            suspendReason = str(snap, "suspendReason"),
+            suspendReason = parsedSuspendReason,
+            suspendedUntil = suspendedUntil,
+            hwidBanned = isHwidBanned,
             state = str(snap, "state", default = "Maharashtra"),
             ageVerified = boolVal(snap, "ageVerified", default = true),
             legalConsentAccepted = boolVal(snap, "legalConsentAccepted", default = true) ||
