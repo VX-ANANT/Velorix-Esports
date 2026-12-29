@@ -587,7 +587,6 @@ fun TournamentDetailsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .velorixStaggeredEntrance(index = 0, staggerStepMs = 45L, slideDp = 12.dp)
                                 .then(idPillSharedModifier)
                                 .horizontalScroll(rememberScrollState())
                         ) {
@@ -656,7 +655,6 @@ fun TournamentDetailsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .velorixStaggeredEntrance(index = 2, staggerStepMs = 55L, slideDp = 14.dp)
                                 .then(statsSharedModifier),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
