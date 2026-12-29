@@ -19,7 +19,11 @@ class VelorixFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val data = message.data
-        val type = data["type"]?.uppercase().orEmpty()
+        val rawType = data["type"]?.uppercase().orEmpty()
+        val type = when (rawType) {
+            "RESULT", "VICTORY", "WINNER" -> "MATCH_RESULT"
+            else -> rawType
+        }
 
         // Respect per-category player notification toggles
         if (type == "HOURLY_INVITE" && !VelorixFcmManager.isHourlyInvitesEnabled(applicationContext)) {
@@ -35,7 +39,15 @@ class VelorixFirebaseMessagingService : FirebaseMessagingService() {
         val body = data["body"]?.takeIf { it.isNotBlank() }
             ?: message.notification?.body
             ?: "Open VeloRix to check live matches & updates."
-        val actionRoute = data["actionRoute"]?.takeIf { it.isNotBlank() } ?: "HOME"
+        val tournamentId = data["tournamentId"]?.trim().orEmpty()
+        val rawRoute = data["actionRoute"]?.trim().orEmpty()
+        val actionRoute = when {
+            rawRoute.isNotBlank() && !rawRoute.contains(":") && tournamentId.isNotBlank() && rawRoute == tournamentId ->
+                "TOURNAMENT:$tournamentId"
+            rawRoute.isNotBlank() -> rawRoute
+            tournamentId.isNotBlank() -> "TOURNAMENT:$tournamentId"
+            else -> "HOME"
+        }
         val actionLabel = data["actionLabel"]?.takeIf { it.isNotBlank() } ?: when (type) {
             "ROOM_REVEAL" -> "Open Lobby"
             "MATCH_RESULT" -> "View Victory Card"

@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -372,135 +373,119 @@ fun GlassActionButton(
                 onClick = triggerAction
             )
     ) {
-        // Unified Canvas layer drawing the pill body, gooey quadratic Bézier bridge,
+        // Unified cached Canvas layer drawing the pill body, gooey quadratic Bézier bridge,
         // floating glass droplet, specular rim, and success radial center light-up.
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val h = this.size.height
-            val r = h / 2f
-            val m = mergeProgress.value.coerceIn(0f, 1f)
-            val gapPx = size.dropletGap.toPx()
-            val dropletDiameter = h
-            val maxSeparation = gapPx + dropletDiameter
-            val currentGap = gapPx * (1f - m)
+        val bridgePath = remember { Path() }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithCache {
+                    val h = this.size.height
+                    val w = this.size.width
+                    val r = h / 2f
+                    val gapPx = size.dropletGap.toPx()
+                    val glassTop = when (material) {
+                        GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.72f)
+                        GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.24f)
+                    }
+                    val glassBottom = when (material) {
+                        GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.44f)
+                        GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.08f)
+                    }
+                    val glassBrush = Brush.verticalGradient(listOf(glassTop, glassBottom))
+                    val sheenBrush = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.46f),
+                        0.55f to Color.White.copy(alpha = 0.08f),
+                        1f to Color.Transparent,
+                        startY = 0f,
+                        endY = h * 0.56f
+                    )
+                    val rimBrush = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.72f),
+                        0.45f to Color.White.copy(alpha = 0.22f),
+                        1f to tintColor.copy(alpha = 0.38f)
+                    )
+                    val rimStroke = Stroke(width = 1.35f)
+                    val haloColor = tintColor.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.22f else 0.10f)
+                    val haloCorner = CornerRadius(r + 2f, r + 2f)
+                    val bodyCorner = CornerRadius(r, r)
+                    val sheenCorner = CornerRadius(r * 0.92f, r * 0.92f)
+                    val pulseCenter = Offset(w / 2f, r)
+                    val pulseRadius = (w * 0.6f).coerceAtLeast(h)
+                    val dropletCenterX = w - r
+                    val dropletLeftX = dropletCenterX - r
 
-            // Pill body width contracts smoothly as droplet splits out, fills width when merged
-            val dropletCenterX = this.size.width - r
-            val bodyRightX = (dropletCenterX - r - currentGap).coerceAtLeast(h)
-            val mergedRightX = this.size.width
-            val actualBodyRightX = bodyRightX + (mergedRightX - bodyRightX) * m
+                    onDrawBehind {
+                        val m = mergeProgress.value.coerceIn(0f, 1f)
+                        val currentGap = gapPx * (1f - m)
+                        val bodyRightX = (dropletCenterX - r - currentGap).coerceAtLeast(h)
+                        val actualBodyRightX = bodyRightX + (w - bodyRightX) * m
 
-            val glassTop = when (material) {
-                GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.72f)
-                GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.24f)
-            }
-            val glassBottom = when (material) {
-                GlassActionMaterial.TINTED -> tintColor.copy(alpha = 0.44f)
-                GlassActionMaterial.CLEAR -> Color.White.copy(alpha = 0.08f)
-            }
-            val glassBrush = Brush.verticalGradient(listOf(glassTop, glassBottom))
-            val sheenBrush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.46f),
-                0.55f to Color.White.copy(alpha = 0.08f),
-                1f to Color.Transparent,
-                startY = 0f,
-                endY = h * 0.56f
-            )
-            val rimBrush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.72f),
-                0.45f to Color.White.copy(alpha = 0.22f),
-                1f to tintColor.copy(alpha = 0.38f)
-            )
+                        drawRoundRect(
+                            color = haloColor,
+                            topLeft = Offset(-2f, 2f),
+                            size = Size(actualBodyRightX + 4f, h),
+                            cornerRadius = haloCorner
+                        )
+                        drawRoundRect(
+                            brush = glassBrush,
+                            topLeft = Offset.Zero,
+                            size = Size(actualBodyRightX, h),
+                            cornerRadius = bodyCorner
+                        )
+                        drawRoundRect(
+                            brush = sheenBrush,
+                            topLeft = Offset(2f, 1.5f),
+                            size = Size((actualBodyRightX - 4f).coerceAtLeast(1f), h * 0.52f),
+                            cornerRadius = sheenCorner
+                        )
 
-            // Draw subtle ambient glow halo behind pill body
-            drawRoundRect(
-                color = tintColor.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.22f else 0.10f),
-                topLeft = Offset(-2f, 2f),
-                size = Size(actualBodyRightX + 4f, h),
-                cornerRadius = CornerRadius(r + 2f, r + 2f)
-            )
+                        if (m in 0.02f..0.98f && actualBodyRightX < dropletCenterX) {
+                            val bridgeThickness = (h * 0.38f * (1f - kotlin.math.abs(m - 0.5f) * 1.4f)).coerceAtLeast(2f)
+                            val midX = (actualBodyRightX - r * 0.12f + dropletLeftX + r * 0.12f) / 2f
+                            bridgePath.rewind()
+                            bridgePath.moveTo(actualBodyRightX - r * 0.25f, r - bridgeThickness)
+                            bridgePath.quadraticTo(midX, r - bridgeThickness * 0.38f, dropletLeftX + r * 0.25f, r - bridgeThickness)
+                            bridgePath.lineTo(dropletLeftX + r * 0.25f, r + bridgeThickness)
+                            bridgePath.quadraticTo(midX, r + bridgeThickness * 0.38f, actualBodyRightX - r * 0.25f, r + bridgeThickness)
+                            bridgePath.close()
+                            drawPath(bridgePath, brush = glassBrush)
+                        }
 
-            // Draw translucent glass pill body
-            drawRoundRect(
-                brush = glassBrush,
-                topLeft = Offset.Zero,
-                size = Size(actualBodyRightX, h),
-                cornerRadius = CornerRadius(r, r)
-            )
-            // Inner top curved specular sheen
-            drawRoundRect(
-                brush = sheenBrush,
-                topLeft = Offset(2f, 1.5f),
-                size = Size((actualBodyRightX - 4f).coerceAtLeast(1f), h * 0.52f),
-                cornerRadius = CornerRadius(r * 0.92f, r * 0.92f)
-            )
+                        if (m < 0.99f) {
+                            drawCircle(color = haloColor, radius = r + 2f, center = Offset(dropletCenterX, r + 2f))
+                            drawCircle(brush = glassBrush, radius = r, center = Offset(dropletCenterX, r))
+                            drawCircle(brush = sheenBrush, radius = r * 0.86f, center = Offset(dropletCenterX, r - h * 0.09f))
+                            drawCircle(brush = rimBrush, radius = r - 0.7f, center = Offset(dropletCenterX, r), style = rimStroke)
+                        }
 
-            // Gooey metaball neck bridge connecting body right edge and droplet left edge while melting
-            val dropletLeftX = dropletCenterX - r
-            if (m in 0.02f..0.98f && actualBodyRightX < dropletCenterX) {
-                val bridgeThickness = (h * 0.38f * (1f - kotlin.math.abs(m - 0.5f) * 1.4f)).coerceAtLeast(2f)
-                val midX = (actualBodyRightX - r * 0.12f + dropletLeftX + r * 0.12f) / 2f
-                val bridgePath = Path().apply {
-                    moveTo(actualBodyRightX - r * 0.25f, r - bridgeThickness)
-                    quadraticTo(midX, r - bridgeThickness * 0.38f, dropletLeftX + r * 0.25f, r - bridgeThickness)
-                    lineTo(dropletLeftX + r * 0.25f, r + bridgeThickness)
-                    quadraticTo(midX, r + bridgeThickness * 0.38f, actualBodyRightX - r * 0.25f, r + bridgeThickness)
-                    close()
+                        drawRoundRect(
+                            brush = rimBrush,
+                            topLeft = Offset(0.7f, 0.7f),
+                            size = Size((actualBodyRightX - 1.4f).coerceAtLeast(1f), h - 1.4f),
+                            cornerRadius = bodyCorner,
+                            style = rimStroke
+                        )
+
+                        val pulse = successPulse.value
+                        if (pulse > 0.01f) {
+                            drawRoundRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.36f * pulse),
+                                        Color.White.copy(alpha = 0f)
+                                    ),
+                                    center = pulseCenter,
+                                    radius = pulseRadius
+                                ),
+                                topLeft = Offset.Zero,
+                                size = Size(actualBodyRightX, h),
+                                cornerRadius = bodyCorner
+                            )
+                        }
+                    }
                 }
-                drawPath(bridgePath, brush = glassBrush)
-            }
-
-            // Separate liquid-glass droplet when not fully merged
-            if (m < 0.99f) {
-                drawCircle(
-                    color = tintColor.copy(alpha = if (material == GlassActionMaterial.TINTED) 0.22f else 0.10f),
-                    radius = r + 2f,
-                    center = Offset(dropletCenterX, r + 2f)
-                )
-                drawCircle(
-                    brush = glassBrush,
-                    radius = r,
-                    center = Offset(dropletCenterX, r)
-                )
-                drawCircle(
-                    brush = sheenBrush,
-                    radius = r * 0.86f,
-                    center = Offset(dropletCenterX, r - h * 0.09f)
-                )
-                drawCircle(
-                    brush = rimBrush,
-                    radius = r - 0.7f,
-                    center = Offset(dropletCenterX, r),
-                    style = Stroke(width = 1.35f)
-                )
-            }
-
-            // Crisp refractive rim on main pill body
-            drawRoundRect(
-                brush = rimBrush,
-                topLeft = Offset(0.7f, 0.7f),
-                size = Size((actualBodyRightX - 1.4f).coerceAtLeast(1f), h - 1.4f),
-                cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = 1.35f)
-            )
-
-            // Center radial light-up pulse on success
-            val pulse = successPulse.value
-            if (pulse > 0.01f) {
-                drawRoundRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.36f * pulse),
-                            Color.White.copy(alpha = 0f)
-                        ),
-                        center = Offset(this.size.width / 2f, r),
-                        radius = (this.size.width * 0.6f).coerceAtLeast(h)
-                    ),
-                    topLeft = Offset.Zero,
-                    size = Size(actualBodyRightX, h),
-                    cornerRadius = CornerRadius(r, r)
-                )
-            }
-        }
+        )
 
         // Foreground label + trailing icon/spinner/checkmark row
         Row(
@@ -541,62 +526,83 @@ fun GlassActionButton(
             ) {
                 when (state) {
                     GlassActionState.PENDING -> {
-                        val spinTransition = rememberInfiniteTransition(label = "glass_action_spin")
-                        val angle by spinTransition.animateFloat(
-                            initialValue = 0f,
-                            targetValue = 360f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(durationMillis = 780, easing = LinearEasing),
-                                repeatMode = RepeatMode.Restart
-                            ),
-                            label = "glass_spinner_angle"
-                        )
-                        Canvas(modifier = Modifier.size(size.iconSize)) {
-                            drawArc(
-                                color = contentColor.copy(alpha = 0.25f),
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        val angleState = if (!reduceMotion) {
+                            val spinTransition = rememberInfiniteTransition(label = "glass_action_spin")
+                            spinTransition.animateFloat(
+                                initialValue = 0f,
+                                targetValue = 360f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(durationMillis = 780, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Restart
+                                ),
+                                label = "glass_spinner_angle"
                             )
-                            drawArc(
-                                color = contentColor,
-                                startAngle = if (reduceMotion) 0f else angle,
-                                sweepAngle = 105f,
-                                useCenter = false,
-                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            )
+                        } else {
+                            null
                         }
+                        Box(
+                            modifier = Modifier
+                                .size(size.iconSize)
+                                .drawWithCache {
+                                    val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                                    val trackColor = contentColor.copy(alpha = 0.25f)
+                                    onDrawBehind {
+                                        drawArc(
+                                            color = trackColor,
+                                            startAngle = 0f,
+                                            sweepAngle = 360f,
+                                            useCenter = false,
+                                            style = stroke
+                                        )
+                                        drawArc(
+                                            color = contentColor,
+                                            startAngle = angleState?.value ?: 0f,
+                                            sweepAngle = 105f,
+                                            useCenter = false,
+                                            style = stroke
+                                        )
+                                    }
+                                }
+                        )
                     }
 
                     GlassActionState.SUCCESS -> {
-                        Canvas(modifier = Modifier.size(size.iconSize)) {
-                            val w = this.size.width
-                            val h = this.size.height
-                            val fullPath = Path().apply {
-                                moveTo(w * 0.18f, h * 0.52f)
-                                lineTo(w * 0.42f, h * 0.76f)
-                                lineTo(w * 0.84f, h * 0.26f)
-                            }
-                            val measured = PathMeasure()
-                            measured.setPath(fullPath, forceClosed = false)
-                            val partial = Path()
-                            measured.getSegment(
-                                startDistance = 0f,
-                                stopDistance = measured.length * checkDrawProgress.value.coerceIn(0f, 1f),
-                                destination = partial,
-                                startWithMoveTo = true
-                            )
-                            drawPath(
-                                path = partial,
-                                color = contentColor,
-                                style = Stroke(
-                                    width = 2.2.dp.toPx(),
-                                    cap = StrokeCap.Round,
-                                    join = StrokeJoin.Round
-                                )
-                            )
-                        }
+                        val partialPath = remember { Path() }
+                        val measured = remember { PathMeasure() }
+                        Box(
+                            modifier = Modifier
+                                .size(size.iconSize)
+                                .drawWithCache {
+                                    val w = this.size.width
+                                    val h = this.size.height
+                                    val fullPath = Path().apply {
+                                        moveTo(w * 0.18f, h * 0.52f)
+                                        lineTo(w * 0.42f, h * 0.76f)
+                                        lineTo(w * 0.84f, h * 0.26f)
+                                    }
+                                    measured.setPath(fullPath, forceClosed = false)
+                                    val totalLen = measured.length
+                                    val checkStroke = Stroke(
+                                        width = 2.2.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        join = StrokeJoin.Round
+                                    )
+                                    onDrawBehind {
+                                        partialPath.rewind()
+                                        measured.getSegment(
+                                            startDistance = 0f,
+                                            stopDistance = totalLen * checkDrawProgress.value.coerceIn(0f, 1f),
+                                            destination = partialPath,
+                                            startWithMoveTo = true
+                                        )
+                                        drawPath(
+                                            path = partialPath,
+                                            color = contentColor,
+                                            style = checkStroke
+                                        )
+                                    }
+                                }
+                        )
                     }
 
                     GlassActionState.IDLE, GlassActionState.ERROR -> {
@@ -659,13 +665,19 @@ fun GlassSweepOverlay(
 ) {
     val reduceMotion = LocalVelorixReduceAnimation.current
     val progress = remember { Animatable(0f) }
+    var active by remember(triggerId) { mutableStateOf(false) }
 
     LaunchedEffect(triggerId) {
-        if (sweep == null || triggerId == 0) return@LaunchedEffect
-        if (reduceMotion) {
-            sweep.change?.invoke()
+        if (sweep == null || triggerId == 0) {
+            active = false
             return@LaunchedEffect
         }
+        if (reduceMotion) {
+            sweep.change?.invoke()
+            active = false
+            return@LaunchedEffect
+        }
+        active = true
         progress.snapTo(0f)
         launch {
             delay(220L)
@@ -676,15 +688,20 @@ fun GlassSweepOverlay(
             animationSpec = tween(durationMillis = 820, easing = LinearEasing)
         )
         progress.snapTo(0f)
+        active = false
     }
 
-    if (sweep == null || progress.value <= 0.001f || reduceMotion) return
+    if (sweep == null || !active || reduceMotion) return
+
+    val colors = remember(sweep.colors) {
+        if (sweep.colors.size >= 2) sweep.colors else listOf(
+            Color(0xFF0B3FB8), Color(0xFF0A6CFF), Color(0xFF5AA9FF), Color(0xFFD6E9FF)
+        )
+    }
 
     Canvas(modifier = modifier.fillMaxSize()) {
         val p = progress.value
-        val colors = if (sweep.colors.size >= 2) sweep.colors else listOf(
-            Color(0xFF0B3FB8), Color(0xFF0A6CFF), Color(0xFF5AA9FF), Color(0xFFD6E9FF)
-        )
+        if (p <= 0.001f) return@Canvas
         val alpha = (1f - (p - 0.55f).coerceAtLeast(0f) / 0.45f).coerceIn(0f, 1f) * 0.42f
         val maxRadius = kotlin.math.hypot(this.size.width.toDouble(), this.size.height.toDouble()).toFloat() * 1.15f
         val center = when (sweep.from) {
@@ -694,13 +711,14 @@ fun GlassSweepOverlay(
             GlassSweepFrom.RIGHT -> Offset(this.size.width, this.size.height / 2f)
             GlassSweepFrom.CENTER -> Offset(this.size.width / 2f, this.size.height * 0.85f)
         }
+        val radius = (maxRadius * p).coerceAtLeast(1f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = colors.map { it.copy(alpha = alpha) } + Color.Transparent,
                 center = center,
-                radius = (maxRadius * p).coerceAtLeast(1f)
+                radius = radius
             ),
-            radius = (maxRadius * p).coerceAtLeast(1f),
+            radius = radius,
             center = center
         )
     }

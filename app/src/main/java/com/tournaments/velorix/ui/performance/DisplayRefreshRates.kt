@@ -66,8 +66,17 @@ object DisplayRefreshRates {
             }
             if (matchingModes.isEmpty()) return desiredHz
 
-            val chosenMode = matchingModes.minByOrNull { abs(it.refreshRate - desiredHz.toFloat()) }
-                ?: return desiredHz
+            val chosenMode = if (highPerformanceMode) {
+                matchingModes.minWithOrNull(
+                    compareBy<Display.Mode> { abs(it.refreshRate - desiredHz.toFloat()) }
+                        .thenByDescending { it.refreshRate }
+                )
+            } else {
+                matchingModes.minWithOrNull(
+                    compareBy<Display.Mode> { abs(it.refreshRate - 60f) }
+                        .thenBy { it.refreshRate }
+                )
+            } ?: return desiredHz
 
             val window = activity.window ?: return desiredHz
             val params = window.attributes

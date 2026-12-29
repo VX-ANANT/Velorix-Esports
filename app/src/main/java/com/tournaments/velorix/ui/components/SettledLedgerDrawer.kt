@@ -188,8 +188,9 @@ fun SettledLedgerBottomDrawer(
                             fontSize = 11.5.sp
                         )
                     } else {
-                        rankedStandings.forEachIndexed { idx, p ->
-                            val rankNum = if (p.rank > 0) p.rank else idx + 1
+                        rankedStandings.forEach { p ->
+                            val hasRank = p.rank > 0
+                            val rankText = if (hasRank) "#${p.rank}" else "—"
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -205,15 +206,15 @@ fun SettledLedgerBottomDrawer(
                                             .size(22.dp)
                                             .clip(CircleShape)
                                             .background(
-                                                if (rankNum == 1) VelorixArenaAccents.Gold.copy(alpha = 0.22f)
+                                                if (p.rank == 1) VelorixArenaAccents.Gold.copy(alpha = 0.22f)
                                                 else Color.White.copy(alpha = 0.08f)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "#$rankNum",
+                                            text = rankText,
                                             fontFamily = OrbitronFont,
-                                            color = if (rankNum == 1) VelorixArenaAccents.Gold else Color.White,
+                                            color = if (p.rank == 1) VelorixArenaAccents.Gold else Color.White,
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold
                                         )

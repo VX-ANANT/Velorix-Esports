@@ -11,17 +11,22 @@ import com.tournaments.velorix.data.BannerItem
 import com.tournaments.velorix.data.DepositOrder
 import com.tournaments.velorix.data.GeminiModelOption
 import com.tournaments.velorix.data.LeaderboardEntry
+import com.tournaments.velorix.data.LeaderboardSort
+import com.tournaments.velorix.data.LeaveRefundSummary
 import com.tournaments.velorix.data.LobbyChatMessage
 import com.tournaments.velorix.data.NotificationItem
 import com.tournaments.velorix.data.SentinelChatMessage
 import com.tournaments.velorix.data.SupportTicket
 import com.tournaments.velorix.data.SystemAppConfig
+import com.tournaments.velorix.data.TeamMember
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.TransactionRecord
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixGeminiSentinel
 import com.tournaments.velorix.data.VelorixRepository
+import com.tournaments.velorix.data.VelorixSkewGuard
+import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.data.WithdrawalRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,9 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -98,12 +101,18 @@ class VelorixViewModel(
     private val _loadingArchiveIds = MutableStateFlow<Set<String>>(emptySet())
     val loadingArchiveIds: StateFlow<Set<String>> = _loadingArchiveIds.asStateFlow()
 
+    private val _leaderboardSort = MutableStateFlow(LeaderboardSort.EARNINGS)
+    val leaderboardSort: StateFlow<LeaderboardSort> = _leaderboardSort.asStateFlow()
+
+    private val _deviceIntegrity = MutableStateFlow(VelorixUtils.DeviceIntegrityStatus())
+    val deviceIntegrity: StateFlow<VelorixUtils.DeviceIntegrityStatus> = _deviceIntegrity.asStateFlow()
+
     private var participantsJob: Job? = null
     private var lobbyMessagesJob: Job? = null
     private val actionMutex = Mutex()
     private var lastUtrSubmitMillis = 0L
 
-    private val _lastCloudSyncMillis = MutableStateFlow(System.currentTimeMillis())
+    private val _lastCloudSyncMillis = MutableStateFlow(VelorixSkewGuard.nowServerMillis())
     val lastCloudSyncMillis: StateFlow<Long> = _lastCloudSyncMillis.asStateFlow()
 
     // Sentinel chat state
@@ -168,12 +177,9 @@ class VelorixViewModel(
             .onEach { _hasLoadedTournaments.value = true }
             .safeStateIn(emptyList())
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    // Single collectionGroup("participants") listener instead of 100-listener fan-out.
     val myParticipations: StateFlow<Map<String, TournamentParticipant>> =
-        tournaments
-            .map { list -> list.map { it.id } }
-            .distinctUntilChanged()
-            .flatMapLatest { ids -> repository.observeMyParticipations(uid, ids) }
+        repository.observeMyParticipations(uid)
             .safeStateIn(emptyMap())
 
     private val _hasLoadedTransactions = MutableStateFlow(false)
@@ -204,8 +210,11 @@ class VelorixViewModel(
     val banners: StateFlow<List<BannerItem>> =
         repository.observeBanners().safeStateIn(emptyList())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val leaderboard: StateFlow<List<LeaderboardEntry>> =
-        repository.observeLeaderboard().safeStateIn(emptyList())
+        _leaderboardSort
+            .flatMapLatest { sort -> repository.observeLeaderboard(sort) }
+            .safeStateIn(emptyList())
 
     val systemConfig: StateFlow<SystemAppConfig> =
         repository.observeSystemConfig().safeStateIn(SystemAppConfig())
@@ -216,6 +225,14 @@ class VelorixViewModel(
                 _errorBanner.value = e.localizedMessage ?: "Could not initialize player profile."
             }
         }
+    }
+
+    fun setLeaderboardSort(sort: LeaderboardSort) {
+        _leaderboardSort.value = sort
+    }
+
+    fun refreshDeviceIntegrity(context: Context) {
+        _deviceIntegrity.value = VelorixUtils.checkDeviceIntegrity(context.applicationContext)
     }
 
     fun clearToast() { _toastMessage.value = null }
@@ -275,7 +292,7 @@ class VelorixViewModel(
             repository.toggleParticipantCheckIn(tournamentId, checkedIn)
                 .onSuccess { ready ->
                     _toastMessage.value = if (ready) {
-                        "Checked in! You are marked READY for lobby start."
+                        "Auto check-in confirmed! You are marked READY."
                     } else {
                         "Check-in status cleared."
                     }
@@ -306,12 +323,12 @@ class VelorixViewModel(
         viewModelScope.launch {
             repository.ensureUserProfile()
             com.tournaments.velorix.data.TournamentArtworkResolver.invalidateCache()
-            _artworkRefreshTick.value = System.currentTimeMillis()
+            _artworkRefreshTick.value = VelorixSkewGuard.nowServerMillis()
             val cachedIds = _archiveParticipants.value.keys.toList()
             cachedIds.forEach { tId ->
                 loadArchiveStandings(tId, forceRefresh = true)
             }
-            _lastCloudSyncMillis.value = System.currentTimeMillis()
+            _lastCloudSyncMillis.value = VelorixSkewGuard.nowServerMillis()
             _toastMessage.value = "Live cloud telemetry synced."
         }
     }
@@ -337,18 +354,30 @@ class VelorixViewModel(
         tournament: Tournament,
         ign: String,
         gameId: String,
-        preferredSlot: Int? = null
+        preferredSlot: Int? = null,
+        teamName: String = "",
+        paymentMode: String = "SOLO_SEAT",
+        teammates: List<TeamMember> = emptyList()
     ) {
         val profile = userProfile.value ?: return
         viewModelScope.launch {
             actionMutex.withLock {
                 _isBusy.value = true
-                repository.joinTournament(tournament, profile, ign, gameId, preferredSlot)
+                repository.joinTournament(
+                    tournament = tournament,
+                    profile = profile,
+                    inGameName = ign,
+                    freeFireId = gameId,
+                    preferredSlot = preferredSlot,
+                    teamName = teamName,
+                    paymentMode = paymentMode,
+                    teammates = teammates
+                )
                     .onSuccess { tx ->
                         _confettiCounter.value++
                         _sfxEvents.tryEmit(VelorixSfx.JOIN_GROOVE)
                         _receiptTransaction.value = tx
-                        _toastMessage.value = "Slot confirmed for ${tournament.title}!"
+                        _toastMessage.value = "Slot confirmed (auto checked-in) for ${tournament.title}!"
                     }
                     .onFailure { e ->
                         _toastMessage.value = e.localizedMessage ?: "Failed to join match."
@@ -358,11 +387,45 @@ class VelorixViewModel(
         }
     }
 
-    fun startUpiDeposit(baseAmount: Double) {
+    fun leaveTournament(tournamentId: String, onLeft: ((LeaveRefundSummary) -> Unit)? = null) {
+        val profile = userProfile.value
         viewModelScope.launch {
             actionMutex.withLock {
                 _isBusy.value = true
-                repository.createDepositOrder(baseAmount, systemConfig.value)
+                repository.leaveTournament(
+                    tournamentId = tournamentId,
+                    lastJoinActionAt = profile?.lastJoinActionAt
+                )
+                    .onSuccess { summary ->
+                        _toastMessage.value = if (summary.totalRefunded > 0.0) {
+                            buildString {
+                                append("Left lobby. Refunded ${VelorixUtils.formatVt(summary.totalRefunded)}")
+                                val parts = buildList {
+                                    if (summary.depositRefunded > 0.0) add("Dep ${VelorixUtils.formatVt(summary.depositRefunded)}")
+                                    if (summary.winningRefunded > 0.0) add("Win ${VelorixUtils.formatVt(summary.winningRefunded)}")
+                                    if (summary.bonusRefunded > 0.0) add("Bonus ${VelorixUtils.formatVt(summary.bonusRefunded)}")
+                                }
+                                if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
+                            }
+                        } else {
+                            "Left free lobby. Your slot has been released."
+                        }
+                        onLeft?.invoke(summary)
+                    }
+                    .onFailure { e ->
+                        _toastMessage.value = e.localizedMessage ?: "Could not leave match."
+                    }
+                _isBusy.value = false
+            }
+        }
+    }
+
+    fun startUpiDeposit(baseAmount: Double) {
+        val profile = userProfile.value
+        viewModelScope.launch {
+            actionMutex.withLock {
+                _isBusy.value = true
+                repository.createDepositOrder(baseAmount, systemConfig.value, profile?.lastDepositAt)
                     .onSuccess { order ->
                         _activeDepositOrder.value = order
                     }
@@ -375,7 +438,7 @@ class VelorixViewModel(
     }
 
     fun submitUtr(orderId: String, utr: String) {
-        val now = System.currentTimeMillis()
+        val now = VelorixSkewGuard.nowServerMillis()
         if (now - lastUtrSubmitMillis < 30_000L) {
             val waitSec = ((30_000L - (now - lastUtrSubmitMillis)) / 1000L).coerceAtLeast(1L)
             _toastMessage.value = "Please wait ${waitSec}s before resubmitting a UTR."
@@ -386,7 +449,7 @@ class VelorixViewModel(
                 _isBusy.value = true
                 repository.submitDepositUtr(orderId, utr)
                     .onSuccess {
-                        lastUtrSubmitMillis = System.currentTimeMillis()
+                        lastUtrSubmitMillis = VelorixSkewGuard.nowServerMillis()
                         _activeDepositOrder.value = null
                         _sfxEvents.tryEmit(VelorixSfx.DEPOSIT_POWER)
                         _toastMessage.value = "UTR submitted for instant verification!"
@@ -437,10 +500,11 @@ class VelorixViewModel(
     }
 
     fun requestWithdrawal(amount: Double, upiId: String) {
+        val profile = userProfile.value
         viewModelScope.launch {
             actionMutex.withLock {
                 _isBusy.value = true
-                repository.requestWithdrawal(amount, upiId)
+                repository.requestWithdrawal(amount, upiId, profile?.lastWithdrawalAt)
                     .onSuccess { tx ->
                         _receiptTransaction.value = tx
                         _toastMessage.value = "Withdrawal requested via UPI!"
@@ -498,9 +562,18 @@ class VelorixViewModel(
         bio: String,
         state: String
     ) {
+        val profile = userProfile.value
         viewModelScope.launch {
             _isBusy.value = true
-            repository.updateProfileDetails(username, ign, freeFireId, upiId, bio, state)
+            repository.updateProfileDetails(
+                username = username,
+                inGameName = ign,
+                freeFireId = freeFireId,
+                upiId = upiId,
+                bio = bio,
+                state = state,
+                lastProfileUpdateAt = profile?.lastProfileUpdateAt
+            )
                 .onSuccess { _toastMessage.value = "Profile updated." }
                 .onFailure { _toastMessage.value = it.localizedMessage ?: "Update failed." }
             _isBusy.value = false
@@ -508,9 +581,10 @@ class VelorixViewModel(
     }
 
     fun setCoolingOff(hours: Int) {
+        val profile = userProfile.value
         viewModelScope.launch {
             _isBusy.value = true
-            repository.activateCoolingOff(hours)
+            repository.activateCoolingOff(hours, profile?.lastProfileUpdateAt)
                 .onSuccess { _toastMessage.value = "Voluntary Cooling-Off enabled for ${hours}h." }
                 .onFailure { _toastMessage.value = it.localizedMessage ?: "Action failed." }
             _isBusy.value = false
@@ -518,9 +592,10 @@ class VelorixViewModel(
     }
 
     fun submitTicket(category: String, subject: String, message: String) {
+        val profile = userProfile.value
         viewModelScope.launch {
             _isBusy.value = true
-            repository.createSupportTicket(category, subject, message)
+            repository.createSupportTicket(category, subject, message, profile?.lastTicketAt)
                 .onSuccess { code -> _toastMessage.value = "Ticket $code created." }
                 .onFailure { _toastMessage.value = it.localizedMessage ?: "Could not create ticket." }
             _isBusy.value = false
@@ -531,7 +606,7 @@ class VelorixViewModel(
         val p = userProfile.value
         val root = JSONObject().apply {
             put("exportStandard", "India DPDP Act 2023")
-            put("generatedAt", System.currentTimeMillis())
+            put("generatedAt", VelorixSkewGuard.nowServerMillis())
             put("uid", uid)
             put("username", p?.username ?: "")
             put("email", p?.email ?: "")

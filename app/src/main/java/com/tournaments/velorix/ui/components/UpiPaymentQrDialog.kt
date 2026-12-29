@@ -136,7 +136,7 @@ fun UpiPaymentQrDialog(
             elapsedCheckSec += 1
             if (elapsedCheckSec % 3 == 0) {
                 onCheckStatus(order.id) { status ->
-                    if (status.equals("COMPLETED", true) || status.equals("CREDITED", true)) {
+                    if (status.equals("COMPLETED", true) || status.equals("APPROVED", true) || status.equals("CREDITED", true)) {
                         isCheckingStatus = false
                     }
                 }
@@ -707,7 +707,7 @@ fun UpiPaymentQrDialog(
                 onClick = {
                     isCheckingStatus = true
                     onCheckStatus(order.id) { status ->
-                        if (status.equals("COMPLETED", true) || status.equals("CREDITED", true)) {
+                        if (status.equals("COMPLETED", true) || status.equals("APPROVED", true) || status.equals("CREDITED", true)) {
                             isCheckingStatus = false
                         }
                     }
@@ -827,6 +827,11 @@ fun UpiPaymentQrDialog(
                     ) {
                         Text(if (isBusy) "Submitting..." else "Submit 12-Digit UTR", fontWeight = FontWeight.Bold)
                     }
+                    Text(
+                        text = "Rate limit: 1 new deposit order per 10 min.",
+                        color = VelorixTextMuted,
+                        fontSize = 11.sp
+                    )
                 }
             }
 

@@ -15,27 +15,27 @@ import androidx.compose.animation.core.spring
  */
 object VeloRixMotion {
 
-    /** Snappy spatial spring for pills, toasts, icon presses, and tight transitions. */
+    /** Snappy spatial spring for pills, toasts, icon presses, and tight transitions (~140ms settle). */
     fun <T> fastSpatial(reduceMotion: Boolean = false): SpringSpec<T> = spring(
-        dampingRatio = if (reduceMotion) Spring.DampingRatioNoBouncy else 0.78f,
-        stiffness = 700f
+        dampingRatio = if (reduceMotion) Spring.DampingRatioNoBouncy else 0.88f,
+        stiffness = 1100f
     )
 
-    /** Primary spatial spring for card morphs, navigation slides, and bottom sheets. */
+    /** Primary spatial spring for card morphs, navigation slides, and bottom sheets (~200ms settle). */
     fun <T> defaultSpatial(reduceMotion: Boolean = false): SpringSpec<T> = spring(
-        dampingRatio = if (reduceMotion) Spring.DampingRatioNoBouncy else 0.80f,
-        stiffness = 380f
+        dampingRatio = if (reduceMotion) Spring.DampingRatioNoBouncy else 0.90f,
+        stiffness = 620f
     )
 
-    /** Zero-overshoot effects spring for alpha fades, scrims, and color crossfades. */
+    /** Zero-overshoot effects spring for alpha fades, scrims, and color crossfades (~110ms settle). */
     fun <T> fastEffects(): SpringSpec<T> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = 900f
+        stiffness = 1400f
     )
 
-    /** Smooth zero-overshoot effects spring for backdrop depth & larger scrim transitions. */
+    /** Smooth zero-overshoot effects spring for backdrop depth & larger scrim transitions (~160ms settle). */
     fun <T> defaultEffects(): SpringSpec<T> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = 460f
+        stiffness = 700f
     )
 }

@@ -42,18 +42,21 @@ object VelorixFcmManager {
 
         // Topic subscriptions keep hourly invites & new tournament alerts fast and scalable
         runCatching { messaging.subscribeToTopic(TOPIC_ALL_PLAYERS).await() }
-            .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_ALL_PLAYERS): ${it.message}") }
+            .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_ALL_PLAYERS): ${it.message}", it) }
 
         if (isHourlyInvitesEnabled(appContext)) {
             VelorixHourlyInviteScheduler.scheduleIfEnabled(appContext)
             runCatching { messaging.subscribeToTopic(TOPIC_HOURLY_INVITES).await() }
-                .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_HOURLY_INVITES): ${it.message}") }
+                .onFailure { Log.w(TAG, "Topic subscribe failed ($TOPIC_HOURLY_INVITES): ${it.message}", it) }
         } else {
             VelorixHourlyInviteScheduler.cancel(appContext)
             runCatching { messaging.unsubscribeFromTopic(TOPIC_HOURLY_INVITES).await() }
+                .onFailure { Log.w(TAG, "Topic unsubscribe failed ($TOPIC_HOURLY_INVITES): ${it.message}", it) }
         }
 
-        val token = runCatching { messaging.token.await() }.getOrNull()
+        val token = runCatching { messaging.token.await() }
+            .onFailure { Log.w(TAG, "FCM token fetch failed: ${it.message}", it) }
+            .getOrNull()
         if (!token.isNullOrBlank()) {
             appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit().putString(PREF_LAST_TOKEN, token).apply()
@@ -69,11 +72,11 @@ object VelorixFcmManager {
         if (enabled) {
             VelorixHourlyInviteScheduler.scheduleIfEnabled(appContext)
             messaging.subscribeToTopic(TOPIC_HOURLY_INVITES)
-                .addOnFailureListener { Log.w(TAG, "Hourly topic subscribe failed: ${it.message}") }
+                .addOnFailureListener { Log.w(TAG, "Hourly topic subscribe failed: ${it.message}", it) }
         } else {
             VelorixHourlyInviteScheduler.cancel(appContext)
             messaging.unsubscribeFromTopic(TOPIC_HOURLY_INVITES)
-                .addOnFailureListener { Log.w(TAG, "Hourly topic unsubscribe failed: ${it.message}") }
+                .addOnFailureListener { Log.w(TAG, "Hourly topic unsubscribe failed: ${it.message}", it) }
         }
     }
 
@@ -100,7 +103,7 @@ object VelorixFcmManager {
                 ),
                 SetOptions.merge()
             )
-            .addOnFailureListener { Log.w(TAG, "Token refresh sync warning: ${it.message}") }
+            .addOnFailureListener { Log.w(TAG, "Token refresh sync warning: ${it.message}", it) }
     }
 
     private suspend fun saveTokenToFirestore(context: Context, uid: String, token: String) {
@@ -120,7 +123,7 @@ object VelorixFcmManager {
                 )
                 .await()
         }.onFailure {
-            Log.w(TAG, "Failed saving FCM token to Firestore: ${it.message}")
+            Log.w(TAG, "Failed saving FCM token to Firestore: ${it.message}", it)
         }
     }
 
@@ -128,7 +131,9 @@ object VelorixFcmManager {
         val appContext = context.applicationContext
         val lastToken = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(PREF_LAST_TOKEN, null)
-            ?: runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull()
+            ?: runCatching { FirebaseMessaging.getInstance().token.await() }
+                .onFailure { Log.w(TAG, "Sign-out token fetch failed: ${it.message}", it) }
+                .getOrNull()
 
         if (!lastToken.isNullOrBlank() && uid.isNotBlank()) {
             runCatching {
@@ -144,7 +149,7 @@ object VelorixFcmManager {
                     )
                     .await()
             }.onFailure {
-                Log.w(TAG, "Sign-out token prune warning: ${it.message}")
+                Log.w(TAG, "Sign-out token prune warning: ${it.message}", it)
             }
         }
     }

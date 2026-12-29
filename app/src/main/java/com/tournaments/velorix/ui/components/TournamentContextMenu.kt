@@ -245,10 +245,9 @@ fun TournamentContextMenu(
                     icon = Icons.Rounded.Bolt,
                     label = when {
                         !alreadyJoined -> "Join"
-                        isCheckedIn -> "Ready"
-                        else -> "Check-In"
+                        else -> "Auto In"
                     },
-                    accentTint = if (isCheckedIn && !disableBlend) Color(0xFF22C55E) else velorixModalInk(),
+                    accentTint = if (alreadyJoined && !disableBlend) Color(0xFF22C55E) else velorixModalInk(),
                     testTag = "ctx_quick_checkin",
                     modifier = Modifier.weight(1f),
                     onClick = {

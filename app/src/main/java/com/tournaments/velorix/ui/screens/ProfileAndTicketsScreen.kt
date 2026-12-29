@@ -131,6 +131,7 @@ fun ProfileAndTicketsScreen(
     onSyncHistory: () -> Unit,
     onExportJson: () -> String,
     onOpenLegalTab: (Int) -> Unit,
+    onOpenLeaderboard: () -> Unit = {},
     onDeleteAccount: () -> Unit,
     onSignOut: () -> Unit,
     onToast: (String) -> Unit,
@@ -644,7 +645,11 @@ fun ProfileAndTicketsScreen(
                     item {
                         ProfileSectionCard(cardBg, cardBorder) {
                             Text("General Information", color = textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text("Your personal details and how we can reach you.", color = textMuted, fontSize = 12.sp)
+                            Text(
+                                text = if (isEditing) "Profile edits can be saved once every 30 seconds." else "Your personal details and how we can reach you.",
+                                color = if (isEditing) essence.accentBright else textMuted,
+                                fontSize = 12.sp
+                            )
                             Spacer(Modifier.height(2.dp))
 
                             ProfileInfoFieldRow(
@@ -753,6 +758,58 @@ fun ProfileAndTicketsScreen(
                                     textPrimary = textPrimary,
                                     textMuted = textMuted
                                 )
+                            }
+
+                            Spacer(Modifier.height(6.dp))
+
+                            Surface(
+                                color = innerBg,
+                                shape = innerRowShape,
+                                border = BorderStroke(1.dp, cardBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(innerRowShape)
+                                    .clickable { onOpenLeaderboard() }
+                                    .testTag("profile_open_leaderboard_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_untitledui_trophy),
+                                            contentDescription = "Leaderboard",
+                                            tint = VelorixGold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Column {
+                                            Text(
+                                                text = "Arena Leaderboard",
+                                                color = textPrimary,
+                                                fontSize = 13.5.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                text = "Top players by earnings, wins & kills",
+                                                color = textMuted,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = textMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }

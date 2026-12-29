@@ -18,13 +18,21 @@ service cloud.firestore {
         (
           request.auth.token.get('email_verified', false) == true &&
           request.auth.token.get('email', '') is string &&
-          request.auth.token.get('email', '').lower() in ['anantisback47@gmail.com', 'service.veloxyra@gmail.com']
-        )
+          request.auth.token.get('email', '').lower() in [
+            'anantisback47@gmail.com',
+            'service.veloxyra@gmail.com'
+          ]
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
     function isValidTimestamp(ts) {
       return ts is timestamp && ts <= request.time;
+    }
+
+    function isServerTimestamp(ts) {
+      return ts is timestamp && ts == request.time;
     }
 
     function isNonEmptyString(val, maxLen) {
@@ -35,6 +43,13 @@ service cloud.firestore {
       return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
     }
 
+    function isValidUpi(val) {
+      return val is string &&
+        val.size() >= 5 &&
+        val.size() <= 80 &&
+        val.matches('^[a-zA-Z0-9._\\-]{2,64}@[a-zA-Z0-9.\\-]{2,32}$');
+    }
+
     function numOrZero(data, field) {
       return (field in data && data[field] is number) ? data[field] : 0;
     }
@@ -43,12 +58,65 @@ service cloud.firestore {
       return (field in data && data[field] is string) ? data[field] : '';
     }
 
-    function isAccountRestricted(data) {
+    function isBannedOrSuspended(data) {
       return data.get('banned', false) == true ||
+        data.get('hwidBanned', false) == true ||
         data.get('suspended', false) == true ||
         (data.get('status', '') is string && data.get('status', '').trim().upper() in ['BANNED', 'SUSPENDED']) ||
         ((data.get('suspendedUntil', null) is int || data.get('suspendedUntil', null) is float) && data.get('suspendedUntil', 0) > request.time.toMillis()) ||
         (data.get('suspendedUntil', null) is timestamp && data.get('suspendedUntil', request.time) > request.time);
+    }
+
+    function isCoolingOffActive(data) {
+      return ((data.get('coolingOffUntil', null) is int || data.get('coolingOffUntil', null) is float) && data.get('coolingOffUntil', 0) > request.time.toMillis()) ||
+        (data.get('coolingOffUntil', null) is timestamp && data.get('coolingOffUntil', request.time) > request.time);
+    }
+
+    function isAccountRestricted(data) {
+      return isBannedOrSuspended(data) || isCoolingOffActive(data);
+    }
+
+    function isRestrictedState(data) {
+      return strOrEmpty(data, 'state').trim().lower() in [
+        'assam', 'odisha', 'telangana', 'andhra pradesh', 'nagaland', 'sikkim'
+      ];
+    }
+
+    function hasCooldownElapsed(existing, field, minSeconds) {
+      let prev = existing.get(field, null);
+      return prev == null ||
+        (prev is timestamp && request.time >= prev + duration.value(minSeconds, 's')) ||
+        ((prev is int || prev is float) && request.time.toMillis() >= prev + (minSeconds * 1000));
+    }
+
+    function formatTeamSize(tData) {
+      let fmt = strOrEmpty(tData, 'format').upper();
+      let mode = strOrEmpty(tData, 'mode').upper();
+      let game = strOrEmpty(tData, 'game').upper();
+      return (
+        fmt.matches('.*(SQUAD|4V4|CLASH).*') ||
+        fmt.matches('.*(^|[^A-Z])CS([^A-Z]|$).*') ||
+        mode.matches('.*(SQUAD|CLASH_SQUAD|CLASH).*') ||
+        mode.matches('.*(^|[^A-Z])CS([^A-Z]|$).*') ||
+        game.matches('.*(4V4|SQUAD|CLASH).*') ||
+        game.matches('.*(^|[^A-Z])CS([^A-Z]|$).*')
+      ) ? 4 : (
+        (fmt.matches('.*(DUO|2V2).*') || mode.matches('.*(DUO).*') || game.matches('.*(2V2|DUO).*')) ? 2 : 1
+      );
+    }
+
+    function expectedJoinFee(tData, pData) {
+      let baseFee = numOrZero(tData, 'entryFee');
+      let pMode = strOrEmpty(pData, 'paymentMode');
+      let size = formatTeamSize(tData);
+      return pMode == 'FULL_TEAM' ? (baseFee * size) : baseFee;
+    }
+
+    function isBeforeLeaveCutoff(tData) {
+      return tData.get('status', '') == 'UPCOMING' &&
+        tData.get('roomPublished', false) != true &&
+        (tData.get('startTimeMillis', null) is int || tData.get('startTimeMillis', null) is float) &&
+        (tData.startTimeMillis - 1800000) > request.time.toMillis();
     }
 
     function isValidUserCreate(data) {
@@ -62,17 +130,37 @@ service cloud.firestore {
         data.winningBalance is number && data.winningBalance == 0 &&
         data.bonusBalance is number && data.bonusBalance == 0 &&
         data.tokens is int && data.tokens == 0 &&
+        numOrZero(data, 'matchesPlayed') == 0 &&
+        numOrZero(data, 'totalKills') == 0 &&
+        numOrZero(data, 'totalWins') == 0 &&
+        numOrZero(data, 'referralCount') == 0 &&
+        numOrZero(data, 'referralEarnings') == 0 &&
+        numOrZero(data, 'coolingOffUntil') == 0 &&
         data.role == 'PLAYER' &&
         data.banned == false &&
         data.suspended == false &&
-        isValidTimestamp(data.createdAt) &&
-        isValidTimestamp(data.updatedAt);
+        data.get('hwidBanned', false) == false &&
+        (!('status' in data) || data.status == 'ACTIVE') &&
+        (!('ageVerified' in data) || data.ageVerified is bool) &&
+        (!('legalConsentAccepted' in data) || data.legalConsentAccepted is bool) &&
+        !('lastProfileUpdateAt' in data) &&
+        !('lastJoinActionAt' in data) &&
+        !('lastChatAt' in data) &&
+        !('lastDepositAt' in data) &&
+        !('lastWithdrawalAt' in data) &&
+        !('lastTicketAt' in data) &&
+        !('lastLoginClaimAt' in data) &&
+        isServerTimestamp(data.createdAt) &&
+        isServerTimestamp(data.updatedAt);
     }
 
     function isOwnerIdentitySafe(existing, incoming) {
       return (!('role' in existing) || incoming.role == existing.role) &&
         (!('banned' in existing) || incoming.banned == existing.banned) &&
+        (!('hwidBanned' in existing) || incoming.hwidBanned == existing.hwidBanned) &&
         (!('suspended' in existing) || incoming.suspended == existing.suspended) &&
+        (!('status' in existing) || incoming.status == existing.status) &&
+        (!('suspendedUntil' in existing) || incoming.suspendedUntil == existing.suspendedUntil) &&
         (!('createdAt' in existing) || incoming.createdAt == existing.createdAt) &&
         (!('referralCode' in existing) || incoming.referralCode == existing.referralCode);
     }
@@ -90,36 +178,53 @@ service cloud.firestore {
       );
     }
 
+    function isValidCoolingOffOnlyUpdate(existing, incoming, changed) {
+      return !isBannedOrSuspended(existing) &&
+        changed.hasOnly(['coolingOffUntil', 'updatedAt']) &&
+        isCoolingOffMonotonic(existing, incoming, changed);
+    }
+
     function isValidProfileEditUpdate(existing, incoming, changed) {
-      return changed.hasOnly([
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly([
           'username', 'freeFireId', 'inGameName', 'bio', 'upiId', 'state',
-          'ageVerified', 'legalConsentAccepted', 'coolingOffUntil', 'updatedAt'
+          'ageVerified', 'legalConsentAccepted', 'coolingOffUntil',
+          'lastProfileUpdateAt', 'updatedAt'
         ]) &&
+        hasCooldownElapsed(existing, 'lastProfileUpdateAt', 30) &&
+        isServerTimestamp(incoming.lastProfileUpdateAt) &&
         isNonEmptyString(incoming.username, 60) &&
         isOptionalString(incoming, 'freeFireId', 32) &&
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'bio', 200) &&
-        isOptionalString(incoming, 'upiId', 80) &&
+        (!('upiId' in changed) || incoming.upiId == '' || isValidUpi(incoming.upiId)) &&
         isOptionalString(incoming, 'state', 60) &&
+        // Block leaving a restricted Indian state via client edit
+        (!('state' in changed) || !isRestrictedState(existing)) &&
+        // Allow false -> true during onboarding; forbid flipping true -> false
+        (!('ageVerified' in changed) || (incoming.ageVerified is bool && (existing.get('ageVerified', false) != true || incoming.ageVerified == true))) &&
+        (!('legalConsentAccepted' in changed) || (incoming.legalConsentAccepted is bool && (existing.get('legalConsentAccepted', false) != true || incoming.legalConsentAccepted == true))) &&
         isCoolingOffMonotonic(existing, incoming, changed);
     }
 
-    // Note (Spark plan): VelorixRepository writes lastLoginClaimDate (IST yyyy-MM-dd) + updatedAt.
-    // We intentionally do NOT gate on updatedAt >= 20h ago because profile edits and account
-    // creation also update updatedAt, which would break legitimate first-time/same-day claims.
-    // Future hardening: add a dedicated lastLoginClaimAt serverTimestamp field on client + rules.
+    // Strict IST day + 20h (72000s) serverTimestamp cooldown on lastLoginClaimAt closes the token-minting loop.
     function isValidDailyCheckInUpdate(existing, incoming, changed) {
       let oldTokens = numOrZero(existing, 'tokens');
       let oldStreak = numOrZero(existing, 'loginStreak');
       let oldLastClaim = strOrEmpty(existing, 'lastLoginClaimDate');
-      return changed.hasOnly(['tokens', 'loginStreak', 'lastLoginClaimDate', 'updatedAt']) &&
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly(['tokens', 'loginStreak', 'lastLoginClaimDate', 'lastLoginClaimAt', 'updatedAt']) &&
+        hasCooldownElapsed(existing, 'lastLoginClaimAt', 72000) &&
+        isServerTimestamp(incoming.lastLoginClaimAt) &&
         isNonEmptyString(incoming.lastLoginClaimDate, 20) &&
+        incoming.lastLoginClaimDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
         incoming.lastLoginClaimDate != oldLastClaim &&
         incoming.tokens is int &&
         incoming.tokens == oldTokens + 10 &&
         incoming.loginStreak is int &&
         incoming.loginStreak >= 1 &&
-        incoming.loginStreak <= oldStreak + 1;
+        incoming.loginStreak <= oldStreak + 1 &&
+        incoming.loginStreak <= 365;
     }
 
     function isValidTokenBonusMatch(oldTokens, oldBonus, newTokens, newBonus) {
@@ -130,7 +235,8 @@ service cloud.firestore {
     function isValidTokenConversionUpdate(existing, incoming, changed) {
       let oldTokens = numOrZero(existing, 'tokens');
       let oldBonus = numOrZero(existing, 'bonusBalance');
-      return changed.hasOnly(['tokens', 'bonusBalance', 'updatedAt']) &&
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly(['tokens', 'bonusBalance', 'updatedAt']) &&
         incoming.tokens is int &&
         incoming.tokens >= 0 &&
         (oldTokens - incoming.tokens) >= 10 &&
@@ -139,68 +245,297 @@ service cloud.firestore {
         isValidTokenBonusMatch(oldTokens, oldBonus, incoming.tokens, incoming.bonusBalance);
     }
 
-    function isValidJoinFeeDeduction(existing, incoming, changed) {
+    function isValidJoinFeeDeductionDocs(existing, incoming, tid) {
       let oldBal = numOrZero(existing, 'balance');
       let oldWin = numOrZero(existing, 'winningBalance');
       let oldBonus = numOrZero(existing, 'bonusBalance');
       let oldMatches = numOrZero(existing, 'matchesPlayed');
-      return changed.hasOnly([
-          'balance', 'winningBalance', 'bonusBalance', 'matchesPlayed',
-          'inGameName', 'freeFireId', 'updatedAt'
-        ]) &&
+      let tData = get(/databases/$(database)/documents/tournaments/$(tid)).data;
+      let pData = getAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)).data;
+      let expFee = expectedJoinFee(tData, pData);
+      let balDiff = oldBal - incoming.balance;
+      let winDiff = oldWin - incoming.winningBalance;
+      let bonusDiff = oldBonus - incoming.bonusBalance;
+      return !exists(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
+        tData.status == 'UPCOMING' &&
+        (expFee <= 0 || (
+          !isRestrictedState(existing) &&
+          existing.get('ageVerified', false) == true &&
+          existing.get('legalConsentAccepted', false) == true
+        )) &&
         incoming.balance is number && incoming.balance >= 0 && incoming.balance <= oldBal &&
         incoming.winningBalance is number && incoming.winningBalance >= 0 && incoming.winningBalance <= oldWin &&
         incoming.bonusBalance is number && incoming.bonusBalance >= 0 && incoming.bonusBalance <= oldBonus &&
+        bonusDiff <= (expFee * 0.20) + 0.01 &&
+        math.abs((balDiff + winDiff + bonusDiff) - expFee) <= 0.01 &&
         incoming.matchesPlayed is int && incoming.matchesPlayed == oldMatches + 1 &&
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'freeFireId', 32);
     }
 
+    function isValidJoinFeeDeduction(existing, incoming, changed) {
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly([
+          'balance', 'winningBalance', 'bonusBalance', 'matchesPlayed',
+          'inGameName', 'freeFireId', 'lastJoinActionAt', 'lastJoinTournamentId', 'updatedAt'
+        ]) &&
+        hasCooldownElapsed(existing, 'lastJoinActionAt', 10) &&
+        isServerTimestamp(incoming.lastJoinActionAt) &&
+        isNonEmptyString(strOrEmpty(incoming, 'lastJoinTournamentId'), 128) &&
+        isValidJoinFeeDeductionDocs(existing, incoming, strOrEmpty(incoming, 'lastJoinTournamentId'));
+    }
+
+    function isValidLeaveRefundDocs(existing, incoming, tid) {
+      let oldBal = numOrZero(existing, 'balance');
+      let oldWin = numOrZero(existing, 'winningBalance');
+      let oldBonus = numOrZero(existing, 'bonusBalance');
+      let oldMatches = numOrZero(existing, 'matchesPlayed');
+      let tData = get(/databases/$(database)/documents/tournaments/$(tid)).data;
+      let pData = get(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)).data;
+      let maxRefund = expectedJoinFee(tData, pData);
+      let hasBuckets = ('depositUsed' in pData || 'winningUsed' in pData || 'bonusUsed' in pData);
+      let depRefund = numOrZero(pData, 'depositUsed');
+      let winRefund = numOrZero(pData, 'winningUsed');
+      let bonRefund = numOrZero(pData, 'bonusUsed');
+      let legacyFee = numOrZero(pData, 'feePaid');
+      return exists(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
+        !existsAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
+        isBeforeLeaveCutoff(tData) &&
+        pData.get('paymentStatus', '') != 'REFUNDED' &&
+        pData.get('paid', false) == true &&
+        incoming.balance is number && incoming.balance >= oldBal &&
+        incoming.winningBalance is number && incoming.winningBalance >= oldWin &&
+        incoming.bonusBalance is number && incoming.bonusBalance >= oldBonus &&
+        incoming.matchesPlayed is int && incoming.matchesPlayed == (oldMatches > 0 ? oldMatches - 1 : 0) &&
+        (
+          (
+            hasBuckets &&
+            (depRefund + winRefund + bonRefund) <= maxRefund + 0.01 &&
+            math.abs((incoming.balance - oldBal) - depRefund) <= 0.01 &&
+            math.abs((incoming.winningBalance - oldWin) - winRefund) <= 0.01 &&
+            math.abs((incoming.bonusBalance - oldBonus) - bonRefund) <= 0.01
+          ) ||
+          (
+            !hasBuckets &&
+            legacyFee >= 0 && legacyFee <= maxRefund + 0.01 &&
+            (incoming.balance - oldBal) <= legacyFee + 0.01 &&
+            incoming.winningBalance == oldWin &&
+            incoming.bonusBalance == oldBonus
+          )
+        );
+    }
+
+    function isValidLeaveRefundUpdate(existing, incoming, changed) {
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly([
+          'balance', 'winningBalance', 'bonusBalance', 'matchesPlayed',
+          'lastJoinActionAt', 'lastJoinTournamentId', 'updatedAt'
+        ]) &&
+        hasCooldownElapsed(existing, 'lastJoinActionAt', 10) &&
+        isServerTimestamp(incoming.lastJoinActionAt) &&
+        isNonEmptyString(strOrEmpty(incoming, 'lastJoinTournamentId'), 128) &&
+        isValidLeaveRefundDocs(existing, incoming, strOrEmpty(incoming, 'lastJoinTournamentId'));
+    }
+
     function isValidWithdrawalDeduction(existing, incoming, changed) {
       let oldWin = numOrZero(existing, 'winningBalance');
-      return changed.hasOnly(['winningBalance', 'upiId', 'lastWithdrawalRequestId', 'updatedAt']) &&
+      let reqId = strOrEmpty(incoming, 'lastWithdrawalRequestId');
+      return !isAccountRestricted(existing) &&
+        changed.hasOnly(['winningBalance', 'upiId', 'lastWithdrawalRequestId', 'lastWithdrawalAt', 'updatedAt']) &&
+        hasCooldownElapsed(existing, 'lastWithdrawalAt', 600) &&
+        isServerTimestamp(incoming.lastWithdrawalAt) &&
+        isNonEmptyString(reqId, 128) &&
+        !exists(/databases/$(database)/documents/withdrawal_requests/$(reqId)) &&
+        existsAfter(/databases/$(database)/documents/withdrawal_requests/$(reqId)) &&
         incoming.winningBalance is number &&
         incoming.winningBalance >= 0 &&
         (oldWin - incoming.winningBalance) >= 49.99 &&
         (oldWin - incoming.winningBalance) <= 10000 &&
-        isNonEmptyString(incoming.upiId, 80) &&
-        (!('lastWithdrawalRequestId' in changed) || isNonEmptyString(incoming.lastWithdrawalRequestId, 128));
+        isValidUpi(incoming.upiId);
     }
 
-    // Spark-plan-safe atomic user updates: prevents minting deposit/winning balance,
-    // role escalation, unbanning, double-claiming check-ins, or fake token rates.
+    function isValidRateLimitStampUpdate(existing, incoming, changed) {
+      return !isAccountRestricted(existing) && (
+        (
+          changed.hasOnly(['lastChatAt', 'updatedAt']) &&
+          hasCooldownElapsed(existing, 'lastChatAt', 5) &&
+          isServerTimestamp(incoming.lastChatAt)
+        ) ||
+        (
+          changed.hasOnly(['lastDepositAt', 'updatedAt']) &&
+          hasCooldownElapsed(existing, 'lastDepositAt', 600) &&
+          isServerTimestamp(incoming.lastDepositAt)
+        ) ||
+        (
+          changed.hasOnly(['lastTicketAt', 'updatedAt']) &&
+          hasCooldownElapsed(existing, 'lastTicketAt', 300) &&
+          isServerTimestamp(incoming.lastTicketAt)
+        )
+      );
+    }
+
+    // Spark-plan-safe atomic user updates: prevents minting balance, role escalation,
+    // unbanning, double-claiming check-ins, bypassing cooldowns, or fake token/refund rates.
     function isValidOwnerUserUpdate(existing, incoming) {
       let changed = incoming.diff(existing).affectedKeys();
       return isOwnerIdentitySafe(existing, incoming) &&
-        isValidTimestamp(incoming.updatedAt) &&
+        (!('updatedAt' in changed) || isServerTimestamp(incoming.updatedAt)) &&
         (
+          isValidCoolingOffOnlyUpdate(existing, incoming, changed) ||
           isValidProfileEditUpdate(existing, incoming, changed) ||
           isValidDailyCheckInUpdate(existing, incoming, changed) ||
           isValidTokenConversionUpdate(existing, incoming, changed) ||
           isValidJoinFeeDeduction(existing, incoming, changed) ||
-          isValidWithdrawalDeduction(existing, incoming, changed)
+          isValidLeaveRefundUpdate(existing, incoming, changed) ||
+          isValidWithdrawalDeduction(existing, incoming, changed) ||
+          isValidRateLimitStampUpdate(existing, incoming, changed)
         );
     }
 
-    function isValidParticipant(data) {
-      return data.keys().hasAll(['userId', 'username', 'inGameName', 'slotNumber', 'joinedAt']) &&
+    function isValidParticipantCreate(data, tData) {
+      let teamSize = formatTeamSize(tData);
+      let expFee = expectedJoinFee(tData, data);
+      let pMode = strOrEmpty(data, 'paymentMode');
+      let teammates = data.get('teammates', []);
+      return data.keys().hasAll([
+          'userId', 'username', 'inGameName', 'slotNumber', 'paid', 'checkedIn', 'joinedAt'
+        ]) &&
         isNonEmptyString(data.userId, 128) &&
         isNonEmptyString(data.username, 60) &&
         isNonEmptyString(data.inGameName, 40) &&
-        data.slotNumber is int && data.slotNumber >= 1 && data.slotNumber <= 100 &&
-        isValidTimestamp(data.joinedAt);
+        isOptionalString(data, 'freeFireId', 32) &&
+        data.slotNumber is int && data.slotNumber >= 1 && data.slotNumber <= numOrZero(tData, 'maxSlots') &&
+        data.paid == true &&
+        data.checkedIn == true &&
+        data.get('noShow', false) == false &&
+        data.get('verified', false) == false &&
+        data.get('rank', 0) == 0 &&
+        data.get('kills', 0) == 0 &&
+        data.get('prizeWon', 0) == 0 &&
+        data.get('resultFinalized', false) == false &&
+        pMode in ['SOLO_SEAT', 'FULL_TEAM'] &&
+        (pMode != 'FULL_TEAM' || teamSize >= 2) &&
+        isOptionalString(data, 'teamName', 60) &&
+        (teamSize > 1 || strOrEmpty(data, 'teamName').size() == 0) &&
+        teammates is list &&
+        (teamSize == 1 ? teammates.size() == 0 : teammates.size() <= (teamSize - 1)) &&
+        data.get('paymentStatus', expFee > 0 ? 'PAID' : 'FREE') in (expFee > 0 ? ['PAID'] : ['FREE', 'PAID']) &&
+        data.get('feePaid', 0) is number &&
+        math.abs(data.get('feePaid', 0) - expFee) <= 0.01 &&
+        data.get('depositUsed', 0) is number && data.get('depositUsed', 0) >= 0 &&
+        data.get('winningUsed', 0) is number && data.get('winningUsed', 0) >= 0 &&
+        data.get('bonusUsed', 0) is number && data.get('bonusUsed', 0) >= 0 &&
+        data.get('bonusUsed', 0) <= (expFee * 0.20) + 0.01 &&
+        math.abs((data.get('depositUsed', 0) + data.get('winningUsed', 0) + data.get('bonusUsed', 0)) - data.get('feePaid', 0)) <= 0.01 &&
+        isServerTimestamp(data.joinedAt);
+    }
+
+    function isValidTakenSlotsJoin(existing, incoming, newSlot) {
+      let oldSlots = ('takenSlots' in existing && existing.takenSlots is list) ? existing.takenSlots : [];
+      return incoming.takenSlots is list &&
+        incoming.takenSlots.size() <= existing.maxSlots &&
+        newSlot is int && newSlot >= 1 && newSlot <= existing.maxSlots &&
+        !(newSlot in oldSlots) &&
+        incoming.takenSlots.size() == oldSlots.size() + 1 &&
+        incoming.takenSlots.toSet().hasAll(oldSlots.toSet()) &&
+        incoming.takenSlots.toSet().difference(oldSlots.toSet()) == [newSlot].toSet();
+    }
+
+    function isValidTakenSlotsLeave(existing, incoming, oldSlot) {
+      let oldSlots = ('takenSlots' in existing && existing.takenSlots is list) ? existing.takenSlots : [];
+      return incoming.takenSlots is list &&
+        oldSlot is int &&
+        (
+          (
+            (oldSlot in oldSlots) &&
+            !(oldSlot in incoming.takenSlots) &&
+            incoming.takenSlots.size() == oldSlots.size() - 1 &&
+            oldSlots.toSet().hasAll(incoming.takenSlots.toSet()) &&
+            oldSlots.toSet().difference(incoming.takenSlots.toSet()) == [oldSlot].toSet()
+          ) ||
+          (
+            !(oldSlot in oldSlots) &&
+            incoming.takenSlots == oldSlots
+          )
+        );
     }
 
     function isValidTransaction(data) {
       return data.keys().hasAll(['userId', 'type', 'amount', 'status', 'title', 'createdAt']) &&
         isNonEmptyString(data.userId, 128) &&
-        data.type in ['DEPOSIT', 'WITHDRAWAL', 'ENTRY_FEE', 'PRIZE', 'REFUND', 'TOKEN_CONVERSION', 'DAILY_REWARD', 'REFERRAL_BONUS'] &&
+        data.type in [
+          'DEPOSIT', 'WITHDRAWAL', 'ENTRY_FEE', 'PRIZE', 'WINNINGS', 'REFUND',
+          'TOKEN_CONVERSION', 'DAILY_REWARD', 'REFERRAL', 'REFERRAL_BONUS',
+          'REFERRAL_COMMISSION', 'BONUS', 'REDEEM_CODE', 'ADMIN_ADJUSTMENT'
+        ] &&
         data.amount is number && data.amount > 0 && data.amount <= 100000 &&
-        data.status in ['COMPLETED', 'PENDING', 'FAILED'] &&
+        data.status in ['COMPLETED', 'APPROVED', 'PENDING', 'FAILED', 'REJECTED'] &&
         isNonEmptyString(data.title, 140) &&
-        isOptionalString(data, 'referenceId', 80) &&
+        isOptionalString(data, 'referenceId', 128) &&
         isOptionalString(data, 'utrNumber', 32) &&
         isValidTimestamp(data.createdAt);
+    }
+
+    function isValidEntryFeeTx(data, uAfter) {
+      return data.status == 'COMPLETED' &&
+        isNonEmptyString(data.referenceId, 128) &&
+        uAfter.get('lastJoinActionAt', null) == request.time &&
+        uAfter.get('lastJoinTournamentId', '') == data.referenceId &&
+        !exists(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)) &&
+        existsAfter(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)) &&
+        math.abs(data.amount - numOrZero(getAfter(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)).data, 'feePaid')) <= 0.01;
+    }
+
+    function isValidRefundTx(data, uAfter) {
+      return data.status == 'COMPLETED' &&
+        isNonEmptyString(data.referenceId, 128) &&
+        uAfter.get('lastJoinActionAt', null) == request.time &&
+        uAfter.get('lastJoinTournamentId', '') == data.referenceId &&
+        exists(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)) &&
+        !existsAfter(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)) &&
+        math.abs(data.amount - numOrZero(get(/databases/$(database)/documents/tournaments/$(data.referenceId)/participants/$(request.auth.uid)).data, 'feePaid')) <= 0.01;
+    }
+
+    function isValidWithdrawalTx(data, uAfter) {
+      return data.status == 'PENDING' &&
+        data.amount >= 50 && data.amount <= 10000 &&
+        isNonEmptyString(data.referenceId, 128) &&
+        uAfter.get('lastWithdrawalAt', null) == request.time &&
+        uAfter.get('lastWithdrawalRequestId', '') == data.referenceId &&
+        !exists(/databases/$(database)/documents/withdrawal_requests/$(data.referenceId)) &&
+        existsAfter(/databases/$(database)/documents/withdrawal_requests/$(data.referenceId)) &&
+        math.abs(data.amount - numOrZero(getAfter(/databases/$(database)/documents/withdrawal_requests/$(data.referenceId)).data, 'amount')) <= 0.01;
+    }
+
+    function isValidDailyRewardTx(data, uBefore, uAfter) {
+      return data.status == 'COMPLETED' &&
+        data.amount == 10 &&
+        uAfter.get('lastLoginClaimAt', null) == request.time &&
+        uAfter.get('tokens', 0) == numOrZero(uBefore, 'tokens') + 10;
+    }
+
+    function isValidTokenConversionTx(data, uBefore, uAfter) {
+      return data.status == 'COMPLETED' &&
+        data.amount >= 1 && data.amount <= 10000 &&
+        numOrZero(uBefore, 'tokens') > numOrZero(uAfter, 'tokens') &&
+        math.abs((data.amount * 10) - (numOrZero(uBefore, 'tokens') - numOrZero(uAfter, 'tokens'))) <= 0.01;
+    }
+
+    function isValidOwnerTransactionCreate(data) {
+      let uBefore = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let uAfter = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return !isAccountRestricted(uBefore) &&
+        data.userId == request.auth.uid &&
+        isValidTransaction(data) &&
+        isServerTimestamp(data.createdAt) &&
+        (
+          (data.type == 'ENTRY_FEE' && isValidEntryFeeTx(data, uAfter)) ||
+          (data.type == 'REFUND' && isValidRefundTx(data, uAfter)) ||
+          (data.type == 'WITHDRAWAL' && isValidWithdrawalTx(data, uAfter)) ||
+          (data.type == 'DAILY_REWARD' && isValidDailyRewardTx(data, uBefore, uAfter)) ||
+          (data.type == 'TOKEN_CONVERSION' && isValidTokenConversionTx(data, uBefore, uAfter))
+        );
     }
 
     function isValidDepositOrder(data) {
@@ -211,21 +546,21 @@ service cloud.firestore {
         isNonEmptyString(data.orderCode, 32) &&
         data.baseAmount is number && data.baseAmount >= 10 && data.baseAmount <= 50000 &&
         data.exactAmount is number && data.exactAmount >= data.baseAmount && data.exactAmount < data.baseAmount + 1 &&
-        isNonEmptyString(data.upiId, 80) &&
+        isValidUpi(data.upiId) &&
         data.status in ['PENDING', 'UTR_SUBMITTED', 'COMPLETED', 'REJECTED', 'EXPIRED', 'CANCELLED'] &&
-        isOptionalString(data, 'utrNumber', 32) &&
-        isValidTimestamp(data.createdAt) &&
-        isValidTimestamp(data.updatedAt);
+        (!('utrNumber' in data) || data.utrNumber == '' || (data.utrNumber is string && data.utrNumber.matches('^[0-9]{12}$'))) &&
+        isServerTimestamp(data.createdAt) &&
+        isServerTimestamp(data.updatedAt);
     }
 
     function isValidWithdrawal(data) {
       return data.keys().hasAll(['userId', 'amount', 'upiId', 'status', 'createdAt', 'updatedAt']) &&
         isNonEmptyString(data.userId, 128) &&
         data.amount is number && data.amount >= 50 && data.amount <= 10000 &&
-        isNonEmptyString(data.upiId, 80) &&
-        data.status in ['PENDING', 'PAID', 'REJECTED'] &&
-        isValidTimestamp(data.createdAt) &&
-        isValidTimestamp(data.updatedAt);
+        isValidUpi(data.upiId) &&
+        data.status in ['PENDING', 'PAID', 'APPROVED', 'REJECTED'] &&
+        isServerTimestamp(data.createdAt) &&
+        isServerTimestamp(data.updatedAt);
     }
 
     function isValidTicket(data) {
@@ -235,10 +570,10 @@ service cloud.firestore {
         data.category in ['SUPPORT', 'BAN_APPEAL', 'DEPOSIT_DISPUTE', 'WITHDRAWAL', 'MATCH_DISPUTE'] &&
         isNonEmptyString(data.subject, 120) &&
         isNonEmptyString(data.message, 1500) &&
-        data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED'] &&
+        data.status in ['OPEN', 'IN_REVIEW', 'IN REVIEW', 'RESOLVED'] &&
         isOptionalString(data, 'adminReply', 1500) &&
-        isValidTimestamp(data.createdAt) &&
-        isValidTimestamp(data.updatedAt);
+        isServerTimestamp(data.createdAt) &&
+        isServerTimestamp(data.updatedAt);
     }
 
     function isValidTournament(data) {
@@ -252,9 +587,17 @@ service cloud.firestore {
         data.prizePool is number && data.prizePool >= 0 && data.prizePool <= 500000 &&
         data.maxSlots is int && data.maxSlots >= 2 && data.maxSlots <= 100 &&
         data.filledSlots is int && data.filledSlots >= 0 && data.filledSlots <= data.maxSlots &&
-        data.status in ['UPCOMING', 'LOBBY_LOCKED', 'LIVE_SCRIM', 'VERIFICATION', 'COMPLETED', 'CANCELLED'] &&
+        data.status in ['DRAFT', 'UPCOMING', 'LOBBY_LOCKED', 'LIVE_SCRIM', 'LIVE', 'VERIFICATION', 'COMPLETED', 'CANCELLED'] &&
+        (!('specialTag' in data) || data.specialTag in ['STANDARD', 'FREE_MATCH', 'MEGA_MATCH', 'SPECIAL_MATCH']) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
+    }
+
+    // Explicit admins roster lock (never client-writable on Android DB)
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
     }
 
     match /users/{userId} {
@@ -264,7 +607,8 @@ service cloud.firestore {
       allow update: if isAdmin() || (isOwner(userId) && isValidOwnerUserUpdate(resource.data, request.resource.data));
       allow delete: if isAdmin() || (
         isOwner(userId) &&
-        !isAccountRestricted(resource.data)
+        !isAccountRestricted(resource.data) &&
+        (numOrZero(resource.data, 'balance') + numOrZero(resource.data, 'winningBalance') + numOrZero(resource.data, 'bonusBalance')) <= 0
       );
 
       match /private/{docId} {
@@ -272,26 +616,50 @@ service cloud.firestore {
       }
     }
 
+    // Collection-group rule for `collectionGroup("participants").whereEqualTo("userId", uid)`
+    match /{path=**}/participants/{participantId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
     match /tournaments/{tournamentId} {
-      allow read: if isSignedIn();
+      allow get: if isSignedIn() && (isAdmin() || resource == null || resource.data.get('status', 'UPCOMING') != 'DRAFT');
+      allow list: if isSignedIn() && (isAdmin() || resource.data.get('status', 'UPCOMING') != 'DRAFT');
       allow create: if isAdmin();
       allow update: if isAdmin() || (
         isSignedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSlots', 'updatedAt']) &&
+        !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filledSlots', 'takenSlots', 'updatedAt']) &&
         resource.data.status == 'UPCOMING' &&
-        isValidTimestamp(request.resource.data.updatedAt) &&
+        isServerTimestamp(request.resource.data.updatedAt) &&
         (
           (
             request.resource.data.filledSlots == numOrZero(resource.data, 'filledSlots') + 1 &&
             request.resource.data.filledSlots <= resource.data.maxSlots &&
             !exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
-            existsAfter(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid))
+            existsAfter(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
+            (
+              !('takenSlots' in resource.data) && !('takenSlots' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              isValidTakenSlotsJoin(
+                resource.data,
+                request.resource.data,
+                getAfter(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.slotNumber
+              )
+            )
           ) ||
           (
+            isBeforeLeaveCutoff(resource.data) &&
             request.resource.data.filledSlots == numOrZero(resource.data, 'filledSlots') - 1 &&
             request.resource.data.filledSlots >= 0 &&
             exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
-            !existsAfter(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid))
+            !existsAfter(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
+            (
+              !('takenSlots' in resource.data) && !('takenSlots' in request.resource.data.diff(resource.data).affectedKeys()) ||
+              isValidTakenSlotsLeave(
+                resource.data,
+                request.resource.data,
+                get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.slotNumber
+              )
+            )
           )
         )
       );
@@ -303,73 +671,93 @@ service cloud.firestore {
           isSignedIn() &&
           participantId == request.auth.uid &&
           request.resource.data.userId == request.auth.uid &&
-          isValidParticipant(request.resource.data) &&
-          (!('rank' in request.resource.data) || request.resource.data.rank == 0) &&
-          (!('kills' in request.resource.data) || request.resource.data.kills == 0) &&
-          (!('prizeWon' in request.resource.data) || request.resource.data.prizeWon == 0) &&
-          (!('resultFinalized' in request.resource.data) || request.resource.data.resultFinalized == false) &&
-          (!('paid' in request.resource.data) || request.resource.data.paid == true) &&
+          !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
           get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING' &&
+          isValidParticipantCreate(
+            request.resource.data,
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)).data
+          ) &&
           getAfter(/databases/$(database)/documents/tournaments/$(tournamentId)).data.filledSlots ==
             numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'filledSlots') + 1 &&
-          (
-            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') <= 0 ||
-            (
-              request.resource.data.feePaid is number &&
-              request.resource.data.feePaid >= numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') - 0.01 &&
-              (
-                (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance') +
-                 numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') +
-                 numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance')) -
-                (numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance') +
-                 numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') +
-                 numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance'))
-              ) >= numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'entryFee') - 0.01
-            )
-          )
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastJoinActionAt', null) == request.time &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastJoinTournamentId', '') == tournamentId &&
+          math.abs(
+            (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance') -
+             numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'balance')) -
+            numOrZero(request.resource.data, 'depositUsed')
+          ) <= 0.01 &&
+          math.abs(
+            (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') -
+             numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance')) -
+            numOrZero(request.resource.data, 'winningUsed')
+          ) <= 0.01 &&
+          math.abs(
+            (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance') -
+             numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'bonusBalance')) -
+            numOrZero(request.resource.data, 'bonusUsed')
+          ) <= 0.01
         );
-        allow update: if isAdmin() || (
-          isSignedIn() &&
-          participantId == request.auth.uid &&
-          resource.data.userId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn']) &&
-          request.resource.data.checkedIn is bool
-        );
+        allow update: if isAdmin();
         allow delete: if isAdmin() || (
           isSignedIn() &&
           participantId == request.auth.uid &&
           resource.data.userId == request.auth.uid &&
-          numOrZero(resource.data, 'feePaid') == 0 &&
-          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.status == 'UPCOMING' &&
+          !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+          isBeforeLeaveCutoff(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data) &&
+          resource.data.get('paymentStatus', '') != 'REFUNDED' &&
           getAfter(/databases/$(database)/documents/tournaments/$(tournamentId)).data.filledSlots ==
-            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'filledSlots') - 1
+            numOrZero(get(/databases/$(database)/documents/tournaments/$(tournamentId)).data, 'filledSlots') - 1 &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastJoinActionAt', null) == request.time &&
+          getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastJoinTournamentId', '') == tournamentId
         );
       }
 
       match /lobby_messages/{msgId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() &&
-          request.resource.data.userId == request.auth.uid &&
-          isNonEmptyString(request.resource.data.username, 60) &&
-          isNonEmptyString(request.resource.data.inGameName, 40) &&
-          request.resource.data.slotNumber is int &&
-          request.resource.data.slotNumber >= 0 && request.resource.data.slotNumber <= 100 &&
-          request.resource.data.channel in ['ALL', 'SQUAD', 'TACTICAL', 'PINNED'] &&
-          isNonEmptyString(request.resource.data.text, 500) &&
-          isValidTimestamp(request.resource.data.createdAt);
+        allow read: if isSignedIn() && (
+          isAdmin() ||
+          (
+            exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paid', false) == true &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paymentStatus', '') != 'REFUNDED'
+          )
+        );
+        allow create: if isSignedIn() && (
+          isAdmin() ||
+          (
+            !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+            exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paid', false) == true &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paymentStatus', '') != 'REFUNDED' &&
+            request.resource.data.keys().hasOnly([
+              'userId', 'username', 'inGameName', 'slotNumber', 'channel', 'text',
+              'isPinned', 'isSystemBot', 'role', 'senderRole', 'createdAt'
+            ]) &&
+            request.resource.data.userId == request.auth.uid &&
+            request.resource.data.username == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username &&
+            isNonEmptyString(request.resource.data.inGameName, 40) &&
+            request.resource.data.slotNumber is int &&
+            request.resource.data.slotNumber == get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.slotNumber &&
+            request.resource.data.channel in ['ALL', 'SQUAD', 'TACTICAL'] &&
+            request.resource.data.get('isPinned', false) == false &&
+            request.resource.data.get('isSystemBot', false) == false &&
+            request.resource.data.get('role', 'PLAYER') == 'PLAYER' &&
+            request.resource.data.get('senderRole', 'PLAYER') == 'PLAYER' &&
+            isNonEmptyString(request.resource.data.text, 500) &&
+            isServerTimestamp(request.resource.data.createdAt) &&
+            getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastChatAt', null) == request.time
+          )
+        );
         allow update, delete: if isAdmin();
       }
 
-      // Live Room ID & Password push subcollection: readable strictly by paid/joined participants or Admin.
+      // Live Room ID & Password push subcollection: strictly readable ONLY by Admin or verified paid == true participant.
       match /room_credentials/{credId} {
         allow read: if isSignedIn() && (
           isAdmin() ||
           (
             exists(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)) &&
-            (!('paid' in get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data) ||
-              get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.paid != false) &&
-            (!('paymentStatus' in get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data) ||
-              get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.paymentStatus != 'REFUNDED')
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paid', false) == true &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)/participants/$(request.auth.uid)).data.get('paymentStatus', '') != 'REFUNDED'
           )
         );
         allow write: if isAdmin();
@@ -383,7 +771,7 @@ service cloud.firestore {
         isOwner(userId) &&
         resource.data.severity != 'SUSPENDED' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acknowledgedAt']) &&
-        isValidTimestamp(request.resource.data.acknowledgedAt)
+        isServerTimestamp(request.resource.data.acknowledgedAt)
       );
     }
 
@@ -392,47 +780,56 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Supports both canonical (targetAudience/targetId) and legacy Web Admin (audience/targetUserId/tournamentId)
     match /broadcasts/{broadcastId} {
       allow get, list: if isSignedIn() && (
         isAdmin() ||
-        resource.data.targetAudience == 'ALL_USERS' ||
-        (resource.data.targetAudience == 'SPECIFIC_USER' && resource.data.targetId == request.auth.uid) ||
-        (resource.data.targetAudience == 'TOURNAMENT' &&
-          resource.data.targetId is string &&
-          exists(/databases/$(database)/documents/tournaments/$(resource.data.targetId)/participants/$(request.auth.uid)))
+        resource.data.get('targetAudience', '') == 'ALL_USERS' ||
+        resource.data.get('audience', '') == 'ALL_USERS' ||
+        (resource.data.get('targetAudience', '') == 'SPECIFIC_USER' && resource.data.get('targetId', '') == request.auth.uid) ||
+        (resource.data.get('audience', '') == 'SPECIFIC_USER' && resource.data.get('targetUserId', '') == request.auth.uid) ||
+        (
+          resource.data.get('targetAudience', '') == 'TOURNAMENT' &&
+          resource.data.get('targetId', '') is string &&
+          resource.data.get('targetId', '').size() > 0 &&
+          exists(/databases/$(database)/documents/tournaments/$(resource.data.targetId)/participants/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/tournaments/$(resource.data.targetId)/participants/$(request.auth.uid)).data.get('paid', false) == true &&
+          get(/databases/$(database)/documents/tournaments/$(resource.data.targetId)/participants/$(request.auth.uid)).data.get('paymentStatus', '') != 'REFUNDED'
+        ) ||
+        (
+          resource.data.get('audience', '') == 'TOURNAMENT' &&
+          resource.data.get('tournamentId', '') is string &&
+          resource.data.get('tournamentId', '').size() > 0 &&
+          exists(/databases/$(database)/documents/tournaments/$(resource.data.tournamentId)/participants/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/tournaments/$(resource.data.tournamentId)/participants/$(request.auth.uid)).data.get('paid', false) == true &&
+          get(/databases/$(database)/documents/tournaments/$(resource.data.tournamentId)/participants/$(request.auth.uid)).data.get('paymentStatus', '') != 'REFUNDED'
+        )
       );
       allow write: if isAdmin();
     }
 
     match /transactions/{txId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAdmin() || (
-        isSignedIn() &&
-        request.resource.data.userId == request.auth.uid &&
-        isValidTransaction(request.resource.data) &&
-        (
-          (request.resource.data.type == 'ENTRY_FEE' && request.resource.data.status == 'COMPLETED') ||
-          (request.resource.data.type == 'WITHDRAWAL' && request.resource.data.status == 'PENDING' &&
-            request.resource.data.amount >= 50 && request.resource.data.amount <= 10000) ||
-          (request.resource.data.type == 'DAILY_REWARD' && request.resource.data.status == 'COMPLETED' &&
-            request.resource.data.amount == 10) ||
-          (request.resource.data.type == 'TOKEN_CONVERSION' && request.resource.data.status == 'COMPLETED')
-        )
-      );
+      allow create: if isAdmin() || (isSignedIn() && isValidOwnerTransactionCreate(request.resource.data));
       allow update, delete: if isAdmin();
     }
 
     match /deposit_orders/{orderId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
+      allow create: if isAdmin() || (
+        isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'PENDING' &&
-        isValidDepositOrder(request.resource.data);
+        !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        isValidDepositOrder(request.resource.data) &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastDepositAt', null) == request.time
+      );
       allow update: if isAdmin() || (
         isSignedIn() &&
         resource.data.userId == request.auth.uid &&
         resource.data.status == 'PENDING' &&
-        isValidTimestamp(request.resource.data.updatedAt) &&
+        !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        isServerTimestamp(request.resource.data.updatedAt) &&
         (
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utrNumber', 'status', 'updatedAt']) &&
@@ -451,23 +848,34 @@ service cloud.firestore {
 
     match /withdrawal_requests/{reqId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
+      allow create: if isAdmin() || (
+        isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'PENDING' &&
         isValidWithdrawal(request.resource.data) &&
         !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
         getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastWithdrawalRequestId', '') == reqId &&
-        (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') -
-         numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance')) >= request.resource.data.amount - 0.01;
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastWithdrawalAt', null) == request.time &&
+        math.abs(
+          (numOrZero(get(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance') -
+           numOrZero(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data, 'winningBalance')) -
+          request.resource.data.amount
+        ) <= 0.01
+      );
       allow update, delete: if isAdmin();
     }
 
     match /support_tickets/{ticketId} {
       allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
+      allow create: if isAdmin() || (
+        isSignedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.status == 'OPEN' &&
-        isValidTicket(request.resource.data);
+        strOrEmpty(request.resource.data, 'adminReply').size() == 0 &&
+        !isAccountRestricted(get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        isValidTicket(request.resource.data) &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastTicketAt', null) == request.time
+      );
       allow update, delete: if isAdmin();
     }
 
@@ -492,16 +900,7 @@ service cloud.firestore {
         resource.data.isBroadcast == true ||
         isAdmin()
       );
-      allow create: if isAdmin() || (
-        isSignedIn() &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.isBroadcast == false &&
-        request.resource.data.type == 'MATCH_JOINED' &&
-        isNonEmptyString(request.resource.data.title, 120) &&
-        isNonEmptyString(request.resource.data.body, 400) &&
-        isValidTimestamp(request.resource.data.createdAt)
-      );
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /{document=**} {

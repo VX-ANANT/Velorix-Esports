@@ -163,6 +163,8 @@ fun HomeScreen(
     onDismissBanner: (String) -> Unit,
     onOpenGenesisGift: () -> Unit = {},
     onOpenMissionsDirective: () -> Unit = onOpenGenesisGift,
+    onOpenLeaderboard: () -> Unit = {},
+    deviceIntegrity: VelorixUtils.DeviceIntegrityStatus = VelorixUtils.DeviceIntegrityStatus(),
     onToast: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -172,6 +174,7 @@ fun HomeScreen(
     var selectedSort by remember { mutableStateOf("Soonest") }
     var showFilterBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var integrityBannerDismissed by remember { mutableStateOf(false) }
 
     val homeDataReady = hasLoadedTournaments || tournaments.isNotEmpty()
     var homeRevealSettled by remember { mutableStateOf(homeDataReady) }
@@ -202,8 +205,12 @@ fun HomeScreen(
         banners.filter { it.id !in dismissedBannerIds }
     }
 
-    val filteredTournaments = remember(tournaments, selectedCategory, selectedFeeFilter, selectedSort, searchQuery) {
-        val base = tournaments.filter { t ->
+    val visibleTournaments = remember(tournaments) {
+        tournaments.filter { !it.status.equals("DRAFT", true) }
+    }
+
+    val filteredTournaments = remember(visibleTournaments, selectedCategory, selectedFeeFilter, selectedSort, searchQuery) {
+        val base = visibleTournaments.filter { t ->
             val catMatch = when (selectedCategory) {
                 "ALL" -> true
                 "SURVIVAL MODE" -> t.format.contains("Squad", true) || t.format.contains("Solo", true) || t.title.contains("Survival", true) || t.title.contains("BR", true)
@@ -437,12 +444,28 @@ fun HomeScreen(
             }
 
             // Live Admin Announcements (if published)
-            items(visibleBanners, key = { it.id }) { banner ->
+            items(
+                items = visibleBanners,
+                key = { it.id },
+                contentType = { "banner" }
+            ) { banner ->
                 Box(modifier = Modifier.padding(start = gutter, end = gutter, top = 12.dp)) {
                     VelorixAnnouncementCard(
                         banner = banner,
                         onDismiss = { onDismissBanner(banner.id) }
                     )
+                }
+            }
+
+            // Non-blocking Device Security Notice (VPN / Emulator / Root indicators)
+            if (deviceIntegrity.hasWarnings && !integrityBannerDismissed) {
+                item(key = "home_device_integrity_warning", contentType = "warning_banner") {
+                    Box(modifier = Modifier.padding(start = gutter, end = gutter, top = 12.dp)) {
+                        com.tournaments.velorix.ui.components.DeviceIntegrityWarningBanner(
+                            status = deviceIntegrity,
+                            onDismiss = { integrityBannerDismissed = true }
+                        )
+                    }
                 }
             }
 
@@ -580,13 +603,13 @@ fun HomeScreen(
             }
 
             // 3. Peeking Featured Artwork Carousel (BitChord "Top Picks" rhythm)
-            if (tournaments.isNotEmpty()) {
+            if (visibleTournaments.isNotEmpty()) {
                 item(key = "home_featured_carousel") {
-                    val featuredList = remember(tournaments) {
-                        val active = tournaments.filter {
+                    val featuredList = remember(visibleTournaments) {
+                        val active = visibleTournaments.filter {
                             !it.status.equals("COMPLETED", true) && !it.status.equals("CANCELLED", true)
                         }
-                        (if (active.isNotEmpty()) active else tournaments).take(5)
+                        (if (active.isNotEmpty()) active else visibleTournaments).take(5)
                     }
                     Column(
                         modifier = Modifier.padding(top = 22.dp),
@@ -606,19 +629,38 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.3).sp
                             )
-                            Text(
-                                text = "My Matches",
-                                color = accentBlue,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        VelorixUtils.performTactileTick(view)
-                                        onOpenMatches()
-                                    }
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Rankings",
+                                    color = amberTint,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            VelorixUtils.performTactileTick(view)
+                                            onOpenLeaderboard()
+                                        }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                        .testTag("home_leaderboard_button")
+                                )
+                                Text(
+                                    text = "My Matches",
+                                    color = accentBlue,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            VelorixUtils.performTactileTick(view)
+                                            onOpenMatches()
+                                        }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
                         }
 
                         LazyRow(
@@ -626,7 +668,11 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = gutter),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(featuredList, key = { "feat_${it.id}" }) { match ->
+                            items(
+                                items = featuredList,
+                                key = { "feat_${it.id}" },
+                                contentType = { "featured_match" }
+                            ) { match ->
                                 val featPress = remember { MutableInteractionSource() }
                                 FeaturedTournamentPeekCard(
                                     tournament = match,
@@ -1098,7 +1144,8 @@ fun HomeScreen(
             } else {
                 items(
                     count = filteredTournaments.size,
-                    key = { idx -> filteredTournaments[idx].id }
+                    key = { idx -> filteredTournaments[idx].id },
+                    contentType = { "tournament_card" }
                 ) { idx ->
                     val tournament = filteredTournaments[idx]
                     val cardPress = remember { MutableInteractionSource() }

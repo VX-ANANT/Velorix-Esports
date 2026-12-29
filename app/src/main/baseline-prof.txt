@@ -1,0 +1,72 @@
+# VeloRix Esports — Baseline Profile for AOT startup, 120 Hz navigation, and glass rendering
+# Format: ART human-readable profile rules (compiled by AGP/profgen & applied by androidx.profileinstaller)
+# Only real existing classes/files verified in app/src/main/java/com/tournaments/velorix.
+
+# Entry Activity & App Shell
+Lcom/tournaments/velorix/MainActivity;
+Lcom/tournaments/velorix/MainActivityKt;
+
+# ViewModel & Core Data Layer
+Lcom/tournaments/velorix/viewmodel/VelorixViewModel;
+Lcom/tournaments/velorix/data/VelorixRepository;
+Lcom/tournaments/velorix/data/FirestoreSafeParsers;
+Lcom/tournaments/velorix/data/VelorixModelsKt;
+Lcom/tournaments/velorix/data/VelorixUtils;
+Lcom/tournaments/velorix/data/VelorixSkewGuard;
+Lcom/tournaments/velorix/data/VelorixRateLimiter;
+Lcom/tournaments/velorix/data/TournamentArtworkResolver;
+Lcom/tournaments/velorix/data/AdminPushController;
+Lcom/tournaments/velorix/audio/VelorixSoundEngine;
+
+# Motion & 120 Hz Frame-Rate Selection
+Lcom/tournaments/velorix/ui/motion/VeloRixMotion;
+Lcom/tournaments/velorix/ui/performance/DisplayRefreshRates;
+
+# Theme & Geometry
+Lcom/tournaments/velorix/ui/theme/ThemeKt;
+Lcom/tournaments/velorix/ui/theme/ColorKt;
+Lcom/tournaments/velorix/ui/theme/TypeKt;
+Lcom/tournaments/velorix/ui/theme/ConcentricRadiusKt;
+Lcom/tournaments/velorix/ui/components/ContinuousCornerShape;
+Lcom/tournaments/velorix/ui/components/ContinuousCornerShapeKt;
+
+# Primary Screens (Cold Start, Home Feed, Matches, Details, Wallet, Profile)
+Lcom/tournaments/velorix/ui/screens/HomeScreenKt;
+Lcom/tournaments/velorix/ui/screens/TournamentsScreenKt;
+Lcom/tournaments/velorix/ui/screens/TournamentDetailsScreenKt;
+Lcom/tournaments/velorix/ui/screens/WalletScreenKt;
+Lcom/tournaments/velorix/ui/screens/ProfileAndTicketsScreenKt;
+Lcom/tournaments/velorix/ui/screens/TournamentEditorialPrimitivesKt;
+Lcom/tournaments/velorix/ui/screens/AuthScreenKt;
+
+# Liquid Glass, Backdrop & Core Chrome Components
+Lcom/tournaments/velorix/ui/components/SplashScreenKt;
+Lcom/tournaments/velorix/ui/components/BitChordLiquidGlassKt;
+Lcom/tournaments/velorix/ui/components/BitChordEdgeChromeKt;
+Lcom/tournaments/velorix/ui/components/BitChordGlassPrimitivesKt;
+Lcom/tournaments/velorix/ui/components/VelorixLiquidGlassKt;
+Lcom/tournaments/velorix/ui/components/LiquidGlassBottomBarKt;
+Lcom/tournaments/velorix/ui/components/VelorixAdaptiveLayoutKt;
+Lcom/tournaments/velorix/ui/components/VelorixTransitionsKt;
+Lcom/tournaments/velorix/ui/components/VelorixEffectsKt;
+Lcom/tournaments/velorix/ui/components/TournamentCardsKt;
+Lcom/tournaments/velorix/ui/components/SettledMatchCardKt;
+Lcom/tournaments/velorix/ui/components/TournamentPaletteEngineKt;
+Lcom/tournaments/velorix/ui/components/ProfileColorExtractorKt;
+Lcom/tournaments/velorix/ui/components/GlassActionButtonKt;
+Lcom/tournaments/velorix/ui/components/GlassSweepKt;
+Lcom/tournaments/velorix/ui/components/GlassToasterKt;
+Lcom/tournaments/velorix/ui/components/VelorixEtherFabricKt;
+
+# Floating Tab Bar & Kyant0/backdrop Rendering Pipeline
+Lcom/tournaments/velorix/ui/components/floatingtabbar/FloatingTabBarKt;
+Lcom/tournaments/velorix/ui/components/floatingtabbar/GlassSelectionPillKt;
+Lcom/tournaments/velorix/ui/components/backdrop/DrawBackdropModifierKt;
+Lcom/tournaments/velorix/ui/components/backdrop/backdrops/LayerBackdrop;
+Lcom/tournaments/velorix/ui/components/backdrop/backdrops/LayerBackdropModifierKt;
+Lcom/tournaments/velorix/ui/components/backdrop/effects/BlurKt;
+Lcom/tournaments/velorix/ui/components/backdrop/effects/ColorFilterKt;
+Lcom/tournaments/velorix/ui/components/backdrop/effects/LensKt;
+Lcom/tournaments/velorix/ui/components/backdrop/highlight/HighlightModifierKt;
+Lcom/tournaments/velorix/ui/components/backdrop/internal/LayerRecorderKt;
+Lcom/tournaments/velorix/ui/components/backdrop/internal/ShapeProvider;

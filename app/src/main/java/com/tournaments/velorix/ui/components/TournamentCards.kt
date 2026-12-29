@@ -45,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -67,8 +66,6 @@ import com.tournaments.velorix.data.BannerItem
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentArtworkResolver
 import com.tournaments.velorix.data.VelorixUtils
-import com.tournaments.velorix.ui.components.backdrop.backdrops.layerBackdrop
-import com.tournaments.velorix.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.OrbitronFont
@@ -95,9 +92,9 @@ fun VelorixAnnouncementCard(
     var appeared by remember(banner.id) { mutableStateOf(false) }
     LaunchedEffect(banner.id) { appeared = true }
 
-    val animProgress by animateFloatAsState(
+    val animProgressState = animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "banner_intro"
     )
 
@@ -110,8 +107,6 @@ fun VelorixAnnouncementCard(
         else -> VelorixCyan
     }
 
-    val blurDp = ((1f - animProgress) * 4f).dp
-
     Surface(
         color = cardBg,
         shape = RoundedCornerShape(14.dp),
@@ -119,13 +114,13 @@ fun VelorixAnnouncementCard(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
-                alpha = animProgress
-                val sc = 0.90f + 0.10f * animProgress
+                val p = animProgressState.value
+                alpha = p
+                val sc = 0.94f + 0.06f * p
                 scaleX = sc
                 scaleY = sc
-                translationY = (1f - animProgress) * 24f
+                translationY = (1f - p) * 20f
             }
-            .then(if (blurDp > 0.2.dp) Modifier.blur(blurDp) else Modifier)
             .testTag("announcement_banner_${banner.id}")
     ) {
         Row(
@@ -263,7 +258,6 @@ fun TournamentArenaCard(
     val shape = remember { ContinuousCornerShape(24.dp) }
     val pillShape = remember { CircleShape }
     val idBadgeShape = remember { RoundedCornerShape(9.dp) }
-    val heroBackdrop = rememberLayerBackdrop()
 
     val containerSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
@@ -369,30 +363,36 @@ fun TournamentArenaCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .layerBackdrop(heroBackdrop)
                         .then(thumbSharedModifier)
                 ) {
                     if (artworkModel != null) {
+                        var loadFailed by remember(artworkModel) { mutableStateOf(false) }
                         CoverPlaceholder(
                             cornerRadius = 0.dp,
                             modifier = Modifier.fillMaxSize()
                         )
                         AsyncImage(
-                            model = remember(artworkModel) {
+                            model = remember(artworkModel, loadFailed) {
                                 ImageRequest.Builder(context)
-                                    .data(artworkModel)
-                                    .allowHardware(false)
+                                    .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                                    .allowHardware(true)
                                     .crossfade(true)
                                     .build()
                             },
                             contentDescription = tournament.title,
                             contentScale = ContentScale.Crop,
-                            error = painterResource(R.drawable.img_mobile_hero_community),
+                            onError = { if (!loadFailed) loadFailed = true },
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
-                        Image(
-                            painter = painterResource(R.drawable.img_mobile_hero_community),
+                        AsyncImage(
+                            model = remember {
+                                ImageRequest.Builder(context)
+                                    .data(R.drawable.img_mobile_hero_community)
+                                    .allowHardware(true)
+                                    .crossfade(false)
+                                    .build()
+                            },
                             contentDescription = tournament.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -491,17 +491,28 @@ fun TournamentArenaCard(
                         .padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = "#$shortCode • ${tournament.game.uppercase()}",
-                        fontFamily = InterFont,
-                        color = tokens.accentTint,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.65.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.then(idPillSharedModifier)
-                    )
+                    ) {
+                        Text(
+                            text = "#$shortCode • ${tournament.game.uppercase()}",
+                            fontFamily = InterFont,
+                            color = tokens.accentTint,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.65.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        SpecialMatchTagPill(
+                            tournament = tournament,
+                            isLight = tokens.isLight,
+                            onDarkOverlay = !tokens.isLight
+                        )
+                    }
 
                     Text(
                         text = tournament.title,
@@ -835,6 +846,47 @@ fun StatusChip(
 }
 
 /**
+ * Compact editorial badge for `FREE_MATCH`, `MEGA_MATCH`, or `SPECIAL_MATCH`.
+ * Auto-displays `FREE MATCH` when `entryFee <= 0` and tag is `STANDARD`.
+ * Returns silently when tag is `STANDARD` on paid matches.
+ */
+@Composable
+fun SpecialMatchTagPill(
+    tournament: Tournament,
+    isLight: Boolean = false,
+    onDarkOverlay: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val effective = tournament.effectiveSpecialTag
+    if (effective == "STANDARD") return
+
+    val (label, accent) = when (effective) {
+        "FREE_MATCH" -> "FREE MATCH" to (if (isLight && !onDarkOverlay) Color(0xFF047857) else Color(0xFF10B981))
+        "MEGA_MATCH" -> "MEGA MATCH" to (if (isLight && !onDarkOverlay) Color(0xFFB45309) else Color(0xFFF59E0B))
+        "SPECIAL_MATCH" -> "SPECIAL MATCH" to (if (isLight && !onDarkOverlay) Color(0xFF7C3AED) else Color(0xFFA78BFA))
+        else -> return
+    }
+    val bg = if (onDarkOverlay) Color.Black.copy(alpha = 0.56f) else accent.copy(alpha = 0.14f)
+    Surface(
+        color = bg,
+        shape = CircleShape,
+        border = BorderStroke(0.7.dp, accent.copy(alpha = if (onDarkOverlay) 0.65f else 0.45f)),
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFont,
+            color = accent,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.45.sp,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
+        )
+    }
+}
+
+/**
  * Native iOS / BitChord peeking artwork card for the Home "Featured" horizontal carousel.
  * Keeps scrim typography always white-on-dark over artwork regardless of app Light/Dark mode.
  */
@@ -934,30 +986,40 @@ fun FeaturedTournamentPeekCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.48f),
-                shape = CircleShape,
-                border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.20f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                Surface(
+                    color = Color.Black.copy(alpha = 0.48f),
+                    shape = CircleShape,
+                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.20f))
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(badgeColor)
-                    )
-                    Text(
-                        text = badgeText,
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.3.sp
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(badgeColor)
+                        )
+                        Text(
+                            text = badgeText,
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.3.sp
+                        )
+                    }
                 }
+                SpecialMatchTagPill(
+                    tournament = tournament,
+                    isLight = false,
+                    onDarkOverlay = true
+                )
             }
 
             Surface(
@@ -1094,15 +1156,25 @@ fun CompactTournamentRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
-                    text = tournament.title,
-                    color = textPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.2).sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = tournament.title,
+                        color = textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.2).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    SpecialMatchTagPill(
+                        tournament = tournament,
+                        isLight = !isDark
+                    )
+                }
                 Text(
                     text = metaLine,
                     color = textSecondary,

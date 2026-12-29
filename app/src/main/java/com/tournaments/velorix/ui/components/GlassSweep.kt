@@ -279,6 +279,24 @@ fun GlassSweepHost(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val crestPath = remember { Path() }
+    val blurEffects = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Array(7) { radius ->
+                if (radius <= 0) null
+                else AndroidRenderEffect.createBlurEffect(radius.toFloat(), radius.toFloat(), Shader.TileMode.CLAMP)
+                    .asComposeRenderEffect()
+            }
+        } else {
+            emptyArray()
+        }
+    }
+    val showWaveCanvas by remember(controller) {
+        androidx.compose.runtime.derivedStateOf {
+            controller.isSweeping || controller.duskAlpha.value > 0.002f
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -311,13 +329,8 @@ fun GlassSweepHost(
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && controller.isSweeping) {
                         val p = controller.waveProgress.value
-                        val blurPx = (sin(p * PI).toFloat() * 6f).coerceAtLeast(0f)
-                        renderEffect = if (blurPx > 0.4f) {
-                            AndroidRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                                .asComposeRenderEffect()
-                        } else {
-                            null
-                        }
+                        val radiusInt = (sin(p * PI).toFloat() * 6f).toInt().coerceIn(0, 6)
+                        renderEffect = if (radiusInt >= 1) blurEffects.getOrNull(radiusInt) else null
                     } else {
                         renderEffect = null
                     }
@@ -326,10 +339,10 @@ fun GlassSweepHost(
             content()
         }
 
-        val dusk = controller.duskAlpha.value
-        val p = controller.waveProgress.value
-        if (dusk > 0.002f || (controller.isSweeping && p > 0.001f)) {
+        if (showWaveCanvas) {
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val dusk = controller.duskAlpha.value
+                val p = controller.waveProgress.value
                 if (dusk > 0.002f) {
                     drawRect(Color.Black.copy(alpha = dusk.coerceIn(0f, 0.35f)))
                 }
@@ -340,6 +353,7 @@ fun GlassSweepHost(
                 val h = size.height
                 val bandAlpha = (1f - ((p - 0.62f).coerceAtLeast(0f) / 0.38f)).coerceIn(0f, 1f) * 0.72f
                 val bandThickness = maxOf(w, h) * controller.activeTune.soft
+                val strokePx = 2.dp.toPx()
 
                 if (controller.activeFrom == GlassSweepFrom.CENTER) {
                     val center = Offset(w * controller.activeOrigin.x, h * controller.activeOrigin.y)
@@ -362,14 +376,12 @@ fun GlassSweepHost(
                         radius = radius,
                         center = center
                     )
-                    // Crisp bright leading crest ring
                     drawCircle(
                         color = colors.last().copy(alpha = bandAlpha * 0.85f),
                         radius = radius,
                         center = center,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
-                    // Particles thrown ahead of the ring front
                     val count = controller.activeTune.particleCount.coerceAtMost(controller.particles.size)
                     for (i in 0 until count) {
                         val pt = controller.particles[i]
@@ -405,23 +417,20 @@ fun GlassSweepHost(
                     )
                     drawRect(brush = waveBrush)
 
-                    // Curved leading crest line
-                    val crest = Path().apply {
-                        if (isVertical) {
-                            moveTo(0f, frontPos)
-                            quadraticTo(w / 2f, frontPos + bow, w, frontPos)
-                        } else {
-                            moveTo(frontPos, 0f)
-                            quadraticTo(frontPos + bow, h / 2f, frontPos, h)
-                        }
+                    crestPath.rewind()
+                    if (isVertical) {
+                        crestPath.moveTo(0f, frontPos)
+                        crestPath.quadraticTo(w / 2f, frontPos + bow, w, frontPos)
+                    } else {
+                        crestPath.moveTo(frontPos, 0f)
+                        crestPath.quadraticTo(frontPos + bow, h / 2f, frontPos, h)
                     }
                     drawPath(
-                        path = crest,
+                        path = crestPath,
                         color = colors.last().copy(alpha = bandAlpha * 0.82f),
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
 
-                    // Particles thrown ahead of the wave front
                     val count = controller.activeTune.particleCount.coerceAtMost(controller.particles.size)
                     val aheadDir = if (reverse) -1f else 1f
                     for (i in 0 until count) {

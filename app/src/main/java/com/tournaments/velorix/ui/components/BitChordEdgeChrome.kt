@@ -60,6 +60,8 @@ import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawBehind
 import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
@@ -78,24 +80,27 @@ fun BitChordIosSwitch(
     testTag: String? = null
 ) {
     val view = LocalView.current
+    val density = LocalDensity.current
     val isDark = LocalVelorixDarkTheme.current
     val reduceMotion = LocalVelorixReduceAnimation.current
     val activeTrack = Color(0xFF22C55E)
     val inactiveTrack = if (isDark) Color(0xFF3F3F46) else Color(0xFFCBD5E1)
 
-    val trackColor by animateColorAsState(
+    val trackColorState = animateColorAsState(
         targetValue = when {
             !enabled && checked -> activeTrack.copy(alpha = 0.45f)
             !enabled -> inactiveTrack.copy(alpha = 0.45f)
             checked -> activeTrack
             else -> inactiveTrack
         },
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = if (reduceMotion) 1800f else 480f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = if (reduceMotion) 1800f else 620f),
         label = "bitchord_ios_switch_track"
     )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = if (reduceMotion) 1800f else 520f),
+    val travelStartPx = remember(density) { with(density) { 2.dp.toPx() } }
+    val travelEndPx = remember(density) { with(density) { 22.dp.toPx() } }
+    val thumbPxState = animateFloatAsState(
+        targetValue = if (checked) travelEndPx else travelStartPx,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = if (reduceMotion) 1800f else 720f),
         label = "bitchord_ios_switch_thumb"
     )
 
@@ -122,12 +127,12 @@ fun BitChordIosSwitch(
             modifier = Modifier
                 .size(width = 50.dp, height = 30.dp)
                 .clip(RoundedCornerShape(50))
-                .background(trackColor),
+                .drawBehind { drawRect(trackColorState.value) },
             contentAlignment = Alignment.CenterStart
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffset)
+                    .graphicsLayer { translationX = thumbPxState.value }
                     .size(26.dp)
                     .shadow(
                         elevation = 3.dp,
@@ -179,7 +184,7 @@ fun BitChordGlassBackButton(
             .bitChordSpecularRim(CircleShape, width = 1.dp)
         backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val scale = 0.5f
-            val blurPx = with(density) { 14.dp.toPx() } * scale
+            val blurPx = (with(density) { 14.dp.toPx() } * scale).roundToInt().toFloat().coerceAtLeast(1f)
             Modifier
                 .drawBackdrop(
                     backdrop = backdrop,
@@ -205,20 +210,21 @@ fun BitChordGlassBackButton(
                     noiseFactor(0.03f)
                 }
             }
+            val backHighlight = remember(lightGlyph) {
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (lightGlyph) 0.14f else 0.30f),
+                        Color.Transparent
+                    )
+                )
+            }
             Modifier
                 .clip(CircleShape)
                 .hazeBlur(
                     input = HazeInput.Sources(hazeState),
                     style = backStyle
                 )
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (lightGlyph) 0.14f else 0.30f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                .background(backHighlight)
                 .bitChordSpecularRim(CircleShape, width = 1.dp)
         }
         else -> Modifier
@@ -346,9 +352,8 @@ fun BitChordTopFadeBlur(
     val rawIntensity = LocalVelorixGlassBlurIntensity.current
     val intensityFactor = (if (rawIntensity > 1f) rawIntensity / 100f else rawIntensity)
         .coerceIn(0.1f, 1f)
-    val computedBlurRadius = (32f * intensityFactor * safeScroll)
-        .roundToInt()
-        .coerceIn(1, 32)
+    val computedBlurRadius = (((32f * intensityFactor) / 4f).roundToInt() * 4)
+        .coerceIn(4, 32)
         .dp
 
     val effectiveHazeState = hazeState ?: LocalVelorixHazeState.current
@@ -369,8 +374,8 @@ fun BitChordTopFadeBlur(
     } else if (hazeBlurActive && backdrop != null) {
         val density = LocalDensity.current
         val footFadeBrush = remember { buildSmoothTopFadeMaskBrush() }
-        val scale = 1.0f
-        val blurPx = with(density) { computedBlurRadius.toPx() }
+        val scale = 0.5f
+        val blurPx = (with(density) { computedBlurRadius.toPx() } * scale)
             .roundToInt().toFloat().coerceAtLeast(1f)
         Box(
             modifier = modifier
@@ -404,20 +409,22 @@ fun BitChordTopFadeBlur(
         }
     } else {
         // Fallback ONLY when API < 31, Progressive Blur OFF, enabled == false, or Reduce dynamic blur ON
+        val fallbackBrush = remember(scrimColor) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to scrimColor.copy(alpha = 0.72f),
+                    0.50f to scrimColor.copy(alpha = 0.38f),
+                    0.82f to scrimColor.copy(alpha = 0.12f),
+                    1.00f to Color.Transparent
+                )
+            )
+        }
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .height(totalHeight)
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.00f to scrimColor.copy(alpha = 0.72f),
-                            0.50f to scrimColor.copy(alpha = 0.38f),
-                            0.82f to scrimColor.copy(alpha = 0.12f),
-                            1.00f to Color.Transparent
-                        )
-                    )
-                )
+                .graphicsLayer { alpha = safeScroll }
+                .background(fallbackBrush)
         )
     }
 }

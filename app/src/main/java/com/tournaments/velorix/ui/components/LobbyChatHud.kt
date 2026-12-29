@@ -93,7 +93,9 @@ fun LobbyChatHudCard(
     participantsCount: Int,
     messages: List<LobbyChatMessage>,
     onSendMessage: (slotNumber: Int, channel: String, text: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    errorMessage: String? = null,
+    isAccountSuspended: Boolean = false
 ) {
     val view = LocalView.current
     var chatFilter by remember { mutableStateOf("ALL") }
@@ -101,6 +103,14 @@ fun LobbyChatHudCard(
     var searchExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var composerFocused by remember { mutableStateOf(false) }
+    var localCooldownLeftSec by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
+    androidx.compose.runtime.LaunchedEffect(localCooldownLeftSec) {
+        if (localCooldownLeftSec > 0) {
+            kotlinx.coroutines.delay(1_000L)
+            localCooldownLeftSec -= 1
+        }
+    }
 
     // Per-message local interactive quick-reaction toggles ("msgId:🔥" -> reacted)
     val reactedChips = remember { mutableStateMapOf<String, Boolean>() }
@@ -540,7 +550,7 @@ fun LobbyChatHudCard(
                         )
                     }
 
-                    val canSend = chatDraft.isNotBlank()
+                    val canSend = chatDraft.isNotBlank() && localCooldownLeftSec == 0 && !isAccountSuspended && myParticipant != null
                     val sendBrush = if (canSend) {
                         Brush.linearGradient(
                             colors = listOf(Color(0xFF10B981), Color(0xFF06B6D4))
@@ -562,18 +572,49 @@ fun LobbyChatHudCard(
                                     val channelToSend = if (chatFilter == "PINNED") "ALL" else chatFilter
                                     onSendMessage(myParticipant?.slotNumber ?: 0, channelToSend, clean)
                                     chatDraft = ""
+                                    localCooldownLeftSec = 5
                                 }
                             }
                             .testTag("lobby_chat_send_button"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "Send Lobby Message",
-                            tint = if (canSend) Color(0xFF05090B) else Color(0xFF64748B),
-                            modifier = Modifier.size(17.dp)
-                        )
+                        if (localCooldownLeftSec > 0) {
+                            Text(
+                                text = "${localCooldownLeftSec}s",
+                                fontFamily = OrbitronFont,
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = "Send Lobby Message",
+                                tint = if (canSend) Color(0xFF05090B) else Color(0xFF64748B),
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
                     }
+                }
+
+                val helperNote = when {
+                    !errorMessage.isNullOrBlank() -> errorMessage
+                    isAccountSuspended -> "Chat is disabled while your account is suspended."
+                    myParticipant == null -> "Join this match to send lobby messages."
+                    localCooldownLeftSec > 0 -> "Slow mode active — wait ${localCooldownLeftSec}s before sending again."
+                    else -> null
+                }
+                if (helperNote != null) {
+                    Text(
+                        text = helperNote,
+                        fontFamily = InterFont,
+                        color = if (!errorMessage.isNullOrBlank() || isAccountSuspended) Color(0xFFF59E0B) else Color(0xFF94A3B8),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .testTag("lobby_chat_cooldown_note")
+                    )
                 }
             }
         }
@@ -669,7 +710,7 @@ private fun VeloRixLobbyBotCard(
 
             Text(
                 text = if (unlocked) {
-                    "Room ID ${tournament.roomId} is LIVE now! Lock your slot check-in and drop into ${tournament.mapType} (${tournament.format})."
+                    "Room credentials are LIVE in your Match Pass! Auto check-in is active — drop into ${tournament.mapType} (${tournament.format})."
                 } else {
                     "$participantCount contenders synced in ${tournament.title}. Custom Room ID & Pass unlock T-15 mins prior to start — no emulators, VPNs, or cross-teaming."
                 },

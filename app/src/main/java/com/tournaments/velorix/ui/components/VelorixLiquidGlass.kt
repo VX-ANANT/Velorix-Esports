@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -262,25 +263,30 @@ fun Modifier.velorixKyantLiquidGlass(
     }
 
     val scaledBlur = blurRadius * (0.35f + 1.15f * blurIntensity)
-    val effectiveBlur = if (glassPerformance) (scaledBlur * 1.45f).coerceAtLeast(14.dp) else scaledBlur
-    val effectiveBorder = borderBrush ?: Brush.linearGradient(
-        colors = if (isLight) {
-            listOf(Color.White.copy(alpha = 0.92f), Color(0xFFCBD5E1).copy(alpha = 0.45f), Color.White.copy(alpha = 0.72f))
-        } else {
-            listOf(
-                Color.White.copy(alpha = 0.38f),
-                Color.White.copy(alpha = 0.08f),
-                Color.White.copy(alpha = 0.24f)
-            )
-        }
-    )
-    val lensSheen = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (isLight) 0.28f else 0.13f),
-            Color.Transparent,
-            Color.White.copy(alpha = if (isLight) 0.14f else 0.05f)
+    val effectiveBlur = (if (glassPerformance) (scaledBlur * 1.45f).coerceAtLeast(14.dp) else scaledBlur)
+        .value.roundToInt().coerceAtLeast(2).dp
+    val effectiveBorder = borderBrush ?: remember(isLight) {
+        Brush.linearGradient(
+            colors = if (isLight) {
+                listOf(Color.White.copy(alpha = 0.92f), Color(0xFFCBD5E1).copy(alpha = 0.45f), Color.White.copy(alpha = 0.72f))
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.38f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.24f)
+                )
+            }
         )
-    )
+    }
+    val lensSheen = remember(isLight) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isLight) 0.28f else 0.13f),
+                Color.Transparent,
+                Color.White.copy(alpha = if (isLight) 0.14f else 0.05f)
+            )
+        )
+    }
     val backdropBase = if (isLight) Color(0xFFF6F7FB) else Color(0xFF06070B)
 
     if (hazeState != null) {
@@ -330,16 +336,19 @@ fun Modifier.velorixHazeFrostedSurface(
     val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val topAlpha = if (reduceBlur) 0.96f else tintColor.alpha.coerceIn(0.72f, 0.92f)
     val bottomAlpha = if (reduceBlur) 0.96f else (topAlpha * 0.90f).coerceAtLeast(0.68f)
-    val sheen = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (isLight) 0.24f else 0.10f),
-            Color.Transparent,
-            Color.White.copy(alpha = if (isLight) 0.10f else 0.04f)
+    val sheen = remember(isLight) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isLight) 0.24f else 0.10f),
+                Color.Transparent,
+                Color.White.copy(alpha = if (isLight) 0.10f else 0.04f)
+            )
         )
-    )
+    }
     if (!reduceBlur && hazeState != null) {
         val bg = if (isLight) Color(0xFFF6F7FB) else Color(0xFF0A0C12)
-        val effRadius = blurRadius * (0.5f + 0.7f * blurIntensity)
+        val effRadius = (blurRadius * (0.5f + 0.7f * blurIntensity))
+            .value.roundToInt().coerceAtLeast(2).dp
         val effTint = tintColor.copy(alpha = topAlpha)
         val frostedStyle = remember(bg, effRadius, effTint) {
             HazeBlurStyle {
@@ -358,16 +367,17 @@ fun Modifier.velorixHazeFrostedSurface(
             .background(sheen)
             .border(1.dp, borderColor, shape)
     } else {
-        this
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        tintColor.copy(alpha = topAlpha),
-                        tintColor.copy(alpha = bottomAlpha)
-                    )
+        val fallbackFill = remember(tintColor, topAlpha, bottomAlpha) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    tintColor.copy(alpha = topAlpha),
+                    tintColor.copy(alpha = bottomAlpha)
                 )
             )
+        }
+        this
+            .clip(shape)
+            .background(fallbackFill)
             .background(sheen)
             .border(1.dp, borderColor, shape)
     }
@@ -493,8 +503,6 @@ fun VelorixBitChordModalOverlay(
             }
         }
 
-        val p = modalAlpha.value.coerceIn(0f, 1f)
-        val inv = 1f - p
         val isDark = LocalVelorixDarkTheme.current
         // Lighter dim scrim so the blurred screen visibly breathes around and softly through the frosted popup card
         val scrimBaseAlpha = when {
@@ -505,11 +513,34 @@ fun VelorixBitChordModalOverlay(
         }
         val effectiveWindowAlpha = if (reduceBlur) 0.96f else windowAlpha.coerceIn(0.88f, 0.95f)
         val cardBaseColor = if (isDark) Color.Black else Color(0xFFFDFDFF)
+        val blurEffects = remember(allowMotionBlur, density) {
+            if (allowMotionBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val maxR = (8f * density).roundToInt().coerceIn(1, 20)
+                Array(maxR + 1) { r ->
+                    if (r <= 0) null
+                    else AndroidRenderEffect.createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                        .asComposeRenderEffect()
+                }
+            } else {
+                emptyArray()
+            }
+        }
+        val sheenBrush = remember(isDark, reduceBlur) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (!isDark) 0.28f else if (reduceBlur) 0.02f else 0.045f),
+                    Color.Transparent,
+                    Color.Transparent
+                )
+            )
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimBaseAlpha * p))
+                .drawBehind {
+                    drawRect(Color.Black.copy(alpha = scrimBaseAlpha * modalAlpha.value.coerceIn(0f, 1f)))
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -563,20 +594,18 @@ fun VelorixBitChordModalOverlay(
                     .widthIn(max = 520.dp)
                     .then(if (fillVerticalSheet) Modifier.fillMaxHeight(0.94f) else Modifier)
                     .graphicsLayer {
+                        val p = modalAlpha.value.coerceIn(0f, 1f)
+                        val inv = 1f - p
                         transformOrigin = TransformOrigin.Center
                         scaleX = modalScale.value
                         scaleY = modalScale.value
                         translationY = modalOffsetY.value * density
                         alpha = p
-                        if (allowMotionBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            val blurPx = inv * 8f * density
-                            renderEffect = if (blurPx > 0.6f) {
-                                AndroidRenderEffect
-                                    .createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                                    .asComposeRenderEffect()
-                            } else {
-                                null
-                            }
+                        if (allowMotionBlur && blurEffects.isNotEmpty()) {
+                            val idx = (inv * (blurEffects.size - 1)).roundToInt().coerceIn(0, blurEffects.lastIndex)
+                            renderEffect = blurEffects[idx]
+                        } else {
+                            renderEffect = null
                         }
                     }
                     .shadow(
@@ -587,15 +616,7 @@ fun VelorixBitChordModalOverlay(
                     )
                     .clip(shape)
                     .background(cardBaseColor.copy(alpha = effectiveWindowAlpha))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (!isDark) 0.28f else if (reduceBlur) 0.02f else 0.045f),
-                                Color.Transparent,
-                                Color.Transparent
-                            )
-                        )
-                    )
+                    .background(sheenBrush)
                     .border(
                         width = 1.dp,
                         brush = borderBrush,
@@ -699,8 +720,6 @@ fun VelorixBitChordDialog(
             }
         }
 
-        val p = enterProgress.value.coerceIn(0f, 1f)
-        val inv = 1f - p
         val scrimBaseAlpha = if (isDark) {
             if (reduceBlur) 0.74f else 0.36f
         } else {
@@ -716,11 +735,38 @@ fun VelorixBitChordDialog(
         } else {
             Color(0xFFFDFDFF).copy(alpha = effectiveWindowAlpha)
         }
+        val dialogSheenBrush = remember(isDark, reduceBlur) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    if (isDark) {
+                        Color.White.copy(alpha = if (reduceBlur) 0.02f else 0.045f)
+                    } else {
+                        Color.White.copy(alpha = if (reduceBlur) 0.35f else 0.65f)
+                    },
+                    Color.Transparent,
+                    Color.Transparent
+                )
+            )
+        }
+        val blurEffects = remember(allowMotionBlur, density) {
+            if (allowMotionBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val maxR = (8f * density).roundToInt().coerceIn(1, 20)
+                Array(maxR + 1) { r ->
+                    if (r <= 0) null
+                    else AndroidRenderEffect.createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                        .asComposeRenderEffect()
+                }
+            } else {
+                emptyArray()
+            }
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimBaseAlpha * p))
+                .drawBehind {
+                    drawRect(Color.Black.copy(alpha = scrimBaseAlpha * enterProgress.value.coerceIn(0f, 1f)))
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -765,20 +811,18 @@ fun VelorixBitChordDialog(
                     .widthIn(max = 520.dp)
                     .then(if (fillHeightFraction != null) Modifier.fillMaxHeight(fillHeightFraction) else Modifier)
                     .graphicsLayer {
+                        val p = enterProgress.value.coerceIn(0f, 1f)
+                        val inv = 1f - p
                         transformOrigin = TransformOrigin.Center
                         scaleX = enterScale.value
                         scaleY = enterScale.value
                         translationY = inv * 16f * density
                         alpha = p
-                        if (allowMotionBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            val blurPx = inv * 8f * density
-                            renderEffect = if (blurPx > 0.6f) {
-                                AndroidRenderEffect
-                                    .createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                                    .asComposeRenderEffect()
-                            } else {
-                                null
-                            }
+                        if (allowMotionBlur && blurEffects.isNotEmpty()) {
+                            val idx = (inv * (blurEffects.size - 1)).roundToInt().coerceIn(0, blurEffects.lastIndex)
+                            renderEffect = blurEffects[idx]
+                        } else {
+                            renderEffect = null
                         }
                     }
                     .shadow(
@@ -789,19 +833,7 @@ fun VelorixBitChordDialog(
                     )
                     .clip(shape)
                     .background(cardBaseColor)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                if (isDark) {
-                                    Color.White.copy(alpha = if (reduceBlur) 0.02f else 0.045f)
-                                } else {
-                                    Color.White.copy(alpha = if (reduceBlur) 0.35f else 0.65f)
-                                },
-                                Color.Transparent,
-                                Color.Transparent
-                            )
-                        )
-                    )
+                    .background(dialogSheenBrush)
                     .border(
                         width = 1.dp,
                         brush = borderBrush,

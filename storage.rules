@@ -23,44 +23,46 @@ service firebase.storage {
     }
 
     function isImageUpload() {
-      return request.resource == null || (
+      return request.resource != null &&
         request.resource.size <= 5 * 1024 * 1024 &&
-        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|avif)')
-      );
+        request.resource.contentType.matches('image/(png|jpeg|jpg|webp|avif)');
     }
 
     function isApkUpload() {
-      return request.resource == null || (
+      return request.resource != null &&
         request.resource.size <= 250 * 1024 * 1024 &&
         request.resource.contentType in [
           'application/vnd.android.package-archive',
           'application/octet-stream'
-        ]
-      );
+        ];
     }
 
     // Home announcement banners uploaded from Web-Velorix-Admin
     match /banners/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write, delete: if isAdmin() && isImageUpload();
+      allow create, update: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
     }
 
     // Tournament artwork thumbnails uploaded from Web-Velorix-Admin
     match /tournaments/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write, delete: if isAdmin() && isImageUpload();
+      allow create, update: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
     }
 
     // Shared media_banners mirror folder
     match /media_banners/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write, delete: if isAdmin() && isImageUpload();
+      allow create, update: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
     }
 
     // Signed Android APK releases uploaded from Web-Velorix-Admin
     match /releases/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write, delete: if isAdmin() && isApkUpload();
+      allow create, update: if isAdmin() && isApkUpload();
+      allow delete: if isAdmin();
     }
 
     // Default deny for everything else
