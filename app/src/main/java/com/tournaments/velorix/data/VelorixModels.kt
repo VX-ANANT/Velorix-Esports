@@ -67,13 +67,37 @@ enum class SituationPreviewType {
 }
 
 enum class TournamentStatus {
-    UPCOMING, LOBBY_LOCKED, LIVE_SCRIM, VERIFICATION, COMPLETED, CANCELLED;
+    DRAFT, UPCOMING, LOBBY_LOCKED, LIVE_SCRIM, VERIFICATION, COMPLETED, CANCELLED;
 
     companion object {
         fun safeValueOf(raw: String): TournamentStatus =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: UPCOMING
+            entries.firstOrNull { it.name.equals(raw.trim(), ignoreCase = true) } ?: UPCOMING
     }
 }
+
+enum class LeaderboardSort(val fieldName: String, val label: String) {
+    EARNINGS("earnings", "Earnings"),
+    WINS("wins", "Wins"),
+    KILLS("kills", "Kills")
+}
+
+@Keep
+@IgnoreExtraProperties
+data class TeamMember(
+    val ign: String = "",
+    val gameUid: String = ""
+)
+
+@Keep
+@IgnoreExtraProperties
+data class LeaveRefundSummary(
+    val tournamentId: String = "",
+    val slotNumber: Int = 0,
+    val totalRefunded: Double = 0.0,
+    val depositRefunded: Double = 0.0,
+    val winningRefunded: Double = 0.0,
+    val bonusRefunded: Double = 0.0
+)
 
 @Keep
 @IgnoreExtraProperties
@@ -105,18 +129,27 @@ data class UserProfile(
     val suspendReason: String = "",
     val suspendedUntil: Long = 0L,
     val hwidBanned: Boolean = false,
-    val state: String = "Maharashtra",
-    val ageVerified: Boolean = true,
-    val legalConsentAccepted: Boolean = true,
+    val state: String = "",
+    val ageVerified: Boolean = false,
+    val legalConsentAccepted: Boolean = false,
     val coolingOffUntil: Long = 0L,
+    val lastProfileUpdateAt: Timestamp? = null,
+    val lastJoinActionAt: Timestamp? = null,
+    val lastJoinTournamentId: String = "",
+    val lastChatAt: Timestamp? = null,
+    val lastDepositAt: Timestamp? = null,
+    val lastWithdrawalAt: Timestamp? = null,
+    val lastWithdrawalRequestId: String = "",
+    val lastTicketAt: Timestamp? = null,
+    val lastLoginClaimAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     val totalPlayableVt: Double get() = balance + winningBalance + bonusBalance
     val inRestrictedState: Boolean
-        get() = RESTRICTED_STATES.any { it.equals(state, ignoreCase = true) }
+        get() = state.isNotBlank() && RESTRICTED_STATES.any { it.equals(state, ignoreCase = true) }
     val inCoolingOff: Boolean
-        get() = coolingOffUntil > System.currentTimeMillis()
+        get() = coolingOffUntil > VelorixSkewGuard.nowServerMillis()
 }
 
 @Keep
@@ -137,9 +170,12 @@ data class Tournament(
     val killBounty: Double = 0.0,
     val maxSlots: Int = 48,
     val filledSlots: Int = 0,
+    val takenSlots: List<Int> = emptyList(),
     val dateTimeStr: String = "",
     val startTimeMillis: Long = 0L,
     val status: String = "UPCOMING",
+    val specialTag: String = "STANDARD",
+    val roomPublished: Boolean = false,
     val roomId: String = "",
     val roomPassword: String = "",
     val rules: String = "No emulators, no VPN, no teaming. Submit scoreboard within 15 mins.",
@@ -149,6 +185,73 @@ data class Tournament(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     val statusEnum: TournamentStatus get() = TournamentStatus.safeValueOf(status)
+
+    val isDraft: Boolean get() = statusEnum == TournamentStatus.DRAFT
+
+    val normalizedSpecialTag: String
+        get() = when (specialTag.trim().uppercase()) {
+            "FREE_MATCH", "FREE" -> "FREE_MATCH"
+            "MEGA_MATCH", "MEGA" -> "MEGA_MATCH"
+            "SPECIAL_MATCH", "SPECIAL" -> "SPECIAL_MATCH"
+            else -> "STANDARD"
+        }
+
+    /** Auto-displays FREE_MATCH when entryFee <= 0 and no special override is set. */
+    val effectiveSpecialTag: String
+        get() = if (normalizedSpecialTag == "STANDARD" && entryFee <= 0.0) "FREE_MATCH" else normalizedSpecialTag
+
+    /** 1 = Solo/1v1, 2 = Duo/2v2, 4 = Squad/4v4/Clash Squad. */
+    val teamSize: Int
+        get() {
+            val f = format.trim().uppercase()
+            return when {
+                f.contains("SOLO") || f.contains("1V1") || f.contains("1 V 1") -> 1
+                f.contains("DUO") || f.contains("2V2") || f.contains("2 V 2") -> 2
+                f.contains("SQUAD") || f.contains("4V4") || f.contains("4 V 4") ||
+                    f.contains("CLASH") || f.contains("CS") -> 4
+                else -> 1
+            }
+        }
+
+    val isTeamMode: Boolean get() = teamSize > 1
+
+    fun computeEntryFee(paymentMode: String): Double {
+        val unit = VelorixSkewGuard.safeNonNegative(entryFee)
+        val total = if (isTeamMode && paymentMode.equals("FULL_TEAM", ignoreCase = true)) {
+            unit * teamSize
+        } else {
+            unit
+        }
+        return kotlin.math.round(total * 100.0) / 100.0
+    }
+
+    fun maxBonusAllowed(paymentMode: String, bonusCapRatio: Double = 0.20): Double {
+        val cappedRatio = bonusCapRatio.coerceIn(0.0, 0.20)
+        return kotlin.math.round(computeEntryFee(paymentMode) * cappedRatio * 100.0) / 100.0
+    }
+
+    fun millisUntilLeaveLock(nowMillis: Long = VelorixSkewGuard.nowServerMillis()): Long {
+        if (startTimeMillis <= 0L) return Long.MAX_VALUE
+        return (startTimeMillis - SELF_LEAVE_LOCK_BEFORE_START_MS) - nowMillis
+    }
+
+    fun isSelfLeaveAllowed(nowMillis: Long = VelorixSkewGuard.nowServerMillis()): Boolean =
+        statusEnum == TournamentStatus.UPCOMING &&
+            !roomPublished &&
+            (startTimeMillis <= 0L || (startTimeMillis - nowMillis) > SELF_LEAVE_LOCK_BEFORE_START_MS)
+
+    fun millisUntilRoomReveal(nowMillis: Long = VelorixSkewGuard.nowServerMillis()): Long {
+        if (startTimeMillis <= 0L) return 0L
+        return ((startTimeMillis - ROOM_REVEAL_BEFORE_START_MS) - nowMillis).coerceAtLeast(0L)
+    }
+
+    fun isRoomRevealWindowOpen(nowMillis: Long = VelorixSkewGuard.nowServerMillis()): Boolean =
+        roomPublished || (startTimeMillis > 0L && nowMillis >= (startTimeMillis - ROOM_REVEAL_BEFORE_START_MS))
+
+    companion object {
+        const val SELF_LEAVE_LOCK_BEFORE_START_MS = 30L * 60L * 1000L
+        const val ROOM_REVEAL_BEFORE_START_MS = 15L * 60L * 1000L
+    }
 }
 
 @Keep
@@ -163,8 +266,12 @@ data class TournamentParticipant(
     val kills: Int = 0,
     val rank: Int = 0,
     val prizeWon: Double = 0.0,
-    val checkedIn: Boolean = false,
+    val checkedIn: Boolean = true,
     val verified: Boolean = false,
+    val noShow: Boolean = false,
+    val teamName: String = "",
+    val paymentMode: String = "SOLO_SEAT",
+    val teammates: List<TeamMember> = emptyList(),
     val tierLabel: String = "",
     val bio: String = "",
     val matchesPlayed: Int = 0,
@@ -173,6 +280,9 @@ data class TournamentParticipant(
     val paid: Boolean = true,
     val paymentStatus: String = "PAID",
     val feePaid: Double = 0.0,
+    val depositUsed: Double = 0.0,
+    val winningUsed: Double = 0.0,
+    val bonusUsed: Double = 0.0,
     val resultFinalized: Boolean = false,
     @ServerTimestamp val joinedAt: Timestamp? = null
 ) {
@@ -278,7 +388,10 @@ data class LeaderboardEntry(
     val id: String = "",
     val userId: String = "",
     val username: String = "",
+    val inGameName: String = "",
+    val avatarKey: String = "",
     val game: String = "Free Fire Max",
+    val matches: Int = 0,
     val wins: Int = 0,
     val kills: Int = 0,
     val earnings: Double = 0.0,

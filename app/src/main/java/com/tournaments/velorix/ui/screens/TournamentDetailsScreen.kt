@@ -133,14 +133,18 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.tournaments.velorix.R
 import com.tournaments.velorix.data.LobbyChatMessage
+import com.tournaments.velorix.data.TeamMember
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentArtworkResolver
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.UserProfile
+import com.tournaments.velorix.data.VelorixSkewGuard
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.components.BitChordGlassBackButton
 import com.tournaments.velorix.ui.components.BitChordTopFadeBlur
 import com.tournaments.velorix.ui.components.ContinuousCornerShape
+import com.tournaments.velorix.ui.components.LeaveTournamentConfirmModal
+import com.tournaments.velorix.ui.components.SpecialMatchTagPill
 import com.tournaments.velorix.ui.components.surfaceLiquidGlass
 import com.tournaments.velorix.ui.components.GlassActionButton
 import com.tournaments.velorix.ui.components.GlassActionMaterial
@@ -223,11 +227,13 @@ fun TournamentDetailsScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     onBack: () -> Unit,
-    onJoin: (ign: String, gameUid: String, slotNumber: Int) -> Unit,
-    onToggleCheckIn: (checkedIn: Boolean) -> Unit,
+    onJoin: (ign: String, gameUid: String, slotNumber: Int, teamName: String, paymentMode: String, teammates: List<TeamMember>) -> Unit,
+    onLeave: () -> Unit = {},
+    onToggleCheckIn: (checkedIn: Boolean) -> Unit = {},
     onSendLobbyMessage: (slotNumber: Int, channel: String, text: String) -> Unit,
     onCheckRoomNow: () -> Unit,
     isAccountSuspended: Boolean = false,
+    deviceIntegrity: VelorixUtils.DeviceIntegrityStatus = VelorixUtils.DeviceIntegrityStatus(),
     onTriggerAlertBanner: (InAppAlertData) -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -246,6 +252,7 @@ fun TournamentDetailsScreen(
     var showContextMenu by remember { mutableStateOf(false) }
     var showMatchPassModal by remember { mutableStateOf(false) }
     var showJoinModal by remember { mutableStateOf(false) }
+    var showLeaveConfirm by remember { mutableStateOf(false) }
     var preferredJoinSlot by remember { mutableIntStateOf(1) }
     var previewParticipant by remember { mutableStateOf<TournamentParticipant?>(null) }
     var isVaultExpanded by remember { mutableStateOf(false) }
@@ -256,6 +263,13 @@ fun TournamentDetailsScreen(
     }
     var isSaved by remember(tournament.id) {
         mutableStateOf(prefs.getBoolean("saved_match_${tournament.id}", false))
+    }
+    var nowServerMs by remember(tournament.id) { mutableLongStateOf(VelorixSkewGuard.nowServerMillis()) }
+    LaunchedEffect(tournament.id, tournament.startTimeMillis, tournament.roomId) {
+        while (tournament.status != "COMPLETED" && tournament.status != "CANCELLED") {
+            nowServerMs = VelorixSkewGuard.nowServerMillis()
+            delay(1_000L)
+        }
     }
     val detailHazeState = remember { HazeState() }
     val detailBackdrop = rememberLayerBackdrop(
@@ -301,13 +315,14 @@ fun TournamentDetailsScreen(
         runCatching { backButtonFocusRequester.requestFocus() }
     }
 
-    val hasActiveOverlay = showMatchPassModal || showJoinModal || previewParticipant != null || showQuickStatusPopup || showContextMenu
+    val hasActiveOverlay = showMatchPassModal || showJoinModal || showLeaveConfirm || previewParticipant != null || showQuickStatusPopup || showContextMenu
 
     BackHandler(enabled = hasActiveOverlay) {
         when {
             showContextMenu -> showContextMenu = false
             showMatchPassModal -> showMatchPassModal = false
             showJoinModal -> showJoinModal = false
+            showLeaveConfirm -> showLeaveConfirm = false
             previewParticipant != null -> previewParticipant = null
             showQuickStatusPopup -> showQuickStatusPopup = false
         }
@@ -329,12 +344,20 @@ fun TournamentDetailsScreen(
         profile?.let { p -> participants.firstOrNull { it.userId == p.id } }
     }
     val alreadyJoined = myParticipant != null
-    val takenSlots = remember(participants) { participants.map { it.slotNumber }.toSet() }
+    val takenSlots = remember(participants, tournament.takenSlots) {
+        (participants.map { it.slotNumber } + tournament.takenSlots).toSet()
+    }
     val firstAvailableSlot = remember(takenSlots, tournament.maxSlots) {
         (1..tournament.maxSlots.coerceAtLeast(1)).firstOrNull { it !in takenSlots } ?: 1
     }
-    val checkedInCount = remember(participants) { participants.count { it.checkedIn } }
-    val effectiveFilledSlots = maxOf(tournament.filledSlots, participants.size)
+    val matchStarted = tournament.startTimeMillis > 0L && nowServerMs >= tournament.startTimeMillis
+    val noShowCount = remember(participants, matchStarted) {
+        if (matchStarted) participants.count { it.noShow } else 0
+    }
+    val checkedInCount = remember(participants, noShowCount) {
+        (participants.size - noShowCount).coerceAtLeast(0)
+    }
+    val effectiveFilledSlots = maxOf(tournament.filledSlots, participants.size, tournament.takenSlots.size)
     val shortCode = remember(tournament.id) { VelorixUtils.tournamentShortCode(tournament.id) }
     val breakdown = remember(tournament) { computePrizeBreakdown(tournament) }
 
@@ -342,6 +365,7 @@ fun TournamentDetailsScreen(
         tournament.status.equals("LIVE_SCRIM", true) ||
         tournament.roomId.isNotBlank()
     val isCompleted = tournament.status.equals("COMPLETED", true)
+    val selfLeaveAllowed = alreadyJoined && !isCompleted && tournament.isSelfLeaveAllowed(nowServerMs)
     val scheduleText = remember(tournament.dateTimeStr, tournament.startTimeMillis) {
         tournament.dateTimeStr.ifBlank {
             if (tournament.startTimeMillis > 0L) VelorixUtils.formatDateTime(tournament.startTimeMillis)
@@ -544,23 +568,29 @@ fun TournamentDetailsScreen(
                             TournamentArtworkResolver.toCoilImageModel(tournament.bannerUrl)
                         }
                         if (artworkModel != null) {
+                            var loadFailed by remember(artworkModel) { mutableStateOf(false) }
                             AsyncImage(
-                                model = remember(artworkModel) {
+                                model = remember(artworkModel, loadFailed) {
                                     ImageRequest.Builder(context)
-                                        .data(artworkModel)
-                                        .allowHardware(false)
+                                        .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                                        .allowHardware(true)
                                         .crossfade(true)
                                         .build()
                                 },
                                 contentDescription = tournament.title,
                                 contentScale = ContentScale.Crop,
-                                error = painterResource(R.drawable.img_mobile_hero_community),
-                                placeholder = painterResource(R.drawable.img_mobile_hero_community),
+                                onError = { if (!loadFailed) loadFailed = true },
                                 modifier = heroModifier
                             )
                         } else {
-                            Image(
-                                painter = painterResource(R.drawable.img_mobile_hero_community),
+                            AsyncImage(
+                                model = remember {
+                                    ImageRequest.Builder(context)
+                                        .data(R.drawable.img_mobile_hero_community)
+                                        .allowHardware(true)
+                                        .crossfade(false)
+                                        .build()
+                                },
                                 contentDescription = tournament.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = heroModifier
@@ -627,6 +657,10 @@ fun TournamentDetailsScreen(
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.4.sp
+                            )
+                            SpecialMatchTagPill(
+                                tournament = tournament,
+                                isLight = tokens.isLight
                             )
                         }
 
@@ -965,13 +999,59 @@ fun TournamentDetailsScreen(
                                             }
                                         }
                                     } else {
-                                        Text(
-                                            text = "Room ID and Password unlock automatically here 15 minutes before scheduled drop.",
-                                            fontFamily = InterFont,
-                                            color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
-                                            fontSize = 13.sp,
-                                            lineHeight = 19.sp
-                                        )
+                                        val revealLeftMs = tournament.millisUntilRoomReveal(nowServerMs)
+                                        val revealCountdown = remember(revealLeftMs) {
+                                            val totalSec = (revealLeftMs / 1000L).coerceAtLeast(0L)
+                                            val hrs = totalSec / 3600L
+                                            val mins = (totalSec % 3600L) / 60L
+                                            val secs = totalSec % 60L
+                                            if (hrs > 0L) String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
+                                            else String.format(Locale.US, "%02d:%02d", mins, secs)
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            if (tournament.startTimeMillis > 0L && revealLeftMs > 0L) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "Unlocks in",
+                                                        fontFamily = InterFont,
+                                                        color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                                        fontSize = 13.sp
+                                                    )
+                                                    Text(
+                                                        text = revealCountdown,
+                                                        style = TextStyle(
+                                                            fontFamily = OrbitronFont,
+                                                            color = VelorixArenaAccents.Gold,
+                                                            fontSize = 13.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            fontFeatureSettings = "tnum"
+                                                        )
+                                                    )
+                                                    Text(
+                                                        text = "(T-15m Vault)",
+                                                        fontFamily = InterFont,
+                                                        color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                                        fontSize = 12.sp
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = if (!alreadyJoined) {
+                                                    "Join & confirm your slot to receive Room ID and Password here 15 minutes before start."
+                                                } else if (tournament.startTimeMillis > 0L && revealLeftMs > 0L) {
+                                                    "Credentials unlock securely here 15 minutes before scheduled drop."
+                                                } else {
+                                                    "T-15m window is open — waiting for host to publish Room ID & Password."
+                                                },
+                                                fontFamily = InterFont,
+                                                color = tokens.textPrimary.copy(alpha = EditorialTokens.TextSecondaryAlpha),
+                                                fontSize = 13.sp,
+                                                lineHeight = 19.sp
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1067,9 +1147,13 @@ fun TournamentDetailsScreen(
                                         fontSize = 12.5.sp
                                     )
                                     Text(
-                                        text = "$checkedInCount Checked In",
+                                        text = if (noShowCount > 0) {
+                                            "$checkedInCount Auto In • $noShowCount No Show"
+                                        } else {
+                                            "$checkedInCount Auto Checked-In"
+                                        },
                                         fontFamily = InterFont,
-                                        color = VelorixArenaAccents.Emerald,
+                                        color = if (noShowCount > 0) Color(0xFFF59E0B) else VelorixArenaAccents.Emerald,
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1091,67 +1175,94 @@ fun TournamentDetailsScreen(
                                     )
                                 }
 
+                                if (myParticipant != null) {
+                                    val isMyNoShow = matchStarted && myParticipant.noShow
+                                    val statusAccent = if (isMyNoShow) Color(0xFFEF4444) else VelorixArenaAccents.Emerald
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .weight(1.2f)
+                                                .height(42.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(statusAccent.copy(alpha = 0.14f))
+                                                .border(0.8.dp, statusAccent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                                .testTag("ready_checkin_button"),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (!isMyNoShow) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    tint = statusAccent,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                            }
+                                            Text(
+                                                text = if (isMyNoShow) "NO SHOW" else "AUTO CHECKED-IN",
+                                                fontFamily = InterFont,
+                                                color = statusAccent,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                        }
+
+                                        if (selfLeaveAllowed) {
+                                            val leavePress = remember { MutableInteractionSource() }
+                                            Row(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(42.dp)
+                                                    .velorixPressSpringScale(leavePress, 0.955f)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(Color(0xFFEF4444).copy(alpha = 0.12f))
+                                                    .border(0.8.dp, Color(0xFFEF4444).copy(alpha = 0.40f), RoundedCornerShape(12.dp))
+                                                    .clickable(
+                                                        enabled = !isBusy,
+                                                        interactionSource = leavePress,
+                                                        indication = null
+                                                    ) {
+                                                        VelorixUtils.performTactileTick(view)
+                                                        showLeaveConfirm = true
+                                                    }
+                                                    .testTag("leave_and_refund_button"),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "LEAVE & REFUND",
+                                                    fontFamily = InterFont,
+                                                    color = if (tokens.isLight) Color(0xFFB91C1C) else Color(0xFFFCA5A5),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (!selfLeaveAllowed && !isCompleted) {
+                                        Text(
+                                            text = "Roster locked — refunds closed 30m before start",
+                                            fontFamily = InterFont,
+                                            color = tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha),
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.testTag("roster_locked_note")
+                                        )
+                                    }
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    if (myParticipant != null) {
-                                        val checked = myParticipant.checkedIn
-                                        val slotNum = myParticipant.slotNumber
-                                        val animatedCheckInTint by animateColorAsState(
-                                            targetValue = if (checked) VelorixArenaAccents.Emerald else Color(0xFF0A6CFF),
-                                            animationSpec = VeloRixMotion.defaultEffects(),
-                                            label = "check_in_btn_tint"
-                                        )
-                                        GlassActionButton(
-                                            label = "Check In",
-                                            pendingLabel = "Checking In",
-                                            successLabel = "Checked In",
-                                            successPendingLabel = "Checking Out",
-                                            errorLabel = "Retry Check In",
-                                            material = GlassActionMaterial.TINTED,
-                                            size = GlassActionSize.MD,
-                                            tintColor = animatedCheckInTint,
-                                            contentColor = Color.White,
-                                            initialSuccess = checked,
-                                            allowClickOnSuccess = true,
-                                            resetKey = tournament.id,
-                                            sweep = GlassSweepConfig(
-                                                from = GlassSweepFrom.CENTER,
-                                                colors = SweepPalettes.Green
-                                            ),
-                                            onSweepTrigger = { cfg ->
-                                                detailScope.launch {
-                                                    sweepController.sweepPage(
-                                                        from = cfg.from,
-                                                        colors = cfg.colors,
-                                                        reduceMotion = reduceMotion
-                                                    )
-                                                }
-                                                glassToaster.success(
-                                                    title = "Checked In • Slot #$slotNum",
-                                                    description = "You're locked and ready for ${tournament.title}."
-                                                )
-                                            },
-                                            onAction = {
-                                                VelorixUtils.performSuccessHaptic(view)
-                                                onToggleCheckIn(true)
-                                                delay(420L)
-                                            },
-                                            onSuccessClick = {
-                                                VelorixUtils.performTactileTick(view)
-                                                onToggleCheckIn(false)
-                                                delay(360L)
-                                                glassToaster.info(
-                                                    title = "Checked Out • Slot #$slotNum",
-                                                    description = "Your check-in status has been cleared."
-                                                )
-                                            },
-                                            modifier = Modifier
-                                                .weight(1.35f)
-                                                .testTag("ready_checkin_button")
-                                        )
-                                    }
 
                                     Row(
                                         modifier = Modifier
@@ -1183,7 +1294,7 @@ fun TournamentDetailsScreen(
                                         )
                                         Spacer(Modifier.width(6.dp))
                                         Text(
-                                            text = "INVITE SQUAD",
+                                            text = if (tournament.isTeamMode) "INVITE SQUAD" else "SHARE MATCH",
                                             fontFamily = InterFont,
                                             color = tokens.textPrimary,
                                             fontSize = 11.5.sp,
@@ -1203,14 +1314,18 @@ fun TournamentDetailsScreen(
                                             rowSlots.forEach { slotNum ->
                                                 val holder = participants.firstOrNull { it.slotNumber == slotNum }
                                                 val isMe = holder != null && holder.userId == profile?.id
+                                                val isHolderNoShow = matchStarted && holder != null && holder.noShow
                                                 val cellPress = remember(slotNum) { MutableInteractionSource() }
                                                 val slotText = when {
+                                                    isHolderNoShow && isMe -> "#$slotNum NO SHOW"
+                                                    isHolderNoShow -> "#$slotNum NS"
                                                     isMe -> "#$slotNum YOU"
                                                     holder != null -> "#$slotNum ${holder.username.take(5).uppercase()}"
                                                     else -> "#$slotNum OPEN"
                                                 }
                                                 val cellBg by animateColorAsState(
                                                     targetValue = when {
+                                                        isHolderNoShow -> Color(0xFFEF4444).copy(alpha = 0.16f)
                                                         isMe -> VelorixArenaAccents.Emerald.copy(alpha = 0.16f)
                                                         holder != null -> chipFill
                                                         else -> tokens.textPrimary.copy(alpha = 0.028f)
@@ -1220,6 +1335,7 @@ fun TournamentDetailsScreen(
                                                 )
                                                 val cellTextColor by animateColorAsState(
                                                     targetValue = when {
+                                                        isHolderNoShow -> Color(0xFFEF4444)
                                                         isMe -> if (tokens.isLight) Color(0xFF059669) else VelorixArenaAccents.Emerald
                                                         holder != null -> tokens.textPrimary
                                                         else -> tokens.textPrimary.copy(alpha = EditorialTokens.TextMutedAlpha)
@@ -1336,6 +1452,61 @@ fun TournamentDetailsScreen(
                 }
 
                 TournamentDetailTab.LOBBY_CHAT -> {
+                    if (tournament.isTeamMode && myParticipant != null && (myParticipant.teamName.isNotBlank() || myParticipant.teammates.isNotEmpty())) {
+                        item(key = "lobby_my_team_card") {
+                            Surface(
+                                color = tokens.panelSurface,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(0.8.dp, tokens.panelBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(tabSlideModifier)
+                                    .padding(horizontal = 16.dp)
+                                    .padding(top = 14.dp)
+                                    .testTag("lobby_team_roster_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = myParticipant.teamName.ifBlank { "Your Registered Team" },
+                                            fontFamily = InterFont,
+                                            color = tokens.textPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        StatusChip(
+                                            text = if (myParticipant.paymentMode.equals("FULL_TEAM", true)) "FULL TEAM" else "SOLO SEAT",
+                                            accent = if (myParticipant.paymentMode.equals("FULL_TEAM", true)) VelorixArenaAccents.Emerald else VelorixArenaAccents.Cyan
+                                        )
+                                    }
+                                    Text(
+                                        text = "IGL: ${myParticipant.inGameName.ifBlank { myParticipant.username }} • UID: ${myParticipant.freeFireId.ifBlank { "N/A" }}",
+                                        fontFamily = InterFont,
+                                        color = tokens.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                    myParticipant.teammates.forEachIndexed { idx, mate ->
+                                        Text(
+                                            text = "M${idx + 2}: ${mate.ign.ifBlank { "Teammate" }} • UID: ${mate.gameUid.ifBlank { "TBD" }}",
+                                            fontFamily = InterFont,
+                                            color = tokens.textSecondary,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    if (matchStarted && myParticipant.noShow) {
+                                        StatusChip(text = "NO SHOW", accent = Color(0xFFEF4444))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item(key = "lobby_chat_hud") {
                         LobbyChatHudCard(
                             tournament = tournament,
@@ -1344,6 +1515,7 @@ fun TournamentDetailsScreen(
                             participantsCount = participants.size.coerceAtLeast(tournament.filledSlots),
                             messages = lobbyMessages,
                             onSendMessage = onSendLobbyMessage,
+                            isAccountSuspended = isAccountSuspended,
                             modifier = Modifier
                                 .then(tabSlideModifier)
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -1963,11 +2135,24 @@ fun TournamentDetailsScreen(
             takenSlots = takenSlots,
             initialSlot = preferredJoinSlot,
             isBusy = isBusy,
-            onConfirmJoin = { ign, uid, slot ->
-                onJoin(ign, uid, slot)
+            deviceIntegrity = deviceIntegrity,
+            onConfirmJoin = { ign, uid, slot, teamName, paymentMode, teammates ->
+                onJoin(ign, uid, slot, teamName, paymentMode, teammates)
                 showJoinModal = false
             },
             onDismiss = { showJoinModal = false }
+        )
+
+        LeaveTournamentConfirmModal(
+            visible = showLeaveConfirm,
+            tournament = tournament,
+            participant = myParticipant,
+            isBusy = isBusy,
+            onConfirmLeave = {
+                showLeaveConfirm = false
+                onLeave()
+            },
+            onDismiss = { showLeaveConfirm = false }
         )
 
         PlayerProfilePreviewModal(
@@ -1975,6 +2160,7 @@ fun TournamentDetailsScreen(
             currentUserProfile = profile,
             isCurrentUser = previewParticipant?.userId == profile?.id,
             photoUrl = photoUrl,
+            tournament = tournament,
             onToast = onToast,
             onDismiss = { previewParticipant = null }
         )
@@ -1986,7 +2172,7 @@ fun TournamentDetailsScreen(
             bgBase = tokens.bgBase,
             isSaved = isSaved,
             alreadyJoined = alreadyJoined,
-            isCheckedIn = myParticipant?.checkedIn == true,
+            isCheckedIn = alreadyJoined && !(matchStarted && myParticipant?.noShow == true),
             alertArmed = alertArmed,
             shortCode = shortCode,
             localHazeState = detailHazeState,
@@ -1999,8 +2185,11 @@ fun TournamentDetailsScreen(
             },
             onCheckInOrJoin = {
                 if (alreadyJoined) {
-                    val next = myParticipant?.checkedIn != true
-                    onToggleCheckIn(next)
+                    if (matchStarted && myParticipant?.noShow == true) {
+                        onToast("Marked NO SHOW — contact support if this looks incorrect.")
+                    } else {
+                        onToast("Auto check-in is active — your slot is locked!")
+                    }
                 } else if (isAccountSuspended) {
                     onToast("Joining matches is locked while your account is suspended.")
                 } else {

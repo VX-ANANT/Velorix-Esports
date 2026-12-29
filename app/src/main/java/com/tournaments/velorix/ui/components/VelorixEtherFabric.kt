@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -142,101 +143,120 @@ fun VelorixEtherFabricAmbientBackground(
     forceDark: Boolean? = null
 ) {
     val isDark = forceDark ?: LocalVelorixDarkTheme.current
-    val infinite = rememberInfiniteTransition(label = "ether_fabric")
-    val timeSec by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 62.8318f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 48_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ether_time"
-    )
+    val reduceMotion = LocalVelorixReduceAnimation.current
+    val timeState = if (!reduceMotion) {
+        val infinite = rememberInfiniteTransition(label = "ether_fabric")
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 62.8318f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 48_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "ether_time"
+        )
+    } else {
+        null
+    }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val shader = remember { runCatching { RuntimeShader(ETHER_FABRIC_AGSL) }.getOrNull() }
-        if (shader != null) {
-            Canvas(modifier = modifier.fillMaxSize()) {
-                shader.setFloatUniform("iResolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
-                shader.setFloatUniform("iTime", timeSec)
-                shader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
-                drawRect(brush = ShaderBrush(shader))
-            }
+        val brush = remember(shader) { shader?.let { ShaderBrush(it) } }
+        if (shader != null && brush != null) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        shader.setFloatUniform("iResolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
+                        shader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
+                        onDrawBehind {
+                            shader.setFloatUniform("iTime", timeState?.value ?: 12f)
+                            drawRect(brush = brush)
+                        }
+                    }
+            )
             return
         }
     }
 
     // Silk multi-orb fallback for API < 33
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val baseColor = if (isDark) VelorixEtherDeep else Color(0xFFF7F5FC)
-        drawRect(color = baseColor)
+    val baseColor = if (isDark) VelorixEtherDeep else Color(0xFFF7F5FC)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val r1 = size.maxDimension * 0.62f
+                val r2 = size.maxDimension * 0.55f
+                val r3 = size.maxDimension * 0.46f
+                val w = size.width
+                val h = size.height
+                onDrawBehind {
+                    val timeSec = timeState?.value ?: 12f
+                    drawRect(color = baseColor)
 
-        val orb1 = Offset(
-            x = size.width * (0.28f + 0.18f * cos(timeSec * 0.5f)),
-            y = size.height * (0.25f + 0.14f * sin(timeSec * 0.4f))
-        )
-        val orb2 = Offset(
-            x = size.width * (0.76f + 0.16f * sin(timeSec * 0.35f)),
-            y = size.height * (0.62f + 0.16f * cos(timeSec * 0.45f))
-        )
-        val orb3 = Offset(
-            x = size.width * (0.48f + 0.15f * cos(timeSec * 0.6f + 1.2f)),
-            y = size.height * (0.82f + 0.10f * sin(timeSec * 0.5f))
-        )
-
-        val r1 = size.maxDimension * 0.62f
-        val r2 = size.maxDimension * 0.55f
-        val r3 = size.maxDimension * 0.46f
-
-        if (isDark) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(VelorixEtherIndigo.copy(alpha = 0.85f), Color.Transparent),
-                    center = orb1,
-                    radius = r1
-                ),
-                radius = r1,
-                center = orb1
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(VelorixAmethyst.copy(alpha = 0.32f), Color.Transparent),
-                    center = orb2,
-                    radius = r2
-                ),
-                radius = r2,
-                center = orb2
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(VelorixCyan.copy(alpha = 0.18f), Color.Transparent),
-                    center = orb3,
-                    radius = r3
-                ),
-                radius = r3,
-                center = orb3
-            )
-        } else {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFEDE7FB), Color.Transparent),
-                    center = orb1,
-                    radius = r1
-                ),
-                radius = r1,
-                center = orb1
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFC4B5FD).copy(alpha = 0.35f), Color.Transparent),
-                    center = orb2,
-                    radius = r2
-                ),
-                radius = r2,
-                center = orb2
-            )
-        }
-    }
+                    val orb1 = Offset(
+                        x = w * (0.28f + 0.18f * cos(timeSec * 0.5f)),
+                        y = h * (0.25f + 0.14f * sin(timeSec * 0.4f))
+                    )
+                    val orb2 = Offset(
+                        x = w * (0.76f + 0.16f * sin(timeSec * 0.35f)),
+                        y = h * (0.62f + 0.16f * cos(timeSec * 0.45f))
+                    )
+                    if (isDark) {
+                        val orb3 = Offset(
+                            x = w * (0.48f + 0.15f * cos(timeSec * 0.6f + 1.2f)),
+                            y = h * (0.82f + 0.10f * sin(timeSec * 0.5f))
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(VelorixEtherIndigo.copy(alpha = 0.85f), Color.Transparent),
+                                center = orb1,
+                                radius = r1
+                            ),
+                            radius = r1,
+                            center = orb1
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(VelorixAmethyst.copy(alpha = 0.32f), Color.Transparent),
+                                center = orb2,
+                                radius = r2
+                            ),
+                            radius = r2,
+                            center = orb2
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(VelorixCyan.copy(alpha = 0.18f), Color.Transparent),
+                                center = orb3,
+                                radius = r3
+                            ),
+                            radius = r3,
+                            center = orb3
+                        )
+                    } else {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFFEDE7FB), Color.Transparent),
+                                center = orb1,
+                                radius = r1
+                            ),
+                            radius = r1,
+                            center = orb1
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFFC4B5FD).copy(alpha = 0.35f), Color.Transparent),
+                                center = orb2,
+                                radius = r2
+                            ),
+                            radius = r2,
+                            center = orb2
+                        )
+                    }
+                }
+            }
+    )
 }
 
 data class LenticularEdition(
@@ -289,39 +309,44 @@ fun VelorixLenticularCard(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val reduceMotion = LocalVelorixReduceAnimation.current
     var editionIndex by remember { mutableIntStateOf(0) }
     var targetTiltX by remember { mutableFloatStateOf(0f) }
     var targetTiltY by remember { mutableFloatStateOf(0f) }
 
-    val tiltX by animateFloatAsState(
+    val tiltXState = animateFloatAsState(
         targetValue = targetTiltX,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 240f),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f),
         label = "lent_tilt_x"
     )
-    val tiltY by animateFloatAsState(
+    val tiltYState = animateFloatAsState(
         targetValue = targetTiltY,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 240f),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f),
         label = "lent_tilt_y"
     )
 
-    val infinite = rememberInfiniteTransition(label = "lent_shimmer")
-    val autoPhase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Reverse),
-        label = "lent_phase"
-    )
+    val autoPhaseState = if (!reduceMotion) {
+        val infinite = rememberInfiniteTransition(label = "lent_shimmer")
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Reverse),
+            label = "lent_phase"
+        )
+    } else {
+        null
+    }
 
     val edition = VelorixLenticularEditions[editionIndex]
-    val sheenOffset = ((tiltY / 16f) * 0.45f + (autoPhase - 0.5f) * 0.55f).coerceIn(-0.9f, 0.9f)
+    val hexPath = remember { Path() }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(212.dp)
             .graphicsLayer {
-                rotationX = tiltX
-                rotationY = tiltY
+                rotationX = tiltXState.value
+                rotationY = tiltYState.value
                 cameraDistance = 14f * density
             }
             .pointerInput(Unit) {
@@ -359,82 +384,81 @@ fun VelorixLenticularCard(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Cybernetic perspective floor grid + hexagonal emblem + holographic foil sweep
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-
-                    // Deep radial aura
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val w = size.width
+                            val h = size.height
+                            val horizonY = h * 0.56f
+                            val gridColor = edition.glowColor.copy(alpha = 0.18f)
+                            val hexCenter = Offset(w * 0.80f, h * 0.42f)
+                            val hexR = min(w, h) * 0.25f
+                            hexPath.rewind()
+                            for (i in 0 until 6) {
+                                val angle = (PI / 3.0 * i) - (PI / 6.0)
+                                val px = hexCenter.x + (hexR * cos(angle)).toFloat()
+                                val py = hexCenter.y + (hexR * sin(angle)).toFloat()
+                                if (i == 0) hexPath.moveTo(px, py) else hexPath.lineTo(px, py)
+                            }
+                            hexPath.close()
+                            val hexFill = Brush.linearGradient(
+                                colors = listOf(
+                                    edition.primaryColor.copy(alpha = 0.32f),
+                                    edition.secondaryColor.copy(alpha = 0.12f)
+                                )
+                            )
+                            val hexStroke = Stroke(width = 1.6.dp.toPx())
+                            val auraColors = listOf(
                                 edition.primaryColor.copy(alpha = 0.42f),
                                 edition.secondaryColor.copy(alpha = 0.18f),
                                 Color.Transparent
-                            ),
-                            center = Offset(w * (0.5f + sheenOffset * 0.25f), h * 0.35f),
-                            radius = w * 0.72f
-                        ),
-                        radius = w * 0.72f,
-                        center = Offset(w * (0.5f + sheenOffset * 0.25f), h * 0.35f)
-                    )
-
-                    // Perspective floor grid lines
-                    val horizonY = h * 0.56f
-                    val gridColor = edition.glowColor.copy(alpha = 0.18f)
-                    for (i in 0..5) {
-                        val frac = i / 5f
-                        val y = horizonY + (h - horizonY) * (frac * frac)
-                        drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-                    }
-                    for (i in -4..4) {
-                        val bottomX = w * 0.5f + i * (w * 0.18f)
-                        val topX = w * 0.5f + i * (w * 0.05f)
-                        drawLine(gridColor, Offset(topX, horizonY), Offset(bottomX, h), strokeWidth = 1f)
-                    }
-
-                    // Geometric Hex Emblem on right side
-                    val hexCenter = Offset(w * 0.80f, h * 0.42f)
-                    val hexR = min(w, h) * 0.25f
-                    val hexPath = Path().apply {
-                        for (i in 0 until 6) {
-                            val angle = (PI / 3.0 * i) - (PI / 6.0)
-                            val px = hexCenter.x + (hexR * cos(angle)).toFloat()
-                            val py = hexCenter.y + (hexR * sin(angle)).toFloat()
-                            if (i == 0) moveTo(px, py) else lineTo(px, py)
-                        }
-                        close()
-                    }
-                    drawPath(
-                        path = hexPath,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                edition.primaryColor.copy(alpha = 0.32f),
-                                edition.secondaryColor.copy(alpha = 0.12f)
                             )
-                        )
-                    )
-                    drawPath(
-                        path = hexPath,
-                        color = edition.glowColor.copy(alpha = 0.65f),
-                        style = Stroke(width = 1.6.dp.toPx())
-                    )
-
-                    // Moving Lenticular Holographic Foil Sheen
-                    val sheenCenterX = w * (0.5f + sheenOffset * 0.75f)
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
+                            val sheenColors = listOf(
                                 Color.Transparent,
                                 Color.White.copy(alpha = 0.07f),
                                 edition.glowColor.copy(alpha = 0.16f),
                                 Color.White.copy(alpha = 0.11f),
                                 Color.Transparent
-                            ),
-                            start = Offset(sheenCenterX - w * 0.35f, 0f),
-                            end = Offset(sheenCenterX + w * 0.35f, h)
-                        )
-                    )
-                }
+                            )
+
+                            onDrawBehind {
+                                val autoPhase = autoPhaseState?.value ?: 0.5f
+                                val sheenOffset = ((tiltYState.value / 16f) * 0.45f + (autoPhase - 0.5f) * 0.55f).coerceIn(-0.9f, 0.9f)
+                                val auraCenter = Offset(w * (0.5f + sheenOffset * 0.25f), h * 0.35f)
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = auraColors,
+                                        center = auraCenter,
+                                        radius = w * 0.72f
+                                    ),
+                                    radius = w * 0.72f,
+                                    center = auraCenter
+                                )
+                                for (i in 0..5) {
+                                    val frac = i / 5f
+                                    val y = horizonY + (h - horizonY) * (frac * frac)
+                                    drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                                }
+                                for (i in -4..4) {
+                                    val bottomX = w * 0.5f + i * (w * 0.18f)
+                                    val topX = w * 0.5f + i * (w * 0.05f)
+                                    drawLine(gridColor, Offset(topX, horizonY), Offset(bottomX, h), strokeWidth = 1f)
+                                }
+                                drawPath(path = hexPath, brush = hexFill)
+                                drawPath(path = hexPath, color = edition.glowColor.copy(alpha = 0.65f), style = hexStroke)
+
+                                val sheenCenterX = w * (0.5f + sheenOffset * 0.75f)
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = sheenColors,
+                                        start = Offset(sheenCenterX - w * 0.35f, 0f),
+                                        end = Offset(sheenCenterX + w * 0.35f, h)
+                                    )
+                                )
+                            }
+                        }
+                )
 
                 // Foreground Typography & Edition Telemetry
                 Column(
@@ -544,19 +568,24 @@ fun VelorixGenesisGiftOverlay(
     onDismiss: () -> Unit
 ) {
     val view = LocalView.current
+    val reduceMotion = LocalVelorixReduceAnimation.current
     var unboxed by remember { mutableStateOf(alreadyClaimed) }
     var confettiPop by remember { mutableIntStateOf(0) }
 
-    val infinite = rememberInfiniteTransition(label = "genesis_box")
-    val pulse by infinite.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "box_pulse"
-    )
+    val pulseState = if (!reduceMotion && !unboxed) {
+        val infinite = rememberInfiniteTransition(label = "genesis_box")
+        infinite.animateFloat(
+            initialValue = 0.96f,
+            targetValue = 1.05f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1100, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "box_pulse"
+        )
+    } else {
+        null
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -579,8 +608,8 @@ fun VelorixGenesisGiftOverlay(
             AnimatedContent(
                 targetState = unboxed,
                 transitionSpec = {
-                    (fadeIn(tween(340)) + scaleIn(initialScale = 0.86f, animationSpec = spring(0.7f, 320f)))
-                        .togetherWith(fadeOut(tween(220)))
+                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.92f, animationSpec = spring(0.84f, 480f)))
+                        .togetherWith(fadeOut(tween(140)))
                 },
                 label = "genesis_reveal"
             ) { isRevealed ->
@@ -610,14 +639,16 @@ fun VelorixGenesisGiftOverlay(
                         Spacer(Modifier.height(24.dp))
 
                         // Interactive pulsing 3D-styled Genesis Vault Box
+                        val vaultShape = remember { VelorixSquircleShape(0.24f, 34.dp) }
                         Box(
                             modifier = Modifier
                                 .size(176.dp)
                                 .graphicsLayer {
-                                    scaleX = pulse
-                                    scaleY = pulse
+                                    val p = pulseState?.value ?: 1f
+                                    scaleX = p
+                                    scaleY = p
                                 }
-                                .clip(VelorixSquircleShape(0.24f, 34.dp))
+                                .clip(vaultShape)
                                 .background(
                                     Brush.linearGradient(
                                         colors = listOf(Color(0xFF2E1E59), Color(0xFF141126), Color(0xFF1F163D))
@@ -628,7 +659,7 @@ fun VelorixGenesisGiftOverlay(
                                     brush = Brush.sweepGradient(
                                         listOf(VelorixCyan, VelorixIndigo, VelorixAmethyst, VelorixMagenta, VelorixGold, VelorixCyan)
                                     ),
-                                    shape = VelorixSquircleShape(0.24f, 34.dp)
+                                    shape = vaultShape
                                 )
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)

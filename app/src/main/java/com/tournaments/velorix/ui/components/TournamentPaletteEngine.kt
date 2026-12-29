@@ -31,7 +31,6 @@ import com.tournaments.velorix.data.TournamentArtworkResolver
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 @Stable
 data class TournamentThemeTokens(
@@ -65,12 +64,16 @@ private data class ExtractedArenaColors(
 )
 
 private object TournamentPaletteCache {
-    private val cache = ConcurrentHashMap<String, ExtractedArenaColors>()
+    private const val MAX_ENTRIES = 64
+    private val cache = object : LinkedHashMap<String, ExtractedArenaColors>(MAX_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ExtractedArenaColors>?): Boolean =
+            size > MAX_ENTRIES
+    }
 
-    fun get(key: String): ExtractedArenaColors? = cache[key]
+    fun get(key: String): ExtractedArenaColors? = synchronized(cache) { cache[key] }
 
     fun put(key: String, colors: ExtractedArenaColors) {
-        cache[key] = colors
+        synchronized(cache) { cache[key] = colors }
     }
 }
 
@@ -94,21 +97,30 @@ private suspend fun extractArenaColorsFromBitmap(bitmap: Bitmap): ExtractedArena
             accentTint = VelorixArenaAccents.TealAccent
         )
 
-        val palette = Palette.from(safeBitmap).maximumColorCount(16).generate()
-        val rawBgRgb = palette.darkVibrantSwatch?.rgb
-            ?: palette.darkMutedSwatch?.rgb
-            ?: palette.dominantSwatch?.rgb
-            ?: VelorixArenaAccents.FallbackBase.toArgb()
+        try {
+            val palette = Palette.from(safeBitmap)
+                .resizeBitmapArea(64 * 64)
+                .maximumColorCount(16)
+                .generate()
+            val rawBgRgb = palette.darkVibrantSwatch?.rgb
+                ?: palette.darkMutedSwatch?.rgb
+                ?: palette.dominantSwatch?.rgb
+                ?: VelorixArenaAccents.FallbackBase.toArgb()
 
-        val rawAccentRgb = palette.vibrantSwatch?.rgb
-            ?: palette.lightVibrantSwatch?.rgb
-            ?: palette.mutedSwatch?.rgb
-            ?: VelorixArenaAccents.TealAccent.toArgb()
+            val rawAccentRgb = palette.vibrantSwatch?.rgb
+                ?: palette.lightVibrantSwatch?.rgb
+                ?: palette.mutedSwatch?.rgb
+                ?: VelorixArenaAccents.TealAccent.toArgb()
 
-        ExtractedArenaColors(
-            bgBase = clampToArenaDarkSurface(rawBgRgb),
-            accentTint = clampToArenaAccentTint(rawAccentRgb)
-        )
+            ExtractedArenaColors(
+                bgBase = clampToArenaDarkSurface(rawBgRgb),
+                accentTint = clampToArenaAccentTint(rawAccentRgb)
+            )
+        } finally {
+            if (safeBitmap !== bitmap && !safeBitmap.isRecycled) {
+                safeBitmap.recycle()
+            }
+        }
     }
 
 internal fun clampToArenaDarkSurface(argb: Int): Color {
@@ -144,22 +156,26 @@ private suspend fun resolveTournamentColors(
     val extracted = withContext(Dispatchers.IO) {
         val model = TournamentArtworkResolver.toCoilImageModel(url)
         if (model != null) {
-            val request = ImageRequest.Builder(context)
+            val request = ImageRequest.Builder(context.applicationContext)
                 .data(model)
                 .allowHardware(false)
-                .size(256)
+                .size(128)
                 .scale(Scale.FIT)
                 .build()
-            val result = context.imageLoader.execute(request)
+            val result = context.applicationContext.imageLoader.execute(request)
             val bmp = (result as? SuccessResult)?.image?.toBitmap()
             if (bmp != null) {
                 return@withContext extractArenaColorsFromBitmap(bmp)
             }
         }
-        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
         val localBmp = BitmapFactory.decodeResource(context.resources, R.drawable.img_mobile_hero_community, opts)
         if (localBmp != null) {
-            extractArenaColorsFromBitmap(localBmp)
+            try {
+                extractArenaColorsFromBitmap(localBmp)
+            } finally {
+                if (!localBmp.isRecycled) localBmp.recycle()
+            }
         } else {
             ExtractedArenaColors(
                 bgBase = VelorixArenaAccents.FallbackBase,
@@ -173,12 +189,13 @@ private suspend fun resolveTournamentColors(
 }
 
 /**
- * Provides smooth 350ms animated dynamic color tokens derived from the tournament thumbnail Bitmap.
+ * Provides smooth animated dynamic color tokens derived from the tournament thumbnail Bitmap.
  */
 @Composable
 fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens {
     val context = LocalContext.current
     val isDark = LocalVelorixDarkTheme.current
+    val reduceMotion = LocalVelorixReduceAnimation.current
     val cacheKey = remember(tournament.bannerUrl, tournament.game) {
         paletteCacheKeyFor(TournamentArtworkResolver.normalizeArtworkUrl(tournament.bannerUrl), tournament.game)
     }
@@ -196,8 +213,10 @@ fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens
     }
 
     LaunchedEffect(cacheKey) {
-        targetColors = resolveTournamentColors(context, tournament)
-        isLoaded = true
+        if (!isLoaded) {
+            targetColors = resolveTournamentColors(context, tournament)
+            isLoaded = true
+        }
     }
 
     val rawBg = remember(targetColors.bgBase, isDark) {
@@ -222,45 +241,50 @@ fun rememberTournamentThemeTokens(tournament: Tournament): TournamentThemeTokens
             Color(ColorUtils.HSLToColor(hsl))
         }
     }
+    val rawDeep = remember(rawBg, isDark) {
+        if (isDark) {
+            Color(
+                red = rawBg.red * 0.56f,
+                green = rawBg.green * 0.56f,
+                blue = rawBg.blue * 0.56f,
+                alpha = 1f
+            )
+        } else {
+            Color(
+                red = (rawBg.red * 0.96f).coerceIn(0f, 1f),
+                green = (rawBg.green * 0.96f).coerceIn(0f, 1f),
+                blue = (rawBg.blue * 0.97f).coerceIn(0f, 1f),
+                alpha = 1f
+            )
+        }
+    }
+    val rawPanel = remember(rawBg, isDark) {
+        if (isDark) {
+            rawBg.copy(alpha = 0.72f).compositeOver(VelorixArenaAccents.PanelBackdrop)
+        } else {
+            Color.White.copy(alpha = 0.94f)
+        }
+    }
 
+    val colorSpec = remember(reduceMotion) { tween<Color>(durationMillis = if (reduceMotion) 0 else 220) }
     val animatedBgBase by animateColorAsState(
         targetValue = rawBg,
-        animationSpec = tween(durationMillis = 350),
+        animationSpec = colorSpec,
         label = "arena_bg_base"
     )
     val animatedAccent by animateColorAsState(
         targetValue = rawAccent,
-        animationSpec = tween(durationMillis = 350),
+        animationSpec = colorSpec,
         label = "arena_accent_tint"
     )
-    val targetDeep = if (isDark) {
-        Color(
-            red = animatedBgBase.red * 0.56f,
-            green = animatedBgBase.green * 0.56f,
-            blue = animatedBgBase.blue * 0.56f,
-            alpha = 1f
-        )
-    } else {
-        Color(
-            red = (animatedBgBase.red * 0.96f).coerceIn(0f, 1f),
-            green = (animatedBgBase.green * 0.96f).coerceIn(0f, 1f),
-            blue = (animatedBgBase.blue * 0.97f).coerceIn(0f, 1f),
-            alpha = 1f
-        )
-    }
     val animatedBgDeep by animateColorAsState(
-        targetValue = targetDeep,
-        animationSpec = tween(durationMillis = 350),
+        targetValue = rawDeep,
+        animationSpec = colorSpec,
         label = "arena_bg_deep"
     )
-    val targetPanel = if (isDark) {
-        animatedBgBase.copy(alpha = 0.72f).compositeOver(VelorixArenaAccents.PanelBackdrop)
-    } else {
-        Color.White.copy(alpha = 0.94f)
-    }
     val animatedPanel by animateColorAsState(
-        targetValue = targetPanel,
-        animationSpec = tween(durationMillis = 350),
+        targetValue = rawPanel,
+        animationSpec = colorSpec,
         label = "arena_panel_surface"
     )
 

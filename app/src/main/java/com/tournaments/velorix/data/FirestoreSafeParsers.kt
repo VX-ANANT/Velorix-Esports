@@ -1,10 +1,13 @@
 package com.tournaments.velorix.data
 
+import android.util.Log
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import java.time.Instant
 import java.util.Date
+
+private const val PARSER_TAG = "FirestoreSafeParsers"
 
 /**
  * Defensive Firestore DocumentSnapshot parsers so every document present in the database
@@ -20,6 +23,18 @@ object FirestoreSafeParsers {
             if (s.isNotEmpty()) return s
         }
         return default
+    }
+
+    private fun hasNumeric(snap: DocumentSnapshot, vararg keys: String): Boolean {
+        for (k in keys) {
+            when (val raw = snap.get(k)) {
+                is Number -> if (raw.toDouble().isFinite()) return true
+                is String -> raw.trim().replace(",", "").toDoubleOrNull()?.let {
+                    if (it.isFinite()) return true
+                }
+            }
+        }
+        return false
     }
 
     private fun dbl(snap: DocumentSnapshot, vararg keys: String, default: Double = 0.0): Double {
@@ -43,6 +58,21 @@ object FirestoreSafeParsers {
             }
         }
         return default
+    }
+
+    private fun intList(snap: DocumentSnapshot, vararg keys: String): List<Int> {
+        for (k in keys) {
+            val raw = snap.get(k) as? List<*> ?: continue
+            val cleaned = raw.mapNotNull { entry ->
+                when (entry) {
+                    is Number -> entry.toInt()
+                    is String -> entry.trim().toIntOrNull()
+                    else -> null
+                }?.takeIf { it >= 1 }
+            }.distinct().sorted()
+            return cleaned
+        }
+        return emptyList()
     }
 
     private fun longVal(snap: DocumentSnapshot, vararg keys: String, default: Long = 0L): Long {
@@ -85,6 +115,15 @@ object FirestoreSafeParsers {
         return null
     }
 
+    private fun confirmedTs(snap: DocumentSnapshot, key: String): Timestamp? {
+        return when (val raw = snap.get(key)) {
+            is Timestamp -> raw
+            is Number -> Timestamp(Date(raw.toLong()))
+            is String -> runCatching { Timestamp(Date.from(Instant.parse(raw.trim()))) }.getOrNull()
+            else -> null
+        }
+    }
+
     private fun strList(snap: DocumentSnapshot, vararg keys: String, default: List<String> = emptyList()): List<String> {
         for (k in keys) {
             when (val raw = snap.get(k)) {
@@ -101,6 +140,16 @@ object FirestoreSafeParsers {
         return default
     }
 
+    private fun parseTeammates(snap: DocumentSnapshot): List<TeamMember> {
+        val raw = snap.get("teammates") as? List<*> ?: return emptyList()
+        return raw.mapNotNull { entry ->
+            val map = entry as? Map<*, *> ?: return@mapNotNull null
+            val ign = (map["ign"] ?: map["inGameName"] ?: map["name"] ?: "").toString().trim().take(40)
+            val gameUid = (map["gameUid"] ?: map["freeFireId"] ?: map["uid"] ?: "").toString().trim().take(32)
+            if (ign.isEmpty() && gameUid.isEmpty()) null else TeamMember(ign = ign, gameUid = gameUid)
+        }.take(4)
+    }
+
     private fun sampleConfirmedServerTime(snap: DocumentSnapshot, vararg keys: String) {
         if (snap.metadata.hasPendingWrites() || snap.metadata.isFromCache) return
         for (k in keys) {
@@ -113,12 +162,68 @@ object FirestoreSafeParsers {
     }
 
     private fun normalizeTournamentStatus(raw: String): String = when (raw.trim().uppercase()) {
+        "DRAFT" -> "DRAFT"
         "DONE", "FINISHED", "SETTLED", "COMPLETED" -> "COMPLETED"
         "VERIFY", "VERIFYING", "VERIFICATION" -> "VERIFICATION"
         "LIVE", "LIVE_SCRIM", "RUNNING", "IN_PROGRESS" -> "LIVE_SCRIM"
         "LOCKED", "LOBBY_LOCKED" -> "LOBBY_LOCKED"
         "CANCEL", "CANCELED", "CANCELLED" -> "CANCELLED"
         else -> "UPCOMING"
+    }
+
+    private fun normalizeSpecialTag(raw: String): String = when (raw.trim().uppercase()) {
+        "FREE_MATCH", "FREE" -> "FREE_MATCH"
+        "MEGA_MATCH", "MEGA" -> "MEGA_MATCH"
+        "SPECIAL_MATCH", "SPECIAL" -> "SPECIAL_MATCH"
+        else -> "STANDARD"
+    }
+
+    private fun normalizeTransactionType(raw: String): String = when (raw.trim().uppercase()) {
+        "PRIZE", "WINNINGS", "WINNING", "MATCH_PRIZE", "PRIZE_POOL" -> "PRIZE"
+        "REFERRAL", "REFERRAL_BONUS", "REFERRAL_COMMISSION" -> "REFERRAL_BONUS"
+        "DEPOSIT", "TOPUP", "ADD_CASH" -> "DEPOSIT"
+        "WITHDRAWAL", "WITHDRAW", "PAYOUT" -> "WITHDRAWAL"
+        "ENTRY_FEE", "ENTRY", "JOIN_FEE" -> "ENTRY_FEE"
+        "REFUND", "MATCH_REFUND" -> "REFUND"
+        "DAILY_REWARD", "CHECK_IN", "DAILY_CHECKIN" -> "DAILY_REWARD"
+        "TOKEN_CONVERSION", "TOKEN_CONVERT" -> "TOKEN_CONVERSION"
+        else -> raw.trim().uppercase().ifBlank { "ENTRY_FEE" }
+    }
+
+    private fun normalizeTransactionStatus(raw: String): String = when (raw.trim().uppercase()) {
+        "APPROVED", "COMPLETED", "COMPLETE", "SUCCESS", "CREDITED", "PAID", "SETTLED" -> "COMPLETED"
+        "PENDING", "PROCESSING", "UTR_SUBMITTED" -> "PENDING"
+        "FAILED", "FAIL" -> "FAILED"
+        "REJECTED", "DECLINED", "CANCELLED", "CANCELED" -> "REJECTED"
+        else -> raw.trim().uppercase().ifBlank { "COMPLETED" }
+    }
+
+    private fun normalizeDepositStatus(raw: String): String = when (raw.trim().uppercase()) {
+        "APPROVED", "CREDITED", "COMPLETED", "SUCCESS" -> "COMPLETED"
+        "CANCELED", "CANCELLED" -> "CANCELLED"
+        "REJECTED", "DECLINED" -> "REJECTED"
+        "UTR_SUBMITTED" -> "UTR_SUBMITTED"
+        "EXPIRED" -> "EXPIRED"
+        else -> raw.trim().uppercase().ifBlank { "PENDING" }
+    }
+
+    private fun normalizeWithdrawalStatus(raw: String): String = when (raw.trim().uppercase()) {
+        "APPROVED", "COMPLETED", "PAID", "SETTLED" -> "PAID"
+        "REJECTED", "DECLINED", "FAILED" -> "REJECTED"
+        else -> raw.trim().uppercase().ifBlank { "PENDING" }
+    }
+
+    private fun normalizeTicketStatus(raw: String): String = when (raw.trim().uppercase()) {
+        "IN_REVIEW", "IN REVIEW", "IN-REVIEW", "REVIEWING" -> "IN_REVIEW"
+        "RESOLVED", "CLOSED", "COMPLETED" -> "RESOLVED"
+        "OPEN", "NEW" -> "OPEN"
+        else -> raw.trim().uppercase().ifBlank { "OPEN" }
+    }
+
+    private fun normalizeNotificationType(raw: String): String = when (raw.trim().uppercase()) {
+        "RESULT", "MATCH_RESULT", "VICTORY", "WINNER" -> "MATCH_RESULT"
+        "ROOM", "ROOM_LIVE", "ROOM_REVEAL" -> "ROOM_REVEAL"
+        else -> raw.trim().uppercase().ifBlank { "ANNOUNCEMENT" }
     }
 
     private fun extractSlabPrize(snap: DocumentSnapshot, targetRank: Int): Double {
@@ -160,12 +265,22 @@ object FirestoreSafeParsers {
             )
         val parsedBanReason = str(snap, "banReason", "suspendReason")
         val parsedSuspendReason = str(snap, "suspendReason", "banReason")
+
+        // Critical double-count fix: Web Admin `walletBalance` includes `winningBalance`.
+        // Prefer explicit deposit/playable/balance buckets; if only `walletBalance` exists, subtract winnings.
+        val winningBal = dbl(snap, "winningBalance", "winnings")
+        val depositBal = if (hasNumeric(snap, "depositBalance", "playableBalance", "balance")) {
+            dbl(snap, "depositBalance", "playableBalance", "balance")
+        } else {
+            (dbl(snap, "walletBalance") - winningBal).coerceAtLeast(0.0)
+        }
+
         UserProfile(
             id = snap.id,
             username = str(snap, "username", "fullName", "name", default = "Player"),
             email = str(snap, "email"),
-            balance = dbl(snap, "balance", "depositBalance", "playableBalance", "walletBalance"),
-            winningBalance = dbl(snap, "winningBalance", "winnings"),
+            balance = depositBal,
+            winningBalance = winningBal,
             bonusBalance = dbl(snap, "bonusBalance", "bonus"),
             tokens = intVal(snap, "tokens", "combatTokens").coerceAtLeast(0),
             loginStreak = intVal(snap, "loginStreak").coerceAtLeast(0),
@@ -188,14 +303,25 @@ object FirestoreSafeParsers {
             suspendReason = parsedSuspendReason,
             suspendedUntil = suspendedUntil,
             hwidBanned = isHwidBanned,
-            state = str(snap, "state", default = "Maharashtra"),
-            ageVerified = boolVal(snap, "ageVerified", default = true),
-            legalConsentAccepted = boolVal(snap, "legalConsentAccepted", default = true) ||
+            state = str(snap, "state"),
+            ageVerified = boolVal(snap, "ageVerified", default = false),
+            legalConsentAccepted = boolVal(snap, "legalConsentAccepted", default = false) ||
                 longVal(snap, "legalConsentTimestamp") > 0L,
             coolingOffUntil = longVal(snap, "coolingOffUntil"),
+            lastProfileUpdateAt = confirmedTs(snap, "lastProfileUpdateAt"),
+            lastJoinActionAt = confirmedTs(snap, "lastJoinActionAt"),
+            lastJoinTournamentId = str(snap, "lastJoinTournamentId"),
+            lastChatAt = confirmedTs(snap, "lastChatAt"),
+            lastDepositAt = confirmedTs(snap, "lastDepositAt"),
+            lastWithdrawalAt = confirmedTs(snap, "lastWithdrawalAt"),
+            lastWithdrawalRequestId = str(snap, "lastWithdrawalRequestId"),
+            lastTicketAt = confirmedTs(snap, "lastTicketAt"),
+            lastLoginClaimAt = confirmedTs(snap, "lastLoginClaimAt"),
             createdAt = ts(snap, "createdAt"),
             updatedAt = ts(snap, "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing userProfile/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun tournament(snap: DocumentSnapshot): Tournament? = runCatching {
@@ -226,22 +352,33 @@ object FirestoreSafeParsers {
             killBounty = dbl(snap, "killBounty", "perKill"),
             maxSlots = maxSlots,
             filledSlots = filledSlots,
+            takenSlots = intList(snap, "takenSlots"),
             dateTimeStr = str(snap, "dateTimeStr", "schedule", "matchTime"),
             startTimeMillis = longVal(snap, "startTimeMillis", "scheduledAt", "startTime"),
             status = rawStatus,
-            roomId = str(snap, "roomId", "room_id"),
-            roomPassword = str(snap, "roomPassword", "roomPass", "room_password", "password"),
+            specialTag = normalizeSpecialTag(str(snap, "specialTag", "tag", default = "STANDARD")),
+            roomPublished = boolVal(snap, "roomPublished", default = false),
+            // Security: do NOT populate plaintext room credentials from the public tournament doc;
+            // credentials are read strictly from tournaments/{id}/room_credentials/current for paid participants.
+            roomId = "",
+            roomPassword = "",
             rules = str(snap, "rules", "manualRules", default = "No emulators, no VPN, no teaming. Submit scoreboard within 15 mins."),
             customRuleBadge = str(snap, "customRuleBadge", "tieBreakMode", default = "STANDARD RULES"),
             bannerUrl = resolvedBanner,
             createdAt = ts(snap, "createdAt"),
             updatedAt = ts(snap, "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing tournament/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun participant(snap: DocumentSnapshot): TournamentParticipant? = runCatching {
         if (!snap.exists()) return null
-        val payStatus = str(snap, "paymentStatus", default = "PAID").uppercase()
+        val payStatus = str(snap, "paymentStatus", default = "").uppercase()
+        val rawMode = str(snap, "paymentMode", default = "SOLO_SEAT").uppercase()
+        val paymentMode = if (rawMode == "FULL_TEAM") "FULL_TEAM" else "SOLO_SEAT"
+        val hasExplicitPaid = snap.get("paid") != null
+        val isPaid = if (hasExplicitPaid) boolVal(snap, "paid", default = false) else (payStatus == "PAID" || payStatus == "FREE")
         TournamentParticipant(
             id = snap.id,
             userId = str(snap, "userId", default = snap.id),
@@ -252,19 +389,28 @@ object FirestoreSafeParsers {
             kills = intVal(snap, "kills").coerceAtLeast(0),
             rank = intVal(snap, "rank", "position").coerceAtLeast(0),
             prizeWon = dbl(snap, "prizeWon", "prize", "winnings"),
-            checkedIn = boolVal(snap, "checkedIn"),
+            checkedIn = boolVal(snap, "checkedIn", default = true),
             verified = boolVal(snap, "verified"),
+            noShow = boolVal(snap, "noShow", default = false),
+            teamName = str(snap, "teamName"),
+            paymentMode = paymentMode,
+            teammates = parseTeammates(snap),
             tierLabel = str(snap, "tierLabel"),
             bio = str(snap, "bio"),
             matchesPlayed = intVal(snap, "matchesPlayed").coerceAtLeast(0),
             wins = intVal(snap, "wins").coerceAtLeast(0),
             avatarUrl = str(snap, "avatarUrl"),
-            paid = boolVal(snap, "paid", default = true),
+            paid = isPaid,
             paymentStatus = payStatus,
             feePaid = dbl(snap, "feePaid"),
+            depositUsed = dbl(snap, "depositUsed"),
+            winningUsed = dbl(snap, "winningUsed"),
+            bonusUsed = dbl(snap, "bonusUsed"),
             resultFinalized = boolVal(snap, "resultFinalized"),
             joinedAt = ts(snap, "joinedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing participant/${snap.reference.path}: ${err.message}", err)
     }.getOrNull()
 
     fun lobbyMessage(snap: DocumentSnapshot): LobbyChatMessage? = runCatching {
@@ -281,6 +427,8 @@ object FirestoreSafeParsers {
             isSystemBot = boolVal(snap, "isSystemBot"),
             createdAt = ts(snap, "createdAt", "timestamp")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing lobbyMessage/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun transaction(snap: DocumentSnapshot): TransactionRecord? = runCatching {
@@ -288,14 +436,16 @@ object FirestoreSafeParsers {
         TransactionRecord(
             id = snap.id,
             userId = str(snap, "userId"),
-            type = str(snap, "type", default = "ENTRY_FEE").uppercase(),
+            type = normalizeTransactionType(str(snap, "type", default = "ENTRY_FEE")),
             amount = dbl(snap, "amount"),
-            status = str(snap, "status", default = "COMPLETED").uppercase(),
+            status = normalizeTransactionStatus(str(snap, "status", default = "COMPLETED")),
             title = str(snap, "title", "detail", "description", default = "Transaction"),
             referenceId = str(snap, "referenceId", "refId", "paymentId", "paymentSessionId"),
             utrNumber = str(snap, "utrNumber", "utr", "fampayReceiptId"),
             createdAt = ts(snap, "createdAt", "timestamp")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing transaction/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun depositOrder(snap: DocumentSnapshot): DepositOrder? = runCatching {
@@ -307,11 +457,13 @@ object FirestoreSafeParsers {
             baseAmount = dbl(snap, "baseAmount", "amount"),
             exactAmount = dbl(snap, "exactAmount", "baseAmount", "amount"),
             upiId = str(snap, "upiId", default = DEFAULT_UPI_ID),
-            status = str(snap, "status", default = "PENDING").uppercase(),
+            status = normalizeDepositStatus(str(snap, "status", default = "PENDING")),
             utrNumber = str(snap, "utrNumber", "utr"),
             createdAt = ts(snap, "createdAt", "openedAt"),
             updatedAt = ts(snap, "updatedAt", "matchedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing depositOrder/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun withdrawal(snap: DocumentSnapshot): WithdrawalRequest? = runCatching {
@@ -321,10 +473,12 @@ object FirestoreSafeParsers {
             userId = str(snap, "userId"),
             amount = dbl(snap, "amount"),
             upiId = str(snap, "upiId", "payoutReference"),
-            status = str(snap, "status", default = "PENDING").uppercase(),
+            status = normalizeWithdrawalStatus(str(snap, "status", default = "PENDING")),
             createdAt = ts(snap, "createdAt", "timestamp"),
             updatedAt = ts(snap, "updatedAt", "timestamp")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing withdrawal/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun supportTicket(snap: DocumentSnapshot): SupportTicket? = runCatching {
@@ -336,11 +490,13 @@ object FirestoreSafeParsers {
             category = str(snap, "category", default = "SUPPORT").uppercase(),
             subject = str(snap, "subject", default = "Support Request"),
             message = str(snap, "message"),
-            status = str(snap, "status", default = "OPEN").uppercase(),
+            status = normalizeTicketStatus(str(snap, "status", default = "OPEN")),
             adminReply = str(snap, "adminReply"),
             createdAt = ts(snap, "createdAt", "updatedAt"),
             updatedAt = ts(snap, "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing supportTicket/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun banner(snap: DocumentSnapshot): BannerItem? = runCatching {
@@ -355,6 +511,8 @@ object FirestoreSafeParsers {
             active = boolVal(snap, "active", default = true),
             createdAt = ts(snap, "createdAt", "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing banner/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun leaderboardEntry(snap: DocumentSnapshot): LeaderboardEntry? = runCatching {
@@ -363,12 +521,17 @@ object FirestoreSafeParsers {
             id = snap.id,
             userId = str(snap, "userId", default = snap.id),
             username = str(snap, "username", "name", default = "Player"),
+            inGameName = str(snap, "inGameName", "ign"),
+            avatarKey = str(snap, "avatarKey", "avatarUrl"),
             game = str(snap, "game", "gameTitle", default = "Free Fire Max"),
+            matches = intVal(snap, "matches", "matchesPlayed").coerceAtLeast(0),
             wins = intVal(snap, "wins").coerceAtLeast(0),
             kills = intVal(snap, "kills").coerceAtLeast(0),
             earnings = dbl(snap, "earnings", "totalEarnings", "prizeWon", "winnings"),
             updatedAt = ts(snap, "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing leaderboard/${snap.id}: ${err.message}", err)
     }.getOrNull()
 
     fun systemConfig(snap: DocumentSnapshot): SystemAppConfig = runCatching {
@@ -410,7 +573,7 @@ object FirestoreSafeParsers {
             maxDeposit = maxDep,
             minWithdrawal = minWdr,
             maxWithdrawal = maxWdr,
-            bonusCapRatio = dbl(snap, "bonusCapRatio", default = 0.20).coerceIn(0.0, 1.0),
+            bonusCapRatio = dbl(snap, "bonusCapRatio", default = 0.20).coerceIn(0.0, 0.20),
             dailyCheckInTokens = longVal(snap, "dailyCheckInTokens", default = 10L).coerceAtLeast(0L),
             tokensPerBonusVt = longVal(snap, "tokensPerBonusVt", default = 10L).coerceAtLeast(1L),
             restrictedStates = strList(snap, "restrictedStates", default = RESTRICTED_STATES),
@@ -422,6 +585,8 @@ object FirestoreSafeParsers {
             aiSentinelEnabled = boolVal(snap, "aiSentinelEnabled", default = false),
             updatedAt = ts(snap, "updatedAt")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing systemConfig/${snap.id}: ${err.message}", err)
     }.getOrElse { SystemAppConfig() }
 
     fun notificationItem(snap: DocumentSnapshot): NotificationItem? = runCatching {
@@ -429,17 +594,26 @@ object FirestoreSafeParsers {
         val title = str(snap, "title")
         val body = str(snap, "body", "message")
         if (title.isEmpty() && body.isEmpty()) return null
-        val tournamentId = str(snap, "tournamentId")
-        val fallbackRoute = if (tournamentId.isNotEmpty()) "TOURNAMENT:$tournamentId" else "HOME"
+        val tournamentId = str(snap, "tournamentId", "targetId")
+        val rawRoute = str(snap, "actionRoute", "deepLinkRoute", "route")
+        val normalizedRoute = when {
+            rawRoute.isNotEmpty() && !rawRoute.contains(":") && tournamentId.isNotEmpty() && rawRoute == tournamentId ->
+                "TOURNAMENT:$tournamentId"
+            rawRoute.isNotEmpty() -> rawRoute
+            tournamentId.isNotEmpty() -> "TOURNAMENT:$tournamentId"
+            else -> "HOME"
+        }
         NotificationItem(
             id = snap.id,
-            userId = str(snap, "userId"),
+            userId = str(snap, "userId", "targetUserId"),
             isBroadcast = boolVal(snap, "isBroadcast"),
             title = title.ifBlank { "Velorix Update" },
             body = body,
-            type = str(snap, "type", default = "ANNOUNCEMENT").uppercase(),
-            actionRoute = str(snap, "actionRoute", "deepLinkRoute", "route", default = fallbackRoute),
+            type = normalizeNotificationType(str(snap, "type", default = "ANNOUNCEMENT")),
+            actionRoute = normalizedRoute,
             createdAt = ts(snap, "createdAt", "timestamp")
         )
+    }.onFailure { err ->
+        Log.w(PARSER_TAG, "Failed parsing notificationItem/${snap.id}: ${err.message}", err)
     }.getOrNull()
 }

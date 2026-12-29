@@ -44,6 +44,8 @@ data class SystemStatusConfig(
                 estimatedResumeAt = parseFlexibleMillis(snap.get("estimatedResumeAt") ?: snap.get("maintenanceUntil")),
                 allowAdminBypass = parseFlexibleBoolean(snap.get("allowAdminBypass"), default = true)
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing system_status/${snap.id}: ${err.message}", err)
         }.getOrElse { SystemStatusConfig() }
     }
 }
@@ -82,6 +84,8 @@ data class AndroidReleaseConfig(
                 changelog = rawChangelog,
                 pushedAt = parseFlexibleMillis(snap.get("pushedAt"))
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing android_release/${snap.id}: ${err.message}", err)
         }.getOrElse { AndroidReleaseConfig() }
     }
 }
@@ -108,24 +112,40 @@ data class AdminBroadcast(
             val title = parseFlexibleString(snap.get("title"))
             val message = parseFlexibleString(snap.get("message"))
             if (title.isEmpty() && message.isEmpty()) return null
-            val audience = parseFlexibleString(snap.get("targetAudience") ?: snap.get("audience"))
+            val rawAudience = parseFlexibleString(snap.get("targetAudience") ?: snap.get("audience"))
                 .uppercase()
                 .ifBlank { "ALL_USERS" }
+            val audience = when (rawAudience) {
+                "ALL", "GLOBAL", "ALL_PLAYERS" -> "ALL_USERS"
+                "USER", "PLAYER", "SINGLE_USER" -> "SPECIFIC_USER"
+                "MATCH", "LOBBY" -> "TOURNAMENT"
+                else -> rawAudience
+            }
+            val rawTournamentId = parseFlexibleString(snap.get("tournamentId"))
             val resolvedTargetId = parseFlexibleString(snap.get("targetId"))
                 .ifBlank {
                     when (audience) {
-                        "SPECIFIC_USER" -> parseFlexibleString(snap.get("targetUserId"))
-                        "TOURNAMENT" -> parseFlexibleString(snap.get("tournamentId"))
+                        "SPECIFIC_USER" -> parseFlexibleString(snap.get("targetUserId") ?: snap.get("userId"))
+                        "TOURNAMENT" -> rawTournamentId
                         else -> ""
                     }
                 }
                 .takeIf { it.isNotEmpty() }
-            val route = parseFlexibleString(snap.get("deepLinkRoute"))
-                .ifBlank {
-                    val tid = parseFlexibleString(snap.get("tournamentId"))
-                    if (tid.isNotEmpty()) "TOURNAMENT:$tid" else ""
-                }
-                .takeIf { it.isNotEmpty() }
+            val rawRoute = parseFlexibleString(
+                snap.get("deepLinkRoute") ?: snap.get("actionRoute") ?: snap.get("route")
+            )
+            val route = when {
+                rawRoute.isNotEmpty() && !rawRoute.contains(":") &&
+                    (rawTournamentId.isNotEmpty() && rawRoute == rawTournamentId) ->
+                    "TOURNAMENT:$rawTournamentId"
+                rawRoute.isNotEmpty() && !rawRoute.contains(":") &&
+                    audience == "TOURNAMENT" && resolvedTargetId != null && rawRoute == resolvedTargetId ->
+                    "TOURNAMENT:$resolvedTargetId"
+                rawRoute.isNotEmpty() -> rawRoute
+                rawTournamentId.isNotEmpty() -> "TOURNAMENT:$rawTournamentId"
+                audience == "TOURNAMENT" && resolvedTargetId != null -> "TOURNAMENT:$resolvedTargetId"
+                else -> ""
+            }.takeIf { it.isNotEmpty() }
             AdminBroadcast(
                 id = parseFlexibleString(snap.get("id")).ifBlank { snap.id },
                 targetAudience = audience,
@@ -138,6 +158,8 @@ data class AdminBroadcast(
                 showFloatingBanner = parseFlexibleBoolean(snap.get("showFloatingBanner"), default = false),
                 createdAt = parseFlexibleMillis(snap.get("createdAt"))
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing broadcast/${snap.id}: ${err.message}", err)
         }.getOrNull()
     }
 }
@@ -169,6 +191,8 @@ data class UserAccountAlert(
                 requiresAcknowledgement = parseFlexibleBoolean(snap.get("requiresAcknowledgement"), default = false),
                 acknowledgedAt = ackMillis
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing alert/${snap.id}: ${err.message}", err)
         }.getOrNull()
     }
 }
@@ -195,6 +219,8 @@ data class LiveRoomCredentials(
                 publishedAt = parseFlexibleMillis(snap.get("publishedAt")),
                 publishedByAdmin = parseFlexibleString(snap.get("publishedByAdmin"))
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing room_credentials/$matchId/${snap.id}: ${err.message}", err)
         }.getOrNull()
 
         fun fromMap(matchId: String, map: Map<*, *>): LiveRoomCredentials? = runCatching {
@@ -208,6 +234,8 @@ data class LiveRoomCredentials(
                 publishedAt = parseFlexibleMillis(map["publishedAt"]),
                 publishedByAdmin = parseFlexibleString(map["publishedByAdmin"])
             )
+        }.onFailure { err ->
+            android.util.Log.w("AdminPushModels", "Failed parsing room_credentials map/$matchId: ${err.message}", err)
         }.getOrNull()
     }
 }

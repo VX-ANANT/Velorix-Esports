@@ -348,7 +348,7 @@ fun WithdrawWinningsBitChordModal(
             )
 
             Text(
-                text = "Min: VT 50  •  Max: VT 10,000",
+                text = "Min: VT 50  •  Max: VT 10,000  •  1 request per 10 min",
                 color = VelorixTextMuted,
                 fontSize = 12.sp
             )

@@ -10,7 +10,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInCubic
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.Spring
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -207,7 +206,7 @@ fun VelorixFloatingBarsTapGuard(
 
 /**
  * Authentic BlurMorphIcon:
- * 260ms EaseInOut crossfade + peak optical transition blur + cross-scale morph.
+ * Snappy EaseInOut crossfade + cross-scale morph entirely in the Draw/layer phase (zero RenderEffect thrashing).
  */
 @Composable
 fun BlurMorphIcon(
@@ -218,41 +217,42 @@ fun BlurMorphIcon(
     tint: Color,
     iconSize: Dp = 22.dp
 ) {
-    val progress by animateFloatAsState(
+    val progressState = animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = EaseInOut),
+        animationSpec = tween(durationMillis = 180, easing = EaseInOut),
         label = "blur_morph"
     )
-    val peakBlurDp = ((1f - progress) * progress * 4f * 5.0f).dp
-    val outlineScale = 1f - 0.14f * progress
-    val filledScale = 0.86f + 0.14f * progress
 
     Box(
-        modifier = Modifier
-            .size(iconSize)
-            .then(if (peakBlurDp > 0.2.dp) Modifier.blur(peakBlurDp) else Modifier),
+        modifier = Modifier.size(iconSize),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(outlinedRes),
             contentDescription = if (!isSelected) contentDescription else null,
-            tint = tint.copy(alpha = (1f - progress).coerceIn(0f, 1f)),
+            tint = tint,
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {
-                    scaleX = outlineScale
-                    scaleY = outlineScale
+                    val p = progressState.value
+                    alpha = (1f - p).coerceIn(0f, 1f)
+                    val s = 1f - 0.14f * p
+                    scaleX = s
+                    scaleY = s
                 }
         )
         Icon(
             painter = painterResource(filledRes),
             contentDescription = if (isSelected) contentDescription else null,
-            tint = tint.copy(alpha = progress.coerceIn(0f, 1f)),
+            tint = tint,
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {
-                    scaleX = filledScale
-                    scaleY = filledScale
+                    val p = progressState.value
+                    alpha = p.coerceIn(0f, 1f)
+                    val s = 0.86f + 0.14f * p
+                    scaleX = s
+                    scaleY = s
                 }
         )
     }
@@ -464,7 +464,7 @@ fun LiquidGlassBottomBar(
                 key = VelorixTab.PROFILE,
                 icon = {
                     AnimatedProfileOrbContent(
-                        progress = profileAnimProgress.value,
+                        progressProvider = { profileAnimProgress.value },
                         avatarSelection = currentAvatarSelection,
                         profilePhotoUrl = currentProfilePhotoUrl,
                         selectedColor = currentSelectedColor,
@@ -703,7 +703,7 @@ fun LiquidGlassBottomBar(
             val profileSelected = currentTab == VelorixTab.PROFILE
             val profilePressSource = remember { MutableInteractionSource() }
             val profilePressed by profilePressSource.collectIsPressedAsState()
-            val profileScale by animateFloatAsState(
+            val profileScaleState = animateFloatAsState(
                 targetValue = if (profilePressed) 1.06f else 1f,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                 label = "profile_orb_press_scale"
@@ -711,7 +711,11 @@ fun LiquidGlassBottomBar(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .graphicsLayer { scaleX = profileScale; scaleY = profileScale }
+                    .graphicsLayer {
+                        val s = profileScaleState.value
+                        scaleX = s
+                        scaleY = s
+                    }
                     .velorixKyantLiquidGlass(
                         shape = CircleShape,
                         blurRadius = 10.dp,
@@ -735,7 +739,7 @@ fun LiquidGlassBottomBar(
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedProfileOrbContent(
-                    progress = profileAnimProgress.value,
+                    progressProvider = { profileAnimProgress.value },
                     avatarSelection = avatarSelection,
                     profilePhotoUrl = profilePhotoUrl,
                     selectedColor = activeTint,
@@ -749,22 +753,18 @@ fun LiquidGlassBottomBar(
 
 /**
  * Smoothly animated detached Profile Orb content:
- * - Drives PFP scale bounce, subtle vertical lift, active ring color morph, and peak optical blur
- *   during the transition between any main tab and Profile.
- * - Reveals the `"Profile"` caption with a silky blur-to-crisp vertical slide & scale morph.
- * Driven from an external [Animatable] so BitChord's `contentKey` scope recreation never drops frames.
+ * - Drives PFP scale bounce, subtle vertical lift, active ring color morph, and cached quantized
+ *   optical blur during transitions, reading [progressProvider] strictly in the Draw/layer phase.
  */
 @Composable
 private fun AnimatedProfileOrbContent(
-    progress: Float,
+    progressProvider: () -> Float,
     avatarSelection: String?,
     profilePhotoUrl: String?,
     selectedColor: Color,
     inactiveBorder: Color,
     compact: Boolean
 ) {
-    val p = progress.coerceIn(0f, 1.15f)
-    val clamped = p.coerceIn(0f, 1f)
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val glassPerf = LocalVelorixGlassPerformance.current
     val density = LocalDensity.current.density
@@ -776,9 +776,8 @@ private fun AnimatedProfileOrbContent(
         fallbackPhotoUrl = profilePhotoUrl,
         isDark = isDark
     )
-    // Optical blur peaks at the midpoint of the morph (like BlurMorphIcon)
-    val midPeak = (clamped * (1f - clamped) * 4f).coerceIn(0f, 1f)
-    val ringColor = lerp(inactiveBorder, essence.avatarRing, clamped)
+    val clampedSnapshot = progressProvider().coerceIn(0f, 1f)
+    val ringColor = lerp(inactiveBorder, essence.avatarRing, clampedSnapshot)
 
     val localDensity = LocalDensity.current
     var orbSize by remember { mutableStateOf(IntSize.Zero) }
@@ -790,8 +789,18 @@ private fun AnimatedProfileOrbContent(
         54.dp
     }
     val baseSize = (available - (if (compact) 4.dp else 6.dp)).coerceIn(32.dp, 46.dp)
-    val avatarScale = 1f - 0.24f * p
-    val avatarOffsetY = (-7.5f * clamped) * density
+    val maxBlurPx = (5.0f * density).roundToInt().coerceIn(1, 16)
+    val cachedBlurEffects = remember(allowBlur, maxBlurPx) {
+        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Array(maxBlurPx + 1) { r ->
+                if (r <= 0) null
+                else AndroidRenderEffect.createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                    .asComposeRenderEffect()
+            }
+        } else {
+            emptyArray()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -808,14 +817,18 @@ private fun AnimatedProfileOrbContent(
             size = baseSize,
             borderColor = ringColor,
             modifier = Modifier.graphicsLayer {
-                scaleX = avatarScale.coerceIn(0.68f, 1.06f)
-                scaleY = avatarScale.coerceIn(0.68f, 1.06f)
-                translationY = avatarOffsetY
-                if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val b = midPeak * 3.8f * density
-                    renderEffect = if (b > 0.5f) {
-                        AndroidRenderEffect.createBlurEffect(b, b, Shader.TileMode.CLAMP).asComposeRenderEffect()
-                    } else null
+                val p = progressProvider().coerceIn(0f, 1.15f)
+                val clamped = p.coerceIn(0f, 1f)
+                val midPeak = (clamped * (1f - clamped) * 4f).coerceIn(0f, 1f)
+                val avatarScale = (1f - 0.24f * p).coerceIn(0.68f, 1.06f)
+                scaleX = avatarScale
+                scaleY = avatarScale
+                translationY = (-7.5f * clamped) * density
+                if (allowBlur && cachedBlurEffects.isNotEmpty()) {
+                    val idx = (midPeak * 3.8f * density).roundToInt().coerceIn(0, cachedBlurEffects.lastIndex)
+                    renderEffect = cachedBlurEffects[idx]
+                } else {
+                    renderEffect = null
                 }
             }
         )
@@ -832,16 +845,18 @@ private fun AnimatedProfileOrbContent(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .graphicsLayer {
+                        val p = progressProvider().coerceIn(0f, 1.15f)
+                        val clamped = p.coerceIn(0f, 1f)
                         alpha = clamped
-                        val labelScale = 0.72f + 0.28f * p
-                        scaleX = labelScale.coerceIn(0.65f, 1.08f)
-                        scaleY = labelScale.coerceIn(0.65f, 1.08f)
+                        val labelScale = (0.72f + 0.28f * p).coerceIn(0.65f, 1.08f)
+                        scaleX = labelScale
+                        scaleY = labelScale
                         translationY = ((1f - clamped) * 5f) * density
-                        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            val b = (1f - clamped) * 5.0f * density
-                            renderEffect = if (b > 0.5f) {
-                                AndroidRenderEffect.createBlurEffect(b, b, Shader.TileMode.CLAMP).asComposeRenderEffect()
-                            } else null
+                        if (allowBlur && cachedBlurEffects.isNotEmpty()) {
+                            val idx = ((1f - clamped) * 5.0f * density).roundToInt().coerceIn(0, cachedBlurEffects.lastIndex)
+                            renderEffect = cachedBlurEffects[idx]
+                        } else {
+                            renderEffect = null
                         }
                     }
             )
@@ -866,7 +881,7 @@ private fun BitChordLiveMatchAccessory(
     val contentColor = glassContentColor()
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
+    val pressScaleState = animateFloatAsState(
         targetValue = if (isPressed) 1.03f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "bitchord_live_match_press"
@@ -876,8 +891,9 @@ private fun BitChordLiveMatchAccessory(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                val s = pressScaleState.value
+                scaleX = s
+                scaleY = s
             }
             .then(modifier)
             .clickable(
@@ -993,7 +1009,7 @@ fun LiveMatchMiniPlayerBar(
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
+    val pressScaleState = animateFloatAsState(
         targetValue = if (isPressed) 1.03f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "live_match_bar_press"
@@ -1005,8 +1021,9 @@ fun LiveMatchMiniPlayerBar(
             .then(if (applyBottomInsets) Modifier.windowInsetsPadding(velorixFloatingBarInsets) else Modifier)
             .padding(horizontal = NAV_BAR_GUTTER, vertical = 4.dp)
             .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                val s = pressScaleState.value
+                scaleX = s
+                scaleY = s
             }
             .velorixKyantLiquidGlass(
                 shape = pillShape,

@@ -360,11 +360,19 @@ fun GlassToasterHost(
         }
     }
 
+    val showRipple by remember(controller, gather, reduceMotion) {
+        androidx.compose.runtime.derivedStateOf {
+            gather && !reduceMotion && controller.rippleProgress.value > 0.005f
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         // Subtle arrival ripple crest
-        val ripple = controller.rippleProgress.value
-        if (gather && !reduceMotion && ripple > 0.005f) {
+        if (showRipple) {
+            val rippleColor = if (isDark) Color.White else Color(0xFF0A6CFF)
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val ripple = controller.rippleProgress.value
+                if (ripple <= 0.005f) return@Canvas
                 val originX = when (align) {
                     GlassToastAlign.START -> size.width * 0.18f
                     GlassToastAlign.CENTER -> size.width * 0.50f
@@ -374,7 +382,7 @@ fun GlassToasterHost(
                 val maxR = size.width * 0.72f
                 val alpha = (1f - ripple) * 0.22f
                 drawCircle(
-                    color = (if (isDark) Color.White else Color(0xFF0A6CFF)).copy(alpha = alpha),
+                    color = rippleColor.copy(alpha = alpha),
                     radius = (maxR * ripple).coerceAtLeast(1f),
                     center = Offset(originX, originY),
                     style = Stroke(width = 1.6.dp.toPx())
@@ -500,17 +508,17 @@ fun GlassToasterHost(
                     Box(contentAlignment = if (side == GlassToastSide.TOP) Alignment.TopCenter else Alignment.BottomCenter) {
                         visibleToasts.asReversed().forEachIndexed { revIdx, item ->
                             val depth = (visibleToasts.lastIndex - revIdx).coerceAtLeast(0)
-                            val targetOffsetY by animateDpAsState(
+                            val targetOffsetYState = animateDpAsState(
                                 targetValue = (depth * 10).dp,
                                 animationSpec = VeloRixMotion.defaultSpatial(reduceMotion),
                                 label = "toast_pile_offset_$depth"
                             )
-                            val targetScale by animateFloatAsState(
+                            val targetScaleState = animateFloatAsState(
                                 targetValue = (1f - depth * 0.045f).coerceAtLeast(0.86f),
                                 animationSpec = VeloRixMotion.defaultSpatial(reduceMotion),
                                 label = "toast_pile_scale_$depth"
                             )
-                            val targetAlpha by animateFloatAsState(
+                            val targetAlphaState = animateFloatAsState(
                                 targetValue = (1f - depth * 0.22f).coerceAtLeast(0.45f),
                                 animationSpec = VeloRixMotion.fastEffects(),
                                 label = "toast_pile_alpha_$depth"
@@ -524,10 +532,11 @@ fun GlassToasterHost(
                                     if (toasts.size > 1) controller.updateExpanded(true)
                                 },
                                 modifier = Modifier.graphicsLayer {
-                                    translationY = if (side == GlassToastSide.TOP) targetOffsetY.toPx() else -targetOffsetY.toPx()
-                                    scaleX = targetScale
-                                    scaleY = targetScale
-                                    alpha = targetAlpha
+                                    val offsetPx = targetOffsetYState.value.toPx()
+                                    translationY = if (side == GlassToastSide.TOP) offsetPx else -offsetPx
+                                    scaleX = targetScaleState.value
+                                    scaleY = targetScaleState.value
+                                    alpha = targetAlphaState.value
                                 }
                             )
                         }
@@ -554,8 +563,11 @@ private fun GlassToastCard(
     val surfaceTint = if (isDark) Color(0xCC16181F) else Color(0xDBFFFFFF)
     val textPrimary = if (isDark) Color.White else Color(0xFF09090B)
     val textSecondary = if (isDark) Color.White.copy(alpha = 0.68f) else Color(0xFF52525B)
-    val rimTop = if (isDark) Color.White.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.12f)
-    val rimBottom = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+    val rimBrush = remember(isDark) {
+        val rimTop = if (isDark) Color.White.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.12f)
+        val rimBottom = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+        Brush.verticalGradient(listOf(rimTop, rimBottom))
+    }
 
     val shape = remember { RoundedCornerShape(22.dp) }
     val actionShape = remember { concentricShape(outerRadius = 22.dp, padding = 12.dp, borderWidth = 0.85.dp) }
@@ -574,7 +586,7 @@ private fun GlassToastCard(
             .background(surfaceTint)
             .border(
                 width = 0.85.dp,
-                brush = Brush.verticalGradient(listOf(rimTop, rimBottom)),
+                brush = rimBrush,
                 shape = shape
             )
             .semantics {

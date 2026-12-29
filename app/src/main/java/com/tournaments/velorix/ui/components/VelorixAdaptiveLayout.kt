@@ -1,8 +1,5 @@
 package com.tournaments.velorix.ui.components
 
-import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.Shader
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
@@ -40,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -152,46 +148,42 @@ fun VelorixTopFadeScrim(
  */
 fun <S> velorixPushSlideTransition(
     direction: Int,
-    durationMs: Int = 320
+    durationMs: Int = 180
 ): ContentTransform {
     val dir = if (direction >= 0) 1 else -1
     val smoothEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    val exitDuration = (durationMs * 0.67f).toInt().coerceAtLeast(90)
     val enter = slideInHorizontally(
         animationSpec = tween(durationMillis = durationMs, easing = smoothEase),
-        initialOffsetX = { fullWidth -> (dir * fullWidth * 0.14f).toInt() }
+        initialOffsetX = { fullWidth -> (dir * fullWidth * 0.06f).toInt() }
     ) + fadeIn(
-        animationSpec = tween(durationMillis = durationMs - 20, easing = smoothEase),
+        animationSpec = tween(durationMillis = durationMs, easing = smoothEase),
         initialAlpha = 0f
     )
     val exit = slideOutHorizontally(
-        animationSpec = tween(durationMillis = (durationMs * 0.85f).toInt(), easing = smoothEase),
-        targetOffsetX = { fullWidth -> (-dir * fullWidth * 0.10f).toInt() }
+        animationSpec = tween(durationMillis = exitDuration, easing = smoothEase),
+        targetOffsetX = { fullWidth -> (-dir * fullWidth * 0.04f).toInt() }
     ) + fadeOut(
-        animationSpec = tween(durationMillis = (durationMs * 0.72f).toInt(), easing = smoothEase),
+        animationSpec = tween(durationMillis = exitDuration, easing = smoothEase),
         targetAlpha = 0f
     )
     return enter togetherWith exit
 }
 
 /**
- * GPU-accelerated optical focus/unfocus + blur/unblur modifier using `graphicsLayer.renderEffect`
- * so the RenderNode is NEVER torn down or rebuilt mid-transition (eliminating frame stutter).
- * Automatically bypasses blur on API < 31 or when reduced dynamic blur / glass perf mode is enabled.
+ * Lightweight GPU-only focus/unfocus modifier using draw-phase `graphicsLayer` reads.
+ * Intentionally avoids per-frame `RenderEffect` blur allocation during dual-screen tab overlaps
+ * so tab and subpage transitions stay locked at 120 Hz.
  */
 @Composable
 fun AnimatedVisibilityScope.velorixFocusBlurModifier(): Modifier {
-    val reduceBlur = LocalVelorixReduceDynamicBlur.current
-    val glassPerf = LocalVelorixGlassPerformance.current
-    val density = LocalDensity.current.density
-    val blurEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !reduceBlur && !glassPerf
+    val reduceMotion = LocalVelorixReduceAnimation.current
     val smoothEase = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
 
-    val focusProgress by transition.animateFloat(
+    val focusProgressState = transition.animateFloat(
         transitionSpec = {
-            tween(
-                durationMillis = 320,
-                easing = smoothEase
-            )
+            if (reduceMotion) tween(durationMillis = 1)
+            else tween(durationMillis = 180, easing = smoothEase)
         },
         label = "page_focus_progress"
     ) { state ->
@@ -202,40 +194,31 @@ fun AnimatedVisibilityScope.velorixFocusBlurModifier(): Modifier {
     }
 
     return Modifier.graphicsLayer {
-        val p = focusProgress.coerceIn(0f, 1f)
-        val inv = 1f - p
-        val scale = 0.962f + 0.038f * p
+        val p = focusProgressState.value.coerceIn(0f, 1f)
+        val scale = if (reduceMotion) 1f else (0.985f + 0.015f * p)
         scaleX = scale
         scaleY = scale
-        if (blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val blurPx = inv * 10f * density
-            renderEffect = if (blurPx > 0.6f) {
-                AndroidRenderEffect
-                    .createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                    .asComposeRenderEffect()
-            } else {
-                null
-            }
-        }
+        alpha = p
     }
 }
 
 /**
- * Minimal, tactile spring press-scale feedback so interactive cards & buttons feel alive
- * without any distracting bounce or bloat.
+ * Minimal, tactile spring press-scale feedback reading animated state strictly in the
+ * draw/layer phase so pressing cards & buttons triggers zero recompositions.
  */
 fun Modifier.velorixPressSpringScale(
     interactionSource: MutableInteractionSource,
     pressedScale: Float = 0.972f
 ): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
         label = "velorix_press_scale"
     )
     graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        val s = scaleState.value
+        scaleX = s
+        scaleY = s
     }
 }

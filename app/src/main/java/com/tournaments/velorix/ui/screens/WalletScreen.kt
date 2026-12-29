@@ -213,10 +213,17 @@ fun WalletScreen(
             WalletHistoryFilter.DEPOSITS -> transactions.filter { it.type.equals("DEPOSIT", true) }
             WalletHistoryFilter.PAYOUTS -> transactions.filter { it.type.equals("WITHDRAWAL", true) }
             WalletHistoryFilter.MATCHES -> transactions.filter {
-                it.type.equals("ENTRY_FEE", true) || it.type.equals("PRIZE", true) || it.type.equals("REFUND", true)
+                it.type.equals("ENTRY_FEE", true) ||
+                    it.type.equals("PRIZE", true) ||
+                    it.type.equals("WINNINGS", true) ||
+                    it.type.equals("REFUND", true)
             }
             WalletHistoryFilter.REWARDS -> transactions.filter {
-                it.type.equals("DAILY_REWARD", true) || it.type.equals("TOKEN_CONVERSION", true) || it.type.equals("REFERRAL", true)
+                it.type.equals("DAILY_REWARD", true) ||
+                    it.type.equals("TOKEN_CONVERSION", true) ||
+                    it.type.equals("REFERRAL", true) ||
+                    it.type.equals("REFERRAL_BONUS", true) ||
+                    it.type.equals("REFERRAL_COMMISSION", true)
             }
         }
     }
@@ -513,9 +520,9 @@ fun WalletScreen(
                             letterSpacing = (-0.3).sp
                         )
                         Text(
-                            text = "1 VT = ₹1.00 • Instant UPI",
+                            text = "1 VT = ₹1.00 • Instant UPI (1/10m)",
                             color = textSecondary,
-                            fontSize = 12.5.sp
+                            fontSize = 12.sp
                         )
                     }
 
@@ -630,7 +637,11 @@ fun WalletScreen(
 
             // Pending UPI Orders Banner (if user closed sheet while pending)
             if (pendingDeposits.isNotEmpty()) {
-                items(pendingDeposits, key = { "dep_${it.id}" }) { order ->
+                items(
+                    items = pendingDeposits,
+                    key = { "dep_${it.id}" },
+                    contentType = { "pending_deposit" }
+                ) { order ->
                     Surface(
                         color = surfaceCard,
                         shape = RoundedCornerShape(16.dp),
@@ -927,7 +938,11 @@ fun WalletScreen(
                     }
                 }
             } else {
-                items(filteredTransactions, key = { it.id }) { tx ->
+                items(
+                    items = filteredTransactions,
+                    key = { it.id },
+                    contentType = { it.type }
+                ) { tx ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

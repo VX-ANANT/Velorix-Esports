@@ -37,7 +37,11 @@ import com.tournaments.velorix.ui.components.backdrop.highlight.HighlightElement
 import com.tournaments.velorix.ui.components.backdrop.internal.ShapeProvider
 import com.tournaments.velorix.ui.components.backdrop.shadow.Shadow
 
-/** Exact spring used across BitChord's floating tab bar & liquid glass pill. */
+import kotlin.math.roundToInt
+
+/**
+ * Exact spring used across BitChord's floating tab bar & liquid glass pill.
+ */
 internal val GlassSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
 
 /** Whether the liquid glass nav bar is turned on — aliases VeloRix's global setting. */
@@ -152,7 +156,7 @@ fun Modifier.lightweightLiquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val shapeProvider = ShapeProvider { shape }
+    val shapeProvider = remember(shape) { ShapeProvider { shape } }
 
     return clip(shape)
         .background(
@@ -234,9 +238,9 @@ fun Modifier.liquidGlass(
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else GLASS_RESOLUTION_SCALE
     val baseBlurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP
     val blurRadiusDp = baseBlurRadiusDp * (0.5f + 0.7f * blurIntensity)
-    val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
-    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
+    val blurPx = (with(density) { blurRadiusDp.dp.toPx() } * resolutionScale).roundToInt().toFloat().coerceAtLeast(1f)
+    val lensHeightPx = (with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale).roundToInt().toFloat().coerceAtLeast(1f)
+    val lensAmountPx = (with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale).roundToInt().toFloat().coerceAtLeast(1f)
     val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
@@ -333,9 +337,9 @@ fun Modifier.surfaceLiquidGlass(
     val effectiveScale = if (glassPerformance) 0.5f else resolutionScale
     val baseBlur = if (glassPerformance) blurRadiusDp.coerceAtLeast(10f) else blurRadiusDp
     val finalBlurDp = baseBlur * (0.65f + 0.6f * blurIntensity)
-    val blurPx = with(density) { finalBlurDp.dp.toPx() } * effectiveScale
-    val lensHeightPx = with(density) { lensHeightDp.dp.toPx() } * effectiveScale
-    val lensAmountPx = with(density) { lensAmountDp.dp.toPx() } * effectiveScale
+    val blurPx = (with(density) { finalBlurDp.dp.toPx() } * effectiveScale).roundToInt().toFloat().coerceAtLeast(1f)
+    val lensHeightPx = (with(density) { lensHeightDp.dp.toPx() } * effectiveScale).roundToInt().toFloat().coerceAtLeast(1f)
+    val lensAmountPx = (with(density) { lensAmountDp.dp.toPx() } * effectiveScale).roundToInt().toFloat().coerceAtLeast(1f)
     val finalTint = if (disableBlend) {
         themeTint.copy(alpha = 0.78f)
     } else {

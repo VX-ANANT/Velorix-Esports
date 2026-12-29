@@ -223,21 +223,18 @@ class AdminPushController(context: Context) {
         val added = normalized - roomCredRegs.keys
         added.forEach { matchId ->
             val reg = db.collection("tournaments").document(matchId)
-                .collection("room_credentials")
+                .collection("room_credentials").document("current")
                 .addSnapshotListener { snap, error ->
                     if (error != null) {
-                        Log.w(TAG, "room_credentials($matchId) listener error: ${error.message}")
+                        Log.w(TAG, "room_credentials($matchId/current) listener error: ${error.message}")
                         return@addSnapshotListener
                     }
-                    val newest = snap?.documents
-                        ?.mapNotNull { LiveRoomCredentials.fromSnapshot(matchId, it) }
-                        ?.maxByOrNull { it.publishedAt }
-
+                    val creds = if (snap != null) LiveRoomCredentials.fromSnapshot(matchId, snap) else null
                     val seeded = roomCredsSeededForMatches.contains(matchId)
                     roomCredsSeededForMatches.add(matchId)
 
-                    if (newest != null) {
-                        handleLiveRoomCredentials(newest, notifyIfNew = seeded, uid = uid)
+                    if (creds != null) {
+                        handleLiveRoomCredentials(creds, notifyIfNew = seeded, uid = uid)
                     } else {
                         _uiState.update { state ->
                             if (matchId !in state.roomCredentialsByMatch) state
@@ -250,38 +247,14 @@ class AdminPushController(context: Context) {
     }
 
     /**
-     * Also ingests room credentials written directly on `tournaments/{matchId}` (`roomId` / `roomPassword`)
-     * so both document-field and subcollection Admin Panel writers unlock instantaneously.
+     * Deprecated security no-op: plaintext `tournaments/{matchId}.roomId`/`roomPassword` fields are
+     * no longer trusted. Room credentials are read strictly from `room_credentials/current` for
+     * verified `paid == true` participants.
      */
+    @Deprecated("Room credentials are read strictly from room_credentials/current.")
+    @Suppress("UNUSED_PARAMETER")
     fun syncFallbackTournamentRoomFields(tournaments: List<Tournament>, joinedMatchIds: Set<String>) {
-        val currentMap = _uiState.value.roomCredentialsByMatch.toMutableMap()
-        var changed = false
-        for (t in tournaments) {
-            if (t.id !in joinedMatchIds) continue
-            if (t.roomId.isNotBlank() && t.status != "COMPLETED" && t.status != "CANCELLED") {
-                val existing = currentMap[t.id]
-                if (existing == null || (existing.roomId != t.roomId && existing.publishedAt == 0L)) {
-                    val creds = LiveRoomCredentials(
-                        matchId = t.id,
-                        roomId = t.roomId,
-                        roomPassword = t.roomPassword,
-                        publishedAt = existing?.publishedAt ?: 0L
-                    )
-                    currentMap[t.id] = creds
-                    changed = true
-                    val key = "${t.id}:${t.roomId}:${t.roomPassword}"
-                    if (knownRoomCreds.isNotEmpty() && key !in knownRoomCreds) {
-                        knownRoomCreds.add(key)
-                        maybeShowRoomLiveBanner(creds)
-                    } else {
-                        knownRoomCreds.add(key)
-                    }
-                }
-            }
-        }
-        if (changed) {
-            _uiState.update { it.copy(roomCredentialsByMatch = currentMap) }
-        }
+        // Intentionally empty — prevents trusting public tournament doc room fields.
     }
 
     private fun handleLiveRoomCredentials(creds: LiveRoomCredentials, notifyIfNew: Boolean, @Suppress("UNUSED_PARAMETER") uid: String) {

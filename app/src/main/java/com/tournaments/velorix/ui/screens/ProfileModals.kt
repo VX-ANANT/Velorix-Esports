@@ -1436,6 +1436,13 @@ fun ReportRequestBitChordModal(
                 }
             }
 
+            Text(
+                text = "Rate limit: 1 ticket or report every 5 minutes.",
+                color = velorixModalMuted(),
+                fontSize = 11.sp,
+                modifier = Modifier.padding(start = 2.dp)
+            )
+
             Spacer(Modifier.height(2.dp))
 
             // Footer buttons: Cancel + pure white Submit to Admin

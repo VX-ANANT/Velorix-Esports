@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -189,26 +190,27 @@ fun VelorixLiquidSwitch(
 fun Modifier.velorixScrollFade(
     edgeColor: Color,
     fadeHeight: Dp = 20.dp
-): Modifier = drawWithContent {
-    drawContent()
+): Modifier = drawWithCache {
     val px = fadeHeight.toPx()
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(edgeColor, Color.Transparent),
-            startY = 0f,
-            endY = px
-        ),
-        size = Size(size.width, px)
+    val topBrush = Brush.verticalGradient(
+        colors = listOf(edgeColor, Color.Transparent),
+        startY = 0f,
+        endY = px
     )
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color.Transparent, edgeColor),
-            startY = size.height - px,
-            endY = size.height
-        ),
-        topLeft = Offset(0f, size.height - px),
-        size = Size(size.width, px)
+    val bottomBrush = Brush.verticalGradient(
+        colors = listOf(Color.Transparent, edgeColor),
+        startY = (size.height - px).coerceAtLeast(0f),
+        endY = size.height
     )
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush = topBrush, size = Size(size.width, px))
+        drawRect(
+            brush = bottomBrush,
+            topLeft = Offset(0f, (size.height - px).coerceAtLeast(0f)),
+            size = Size(size.width, px)
+        )
+    }
 }
 
 enum class VelorixBeamColorVariant { COLORFUL, OCEAN, SUNSET, MONO }
@@ -231,16 +233,21 @@ fun VelorixBeamCard(
     content: @Composable () -> Unit
 ) {
     val isDark = LocalVelorixDarkTheme.current
-    val infinite = rememberInfiniteTransition(label = "prism_beam")
-    val angle by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (beamSize == VelorixBeamSize.MD) 3200 else 2800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "beam_rot"
-    )
+    val reduceMotion = LocalVelorixReduceAnimation.current
+    val angleState = if (!reduceMotion) {
+        val infinite = rememberInfiniteTransition(label = "prism_beam")
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = if (beamSize == VelorixBeamSize.MD) 3200 else 2800, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "beam_rot"
+        )
+    } else {
+        null
+    }
 
     val sweepColors = remember(colorVariant, accentColor, secondaryColor, isDark) {
         if (accentColor != null && secondaryColor != null) {
@@ -297,40 +304,31 @@ fun VelorixBeamCard(
 
     val coreStrokeDp = if (beamSize == VelorixBeamSize.MD) 1.8.dp else 1.3.dp
     val baseBorderColor = MaterialTheme.colorScheme.outline
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(shape)
             .background(containerColor)
-            .drawWithContent {
-                drawContent()
-                val cr = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx())
-                // Base hairline glass rim
-                drawRoundRect(
-                    color = baseBorderColor.copy(alpha = if (isDark) 0.75f else 0.9f),
-                    cornerRadius = cr,
-                    style = Stroke(width = 1.dp.toPx())
-                )
-                // Rotating dual-pass Prism SweepGradient
-                rotate(degrees = angle, pivot = Offset(size.width / 2f, size.height / 2f)) {
-                    val brush = Brush.sweepGradient(
-                        colors = sweepColors,
-                        center = Offset(size.width / 2f, size.height / 2f)
-                    )
-                    // Pass 1: Wide soft glow halo
-                    drawRoundRect(
-                        brush = brush,
-                        alpha = if (isDark) 0.28f else 0.18f,
-                        cornerRadius = cr,
-                        style = Stroke(width = (coreStrokeDp * 2.6f).toPx())
-                    )
-                    // Pass 2: Crisp laser beam core
-                    drawRoundRect(
-                        brush = brush,
-                        alpha = if (isDark) 0.95f else 0.85f,
-                        cornerRadius = cr,
-                        style = Stroke(width = coreStrokeDp.toPx())
-                    )
+            .drawWithCache {
+                val crPx = cornerRadius.toPx()
+                val cr = CornerRadius(crPx, crPx)
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val baseStroke = Stroke(width = 1.dp.toPx())
+                val haloStroke = Stroke(width = (coreStrokeDp * 2.6f).toPx())
+                val coreStroke = Stroke(width = coreStrokeDp.toPx())
+                val sweepBrush = Brush.sweepGradient(colors = sweepColors, center = center)
+                val rimColor = baseBorderColor.copy(alpha = if (isDark) 0.75f else 0.9f)
+                val haloAlpha = if (isDark) 0.28f else 0.18f
+                val coreAlpha = if (isDark) 0.95f else 0.85f
+
+                onDrawWithContent {
+                    drawContent()
+                    drawRoundRect(color = rimColor, cornerRadius = cr, style = baseStroke)
+                    rotate(degrees = angleState?.value ?: 35f, pivot = center) {
+                        drawRoundRect(brush = sweepBrush, alpha = haloAlpha, cornerRadius = cr, style = haloStroke)
+                        drawRoundRect(brush = sweepBrush, alpha = coreAlpha, cornerRadius = cr, style = coreStroke)
+                    }
                 }
             }
     ) {
@@ -355,6 +353,7 @@ fun VelorixPaperConfettiLayer(
     if (triggerCount <= 0) return
 
     val progress = remember { Animatable(0f) }
+    var active by remember(triggerCount) { androidx.compose.runtime.mutableStateOf(true) }
     val pieces = remember(triggerCount) {
         val palette = listOf(VelorixIndigo, VelorixCyan, VelorixGold, VelorixKyantGreen, VelorixAmethyst, VelorixMagenta, Color.White)
         List(48) {
@@ -370,16 +369,20 @@ fun VelorixPaperConfettiLayer(
     }
 
     LaunchedEffect(triggerCount) {
+        active = true
         progress.snapTo(0f)
         progress.animateTo(1f, animationSpec = tween(1900, easing = LinearEasing))
+        active = false
     }
 
-    val t = progress.value
-    if (t >= 1f) return
+    if (!active) return
 
     Canvas(modifier = modifier.fillMaxSize()) {
+        val t = progress.value
+        if (t >= 1f) return@Canvas
         val alpha = (1f - t).coerceIn(0f, 1f)
-        pieces.forEach { p ->
+        for (i in pieces.indices) {
+            val p = pieces[i]
             val x = (p.xFrac * size.width) + (p.drift * t)
             val y = -30f + (size.height * 0.92f * t * p.speed)
             val rot = p.initialRot + (t * 420f)
@@ -528,8 +531,10 @@ fun VelorixTransactionReceiptDialog(
 
                         Spacer(Modifier.height(6.dp))
 
+                        val isCompleted = tx.status.equals("COMPLETED", ignoreCase = true) ||
+                            tx.status.equals("APPROVED", ignoreCase = true)
                         Surface(
-                            color = if (tx.status == "COMPLETED") Color(0xFFD1FAE5) else Color(0xFFFEF3C7),
+                            color = if (isCompleted) Color(0xFFD1FAE5) else Color(0xFFFEF3C7),
                             shape = RoundedCornerShape(99.dp)
                         ) {
                             Row(
@@ -539,7 +544,7 @@ fun VelorixTransactionReceiptDialog(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_untitledui_check_circle),
                                     contentDescription = "Status",
-                                    tint = if (tx.status == "COMPLETED") Color(0xFF047857) else Color(0xFFB45309),
+                                    tint = if (isCompleted) Color(0xFF047857) else Color(0xFFB45309),
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
@@ -548,7 +553,7 @@ fun VelorixTransactionReceiptDialog(
                                     fontFamily = OrbitronFont,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (tx.status == "COMPLETED") Color(0xFF047857) else Color(0xFFB45309)
+                                    color = if (isCompleted) Color(0xFF047857) else Color(0xFFB45309)
                                 )
                             }
                         }
@@ -641,19 +646,24 @@ fun VelorixTransactionReceiptDialog(
 
 @Composable
 private fun DashedReceiptDivider() {
-    Canvas(
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f) }
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(2.dp)
-    ) {
-        drawLine(
-            color = VelorixThermalRule,
-            start = Offset(0f, 1f),
-            end = Offset(size.width, 1f),
-            strokeWidth = 2f,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
-        )
-    }
+            .drawWithCache {
+                val endX = size.width
+                onDrawBehind {
+                    drawLine(
+                        color = VelorixThermalRule,
+                        start = Offset(0f, 1f),
+                        end = Offset(endX, 1f),
+                        strokeWidth = 2f,
+                        pathEffect = dashEffect
+                    )
+                }
+            }
+    )
 }
 
 @Composable

@@ -1313,51 +1313,55 @@ fun VelorixSkeletonReveal(
         }
     }
 
-    val r = reveal.value.coerceIn(0f, 1f)
-    val skelAlpha = (1f - r).coerceIn(0f, 1f)
-    val contentAlpha = r
-    val maxBlurDp = VelorixTransitionTokens.SkelRevealBlurDp.value + 1.5f
-    val skelBlurPx = if (allowBlur) maxBlurDp * r * density else 0f
-    val contentBlurPx = if (allowBlur) maxBlurDp * (1f - r) * density else 0f
-    val contentScale = 0.982f + 0.018f * r
-    val skelScale = 1f - 0.012f * r
+    val blurEffects = remember(allowBlur, density) {
+        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val maxR = ((VelorixTransitionTokens.SkelRevealBlurDp.value + 1.5f) * density).roundToInt().coerceIn(1, 12)
+            Array(maxR + 1) { r ->
+                if (r <= 0) null
+                else AndroidRenderEffect.createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                    .asComposeRenderEffect()
+            }
+        } else {
+            emptyArray()
+        }
+    }
+    val showSkeleton by remember { androidx.compose.runtime.derivedStateOf { reveal.value < 0.99f } }
+    val showContent by remember { androidx.compose.runtime.derivedStateOf { reveal.value > 0.01f } }
 
     Box(modifier = modifier) {
-        if (skelAlpha > 0.01f) {
+        if (showSkeleton) {
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        alpha = skelAlpha
+                        val r = reveal.value.coerceIn(0f, 1f)
+                        alpha = (1f - r).coerceIn(0f, 1f)
+                        val skelScale = 1f - 0.012f * r
                         scaleX = skelScale
                         scaleY = skelScale
-                        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            renderEffect = if (skelBlurPx > 0.6f) {
-                                AndroidRenderEffect
-                                    .createBlurEffect(skelBlurPx, skelBlurPx, Shader.TileMode.CLAMP)
-                                    .asComposeRenderEffect()
-                            } else {
-                                null
-                            }
+                        if (allowBlur && blurEffects.isNotEmpty()) {
+                            val idx = (r * (blurEffects.size - 1)).roundToInt().coerceIn(0, blurEffects.lastIndex)
+                            renderEffect = blurEffects[idx]
+                        } else {
+                            renderEffect = null
                         }
                     },
                 content = { skeleton(pulseAlpha.value) }
             )
         }
-        if (contentAlpha > 0.01f) {
+        if (showContent) {
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        alpha = contentAlpha
+                        val r = reveal.value.coerceIn(0f, 1f)
+                        alpha = r
+                        val contentScale = 0.982f + 0.018f * r
                         scaleX = contentScale
                         scaleY = contentScale
-                        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            renderEffect = if (contentBlurPx > 0.6f) {
-                                AndroidRenderEffect
-                                    .createBlurEffect(contentBlurPx, contentBlurPx, Shader.TileMode.CLAMP)
-                                    .asComposeRenderEffect()
-                            } else {
-                                null
-                            }
+                        if (allowBlur && blurEffects.isNotEmpty()) {
+                            val idx = ((1f - r) * (blurEffects.size - 1)).roundToInt().coerceIn(0, blurEffects.lastIndex)
+                            renderEffect = blurEffects[idx]
+                        } else {
+                            renderEffect = null
                         }
                     },
                 content = content
@@ -1749,9 +1753,9 @@ fun VelorixTiltCard(
 fun Modifier.velorixStaggeredEntrance(
     index: Int,
     visible: Boolean = true,
-    staggerStepMs: Long = 48L,
-    slideDp: Dp = 18.dp,
-    startScale: Float = 0.962f,
+    staggerStepMs: Long = 32L,
+    slideDp: Dp = 14.dp,
+    startScale: Float = 0.972f,
     enableBlur: Boolean = false
 ): Modifier = composed {
     val context = LocalContext.current
@@ -1760,6 +1764,7 @@ fun Modifier.velorixStaggeredEntrance(
     val reduceAnim = LocalVelorixReduceAnimation.current
     val reduceBlur = LocalVelorixReduceDynamicBlur.current
     val shouldSkip = reducedMotion || reduceAnim
+    val allowBlur = enableBlur && !reduceBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     var hasEntered by remember { mutableStateOf(shouldSkip) }
     val progress = remember { Animatable(if (shouldSkip && visible) 1f else 0f) }
@@ -1771,48 +1776,49 @@ fun Modifier.velorixStaggeredEntrance(
             hasEntered = true
             return@LaunchedEffect
         }
-        val delayMs = (index.coerceIn(0, 6)) * staggerStepMs
+        val delayMs = (index.coerceIn(0, 5)) * staggerStepMs
         if (delayMs > 0L) delay(delayMs)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = 0.80f,
-                stiffness = 320f
-            )
+            animationSpec = VeloRixMotion.defaultSpatial(reduceMotion = false)
         )
         hasEntered = true
     }
 
-    val p = progress.value.coerceIn(0f, 1.04f)
-    val inv = (1f - p).coerceIn(0f, 1f)
-    val slidePx = with(density) { slideDp.toPx() }
-    val scale = startScale + (1f - startScale) * p
-    val blurPx = if (enableBlur && !reduceBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        inv * 4.5f * density.density
-    } else {
-        0f
+    val slidePx = remember(density, slideDp) { with(density) { slideDp.toPx() } }
+    val blurEffects = remember(allowBlur, density) {
+        if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val maxR = (4.5f * density.density).roundToInt().coerceIn(1, 12)
+            Array(maxR + 1) { r ->
+                if (r <= 0) null
+                else AndroidRenderEffect.createBlurEffect(r.toFloat(), r.toFloat(), Shader.TileMode.CLAMP)
+                    .asComposeRenderEffect()
+            }
+        } else {
+            emptyArray()
+        }
     }
 
     graphicsLayer {
+        val p = progress.value.coerceIn(0f, 1.04f)
+        val inv = (1f - p).coerceIn(0f, 1f)
+        val scale = startScale + (1f - startScale) * p
         translationY = slidePx * inv
         scaleX = scale
         scaleY = scale
         alpha = p.coerceIn(0f, 1f)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && enableBlur) {
-            renderEffect = if (blurPx > 0.6f) {
-                AndroidRenderEffect
-                    .createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
-                    .asComposeRenderEffect()
-            } else {
-                null
-            }
+        if (allowBlur && blurEffects.isNotEmpty()) {
+            val idx = (inv * (blurEffects.size - 1)).roundToInt().coerceIn(0, blurEffects.lastIndex)
+            renderEffect = blurEffects[idx]
+        } else {
+            renderEffect = null
         }
     }
 }
 
 /**
  * Living, organic breathing pulse for LIVE status dots, active streak flames,
- * and claimable reward indicators. Respects reduced-motion preferences.
+ * and claimable reward indicators. Reads animated state strictly in the Draw/layer phase.
  */
 fun Modifier.velorixAmbientPulse(
     enabled: Boolean = true,
@@ -1828,7 +1834,7 @@ fun Modifier.velorixAmbientPulse(
     if (!enabled || reducedMotion || reduceAnim) return@composed this
 
     val infinite = rememberInfiniteTransition(label = "velorix_ambient_pulse")
-    val pulse by infinite.animateFloat(
+    val pulseState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -1838,6 +1844,7 @@ fun Modifier.velorixAmbientPulse(
         label = "pulse_t"
     )
     graphicsLayer {
+        val pulse = pulseState.value
         val sc = minScale + (maxScale - minScale) * pulse
         scaleX = sc
         scaleY = sc
@@ -1846,9 +1853,8 @@ fun Modifier.velorixAmbientPulse(
 }
 
 /**
- * Subtle diagonal specular sheen sweep across claimable reward cards and primary CTAs,
- * giving surfaces a tactile glass-in-light feel without visual noise.
- * Respects reduced-motion preferences.
+ * Subtle diagonal specular sheen sweep across claimable reward cards and primary CTAs.
+ * Reads animated state strictly in the Draw phase so zero recompositions occur per frame.
  */
 fun Modifier.velorixShimmerSweep(
     enabled: Boolean = true,
@@ -1862,7 +1868,7 @@ fun Modifier.velorixShimmerSweep(
     if (!enabled || reducedMotion || reduceAnim) return@composed this
 
     val infinite = rememberInfiniteTransition(label = "velorix_shimmer_sweep")
-    val progress by infinite.animateFloat(
+    val progressState = infinite.animateFloat(
         initialValue = -0.55f,
         targetValue = 1.65f,
         animationSpec = infiniteRepeatable(
@@ -1875,16 +1881,19 @@ fun Modifier.velorixShimmerSweep(
         ),
         label = "shimmer_offset"
     )
+    val sweepColors = remember(sweepColor) { listOf(Color.Transparent, sweepColor, Color.Transparent) }
 
     drawWithContent {
         drawContent()
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@drawWithContent
+        val progress = progressState.value
+        if (progress < -0.3f || progress > 1.3f) return@drawWithContent
         val bandWidth = (w * 0.34f).coerceAtLeast(36f)
         val centerX = w * progress
         val brush = Brush.linearGradient(
-            colors = listOf(Color.Transparent, sweepColor, Color.Transparent),
+            colors = sweepColors,
             start = Offset(centerX - bandWidth, 0f),
             end = Offset(centerX + bandWidth * 0.6f, h)
         )
@@ -1893,34 +1902,27 @@ fun Modifier.velorixShimmerSweep(
 }
 
 /**
- * Natural spring-driven depth morph transition when opening or dismissing a Tournament
- * Detail view from the feed. Pairs with the background depth-blur reaction in `MainActivity`.
+ * Crisp hardware-accelerated slide + fade transition when opening or dismissing a Tournament
+ * Detail view from the feed (zero blur/scale overlap lag).
  */
 fun velorixTournamentMorphTransition(
     isOpening: Boolean,
     reduceMotion: Boolean = false
 ): ContentTransform {
     if (reduceMotion) {
-        return fadeIn(VeloRixMotion.fastEffects()) togetherWith fadeOut(VeloRixMotion.fastEffects())
+        return fadeIn(tween(110)) togetherWith fadeOut(tween(90))
     }
-    val spatial = VeloRixMotion.defaultSpatial<androidx.compose.ui.unit.IntOffset>(reduceMotion = false)
+    val enterFade = fadeIn(tween(durationMillis = 150, easing = FastOutSlowInEasing))
+    val exitFade = fadeOut(tween(durationMillis = 110, easing = FastOutSlowInEasing))
+    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
+        durationMillis = 180,
+        easing = VelorixTransitionTokens.ResizeEasing
+    )
     return if (isOpening) {
-        slideInHorizontally(
-            animationSpec = spatial,
-            initialOffsetX = { fullWidth -> fullWidth }
-        ) togetherWith
-            slideOutHorizontally(
-                animationSpec = spatial,
-                targetOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
-            )
+        (slideInHorizontally(animationSpec = slideSpec, initialOffsetX = { (it * 0.10f).roundToInt() }) + enterFade) togetherWith
+            (slideOutHorizontally(animationSpec = slideSpec, targetOffsetX = { -(it * 0.06f).roundToInt() }) + exitFade)
     } else {
-        slideInHorizontally(
-            animationSpec = spatial,
-            initialOffsetX = { fullWidth -> -(fullWidth * 0.16f).roundToInt() }
-        ) togetherWith
-            slideOutHorizontally(
-                animationSpec = spatial,
-                targetOffsetX = { fullWidth -> fullWidth }
-            )
+        (slideInHorizontally(animationSpec = slideSpec, initialOffsetX = { -(it * 0.06f).roundToInt() }) + enterFade) togetherWith
+            (slideOutHorizontally(animationSpec = slideSpec, targetOffsetX = { (it * 0.10f).roundToInt() }) + exitFade)
     }
 }

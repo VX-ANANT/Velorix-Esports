@@ -100,6 +100,7 @@ import com.tournaments.velorix.ui.components.BitChordAccountPopup
 import com.tournaments.velorix.ui.components.ConnectivityStatusBanner
 import com.tournaments.velorix.ui.components.InAppAlertData
 import com.tournaments.velorix.ui.components.InAppNotificationOverlay
+import com.tournaments.velorix.ui.components.LeaderboardSheet
 import com.tournaments.velorix.ui.components.LegalAndAboutDialog
 import com.tournaments.velorix.ui.components.MaintenanceModeOverlay
 import com.tournaments.velorix.ui.components.UpdateAvailableDialog
@@ -431,18 +432,28 @@ private fun VelorixRootApp(
     }
 
     lastCrashReport?.let { trace ->
+        val isDebugBuild = BuildConfig.DEBUG
+        val refCode = remember(trace) {
+            val hash = kotlin.math.abs(trace.hashCode()).toString(16).uppercase().padStart(6, '0').take(6)
+            "VRX-$hash"
+        }
+        val displayBody = if (isDebugBuild) {
+            trace
+        } else {
+            "VeloRix recovered from an unexpected interruption on the previous launch. No match slots or wallet funds were altered.\n\nIf this happens again, share reference code $refCode with support."
+        }
         AlertDialog(
             onDismissRequest = {
                 VelorixCrashReporter.clearLastCrash(context)
                 lastCrashReport = null
             },
-            title = { Text("Previous Crash Log") },
+            title = { Text(if (isDebugBuild) "Previous Crash Log" else "Recovered From Error") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        text = trace,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp
+                        text = displayBody,
+                        fontFamily = if (isDebugBuild) FontFamily.Monospace else null,
+                        fontSize = if (isDebugBuild) 11.sp else 13.5.sp
                     )
                 }
             },
@@ -450,10 +461,11 @@ private fun VelorixRootApp(
                 TextButton(
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        cm?.setPrimaryClip(ClipData.newPlainText("Velorix Crash Log", trace))
+                        val clipText = if (isDebugBuild) trace else "VeloRix Error Ref: $refCode (v${BuildConfig.VERSION_NAME})"
+                        cm?.setPrimaryClip(ClipData.newPlainText(if (isDebugBuild) "Velorix Crash Log" else "Velorix Error Ref", clipText))
                     }
                 ) {
-                    Text("Copy Log")
+                    Text(if (isDebugBuild) "Copy Log" else "Copy Ref")
                 }
             },
             dismissButton = {
@@ -516,6 +528,9 @@ private fun VelorixAuthenticatedShell(
     val receiptTx by vm.receiptTransaction.collectAsStateWithLifecycle()
     val activeDepositOrder by vm.activeDepositOrder.collectAsStateWithLifecycle()
 
+    val leaderboard by vm.leaderboard.collectAsStateWithLifecycle()
+    val leaderboardSort by vm.leaderboardSort.collectAsStateWithLifecycle()
+    val deviceIntegrity by vm.deviceIntegrity.collectAsStateWithLifecycle()
     val lastCloudSyncMillis by vm.lastCloudSyncMillis.collectAsStateWithLifecycle()
     val selectedGeminiModel by vm.selectedGeminiModel.collectAsStateWithLifecycle()
     val chatSessions by vm.chatSessions.collectAsStateWithLifecycle()
@@ -551,6 +566,7 @@ private fun VelorixAuthenticatedShell(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 adminPushController.refreshInstallPermissionState()
+                vm.refreshDeviceIntegrity(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -569,6 +585,7 @@ private fun VelorixAuthenticatedShell(
 
     // Register FCM token & topic subscriptions on every sign-in and prompt POST_NOTIFICATIONS once
     LaunchedEffect(uid) {
+        vm.refreshDeviceIntegrity(context)
         VelorixFcmManager.syncTokenAndTopics(context, uid)
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -582,10 +599,6 @@ private fun VelorixAuthenticatedShell(
 
     LaunchedEffect(joinedMatchIds) {
         adminPushController.syncJoinedMatches(joinedMatchIds)
-    }
-
-    LaunchedEffect(tournaments, joinedMatchIds) {
-        adminPushController.syncFallbackTournamentRoomFields(tournaments, joinedMatchIds)
     }
 
     // Play room-unlock SFX and post native Android tray notification strictly for joined & paid matches
@@ -606,23 +619,17 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // STRICT JOINED & PAID-ONLY GATE: strip Room ID & Password for any match the player has not joined & paid for (unless admin).
+    // STRICT JOINED & PAID-ONLY GATE: read Room ID & Password ONLY from room_credentials/current (never parent doc).
     val effectiveTournaments = remember(tournaments, adminPushState.roomCredentialsByMatch, joinedMatchIds, isCurrentUserAdmin) {
         tournaments.map { t ->
             val canSeeRoom = isCurrentUserAdmin || t.id in joinedMatchIds
-            if (!canSeeRoom) {
-                if (t.roomId.isNotBlank() || t.roomPassword.isNotBlank()) {
-                    t.copy(roomId = "", roomPassword = "")
-                } else {
-                    t
-                }
+            val live = if (canSeeRoom) adminPushState.roomCredentialsByMatch[t.id] else null
+            if (live != null && live.roomId.isNotBlank()) {
+                t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
+            } else if (t.roomId.isNotBlank() || t.roomPassword.isNotBlank()) {
+                t.copy(roomId = "", roomPassword = "")
             } else {
-                val live = adminPushState.roomCredentialsByMatch[t.id]
-                if (live != null && live.roomId.isNotBlank()) {
-                    t.copy(roomId = live.roomId, roomPassword = live.roomPassword)
-                } else {
-                    t
-                }
+                t
             }
         }
     }
@@ -634,6 +641,7 @@ private fun VelorixAuthenticatedShell(
     var selectedTournamentId by remember { mutableStateOf<String?>(null) }
     var showSentinel by remember { mutableStateOf(false) }
     var showNotificationCenter by remember { mutableStateOf(false) }
+    var showLeaderboardSheet by remember { mutableStateOf(false) }
     var showLegalDialog by remember { mutableStateOf(false) }
     var legalDialogTab by remember { mutableStateOf(0) }
     var showGenesisGift by remember { mutableStateOf(false) }
@@ -1118,14 +1126,15 @@ private fun VelorixAuthenticatedShell(
                         var nonHomeScrollPx by remember(currentTab) { mutableFloatStateOf(0f) }
                         val homeTopScrollFactor by remember(homeListState) {
                             derivedStateOf {
-                                if (homeListState.firstVisibleItemIndex > 0) 1f
+                                val raw = if (homeListState.firstVisibleItemIndex > 0) 1f
                                 else (homeListState.firstVisibleItemScrollOffset / 120f).coerceIn(0f, 1f)
+                                kotlin.math.round(raw * 20f) / 20f
                             }
                         }
                         val activeTopBlurFactor by remember(currentTab) {
                             derivedStateOf {
                                 if (currentTab == VelorixTab.HOME) homeTopScrollFactor
-                                else (nonHomeScrollPx / 120f).coerceIn(0f, 1f)
+                                else kotlin.math.round((nonHomeScrollPx / 120f).coerceIn(0f, 1f) * 20f) / 20f
                             }
                         }
                         val smoothTopBlurFactor by animateFloatAsState(
@@ -1176,11 +1185,24 @@ private fun VelorixAuthenticatedShell(
                                             selectedTournamentId = null
                                         }
                                     },
-                                    onJoin = { ign, gid, slot -> vm.joinTournament(targetTournament, ign, gid, slot) },
-                                    onToggleCheckIn = { checked -> vm.toggleParticipantCheckIn(targetTournament.id, checked) },
+                                    onJoin = { ign, gid, slot, teamName, paymentMode, teammates ->
+                                        vm.joinTournament(
+                                            tournament = targetTournament,
+                                            ign = ign,
+                                            gameId = gid,
+                                            preferredSlot = slot,
+                                            teamName = teamName,
+                                            paymentMode = paymentMode,
+                                            teammates = teammates
+                                        )
+                                    },
+                                    onLeave = {
+                                        vm.leaveTournament(targetTournament.id)
+                                    },
                                     onSendLobbyMessage = { slot, ch, txt -> vm.sendLobbyMessage(targetTournament.id, slot, ch, txt) },
                                     onCheckRoomNow = { vm.checkRoomCredentialsNow(targetTournament.id) },
                                     isAccountSuspended = isAccountSuspended,
+                                    deviceIntegrity = deviceIntegrity,
                                     onTriggerAlertBanner = { alert -> activePopupAlert = alert },
                                     onToast = showUiToast
                                 )
@@ -1236,6 +1258,8 @@ private fun VelorixAuthenticatedShell(
                                                         onDismissBanner = { vm.dismissBanner(it) },
                                                         onOpenGenesisGift = { showGenesisGift = true },
                                                         onOpenMissionsDirective = { showMissionsDirective = true },
+                                                        onOpenLeaderboard = { showLeaderboardSheet = true },
+                                                        deviceIntegrity = deviceIntegrity,
                                                         onToast = showUiToast
                                                     )
 
@@ -1247,9 +1271,10 @@ private fun VelorixAuthenticatedShell(
                                                         loadingArchiveIds = loadingArchiveIds,
                                                         onLoadArchiveStandings = { vm.loadArchiveStandings(it) },
                                                         onSelectTournament = { selectedTournamentId = it.id },
-                                                        onToggleCheckIn = { tId, checked -> vm.toggleParticipantCheckIn(tId, checked) },
+                                                        onToggleCheckIn = { _, _ -> },
                                                         onNavigateHome = { currentTab = VelorixTab.HOME },
                                                         onSyncHistory = { vm.syncTournamentHistory() },
+                                                        onOpenLeaderboard = { showLeaderboardSheet = true },
                                                         onToast = showUiToast
                                                     )
 
@@ -1305,6 +1330,7 @@ private fun VelorixAuthenticatedShell(
                                                             legalDialogTab = tabIdx
                                                             showLegalDialog = true
                                                         },
+                                                        onOpenLeaderboard = { showLeaderboardSheet = true },
                                                         onDeleteAccount = { vm.deleteAccount(onSignOut) },
                                                         onSignOut = onSignOut,
                                                         onToast = showUiToast,
@@ -1652,5 +1678,14 @@ private fun VelorixAuthenticatedShell(
                 }
             )
         }
+
+        // Read-Only Public Arena Leaderboard Sheet (Earnings / Wins / Kills — zero PII)
+        LeaderboardSheet(
+            visible = showLeaderboardSheet,
+            entries = leaderboard,
+            selectedSort = leaderboardSort,
+            onSelectSort = { vm.setLeaderboardSort(it) },
+            onDismiss = { showLeaderboardSheet = false }
+        )
     }
 }

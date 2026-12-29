@@ -77,7 +77,9 @@ fun OnboardingScreen(
         mutableStateOf(profile?.inGameName?.ifBlank { profile.username } ?: "")
     }
     var gameUid by remember(profile?.freeFireId) { mutableStateOf(profile?.freeFireId ?: "") }
-    var state by remember(profile?.state) { mutableStateOf(profile?.state ?: "Maharashtra") }
+    var state by remember(profile?.state) {
+        mutableStateOf(profile?.state?.ifBlank { "Maharashtra" } ?: "Maharashtra")
+    }
     var ageAndTermsChecked by remember { mutableStateOf(true) }
 
     val themeOptions = listOf("DARK" to "Dark", "LIGHT" to "Light", "SYSTEM" to "System")

@@ -51,10 +51,22 @@ object VelorixUtils {
     }
 
     /**
-     * Generates a clean payable amount. Keeps whole rupee amounts clean when user chooses standard presets.
+     * Generates a unique payable amount with fractional paise (`base + 0.01..0.99`)
+     * so simultaneous UPI deposit orders do not collide while staying strictly within
+     * `[baseAmount, baseAmount + 1.0)` required by Firestore rules.
      */
     fun generateUniqueExactAmount(baseAmount: Double): Double {
-        return baseAmount.toInt().toDouble()
+        val safeBase = kotlin.math.round(baseAmount.coerceAtLeast(1.0) * 100.0) / 100.0
+        val currentPaise = kotlin.math.round((safeBase - kotlin.math.floor(safeBase)) * 100.0)
+            .toInt()
+            .coerceIn(0, 99)
+        val extraPaise = if (currentPaise == 0) {
+            Random.nextInt(1, 100)
+        } else {
+            val maxExtra = 99 - currentPaise
+            if (maxExtra >= 1) Random.nextInt(1, maxExtra + 1) else 0
+        }
+        return kotlin.math.round((safeBase + extraPaise / 100.0) * 100.0) / 100.0
     }
 
     fun generateOrderCode(): String = "VRX-${Random.nextInt(1000000, 9999999)}"
@@ -93,7 +105,9 @@ object VelorixUtils {
         return v.toString()
     }
 
-    fun todayDateKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    fun todayDateKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+    }.format(Date(VelorixSkewGuard.nowServerMillis()))
 
     fun formatVt(amount: Double): String {
         return if (amount % 1.0 == 0.0) {
@@ -251,23 +265,73 @@ object VelorixUtils {
         return false
     }
 
-    fun isVpnActive(context: Context): Boolean {
+    data class DeviceIntegrityStatus(
+        val isVpnActive: Boolean = false,
+        val isProbableEmulator: Boolean = false,
+        val isRooted: Boolean = false,
+        val warnings: List<String> = emptyList()
+    ) {
+        val hasWarnings: Boolean get() = warnings.isNotEmpty()
+    }
+
+    fun isVpnActive(context: Context): Boolean = runCatching {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-    }
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    }.getOrDefault(false)
 
-    fun isProbableEmulator(): Boolean {
+    fun isProbableEmulator(): Boolean = runCatching {
         val fp = Build.FINGERPRINT.lowercase(Locale.US)
         val model = Build.MODEL.lowercase(Locale.US)
         val hw = Build.HARDWARE.lowercase(Locale.US)
-        return fp.contains("generic") ||
+        fp.contains("generic") ||
             fp.contains("emulator") ||
             model.contains("sdk_gphone") ||
             model.contains("emulator") ||
             hw.contains("ranchu") ||
             hw.contains("goldfish")
+    }.getOrDefault(false)
+
+    /** Lightweight non-blocking root heuristic — returns true only for warning banners, never hard-locks. */
+    fun isDeviceRooted(): Boolean = runCatching {
+        val buildTags = Build.TAGS.orEmpty()
+        if (buildTags.contains("test-keys", ignoreCase = true)) return true
+        val suspiciousPaths = arrayOf(
+            "/system/app/Superuser.apk",
+            "/sbin/su",
+            "/system/bin/su",
+            "/system/xbin/su",
+            "/data/local/xbin/su",
+            "/data/local/bin/su",
+            "/system/sd/xbin/su",
+            "/system/bin/failsafe/su",
+            "/data/local/su",
+            "/su/bin/su",
+            "/sbin/.magisk",
+            "/data/adb/magisk",
+            "/data/adb/ksu"
+        )
+        suspiciousPaths.any { path ->
+            runCatching { java.io.File(path).exists() }.getOrDefault(false)
+        }
+    }.getOrDefault(false)
+
+    fun checkDeviceIntegrity(context: Context): DeviceIntegrityStatus {
+        val vpn = isVpnActive(context)
+        val emulator = isProbableEmulator()
+        val rooted = isDeviceRooted()
+        val warnings = buildList {
+            if (vpn) add("VPN connection detected. Disable VPN during matches to avoid disqualification.")
+            if (emulator) add("Emulator environment detected. Official matches require a mobile device.")
+            if (rooted) add("Modified/rooted device indicators detected. Playfair checks may flag suspicious sessions.")
+        }
+        return DeviceIntegrityStatus(
+            isVpnActive = vpn,
+            isProbableEmulator = emulator,
+            isRooted = rooted,
+            warnings = warnings
+        )
     }
 
     fun performTactileTick(view: View) {

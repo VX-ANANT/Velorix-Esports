@@ -48,6 +48,8 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +65,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,10 +99,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.widthIn
 import coil3.compose.AsyncImage
 import com.tournaments.velorix.R
+import com.tournaments.velorix.data.TeamMember
 import com.tournaments.velorix.data.isAdminEmail
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.UserProfile
+import com.tournaments.velorix.data.VelorixSkewGuard
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
@@ -116,6 +122,8 @@ import com.tournaments.velorix.ui.theme.ConcentricContainer
 import com.tournaments.velorix.ui.theme.concentricShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 data class PrizeBreakdownSlice(
@@ -679,10 +687,114 @@ fun OfficialMatchPassBitChordModal(
                 )
             }
 
+            // Auto Check-In / NO SHOW Status Pill
+            val nowServerMs = remember(visible) { VelorixSkewGuard.nowServerMillis() }
+            val isNoShow = tournament.startTimeMillis > 0L && nowServerMs >= tournament.startTimeMillis && participant.noShow
+            val statusColor = if (isNoShow) Color(0xFFEF4444) else VelorixMint
+            Surface(
+                color = statusColor.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(99.dp),
+                border = BorderStroke(0.8.dp, statusColor.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(statusColor)
+                    )
+                    Text(
+                        text = if (isNoShow) "NO SHOW" else "AUTO CHECKED-IN • READY",
+                        color = statusColor,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp
+                    )
+                }
+            }
+
+            // Team Name & Teammate Roster (Strictly Duo/Squad ONLY — never on Solo!)
+            if (tournament.isTeamMode && (participant.teamName.isNotBlank() || participant.teammates.isNotEmpty())) {
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    color = velorixModalTile(),
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
+                    border = BorderStroke(0.8.dp, velorixModalBorder()),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Group,
+                                    contentDescription = null,
+                                    tint = VelorixCyan,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = participant.teamName.ifBlank { "Registered Squad" },
+                                    color = velorixModalInk(),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = if (participant.paymentMode.equals("FULL_TEAM", true)) "FULL TEAM" else "SOLO SEAT",
+                                color = if (participant.paymentMode.equals("FULL_TEAM", true)) VelorixMint else VelorixTextSecondary,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.4.sp
+                            )
+                        }
+                        if (participant.teammates.isNotEmpty()) {
+                            participant.teammates.forEachIndexed { idx, mate ->
+                                Text(
+                                    text = "M${idx + 2}: ${mate.ign.ifBlank { "Teammate" }} • UID: ${mate.gameUid.ifBlank { "TBD" }}",
+                                    color = VelorixTextSecondary,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(16.dp))
 
-            // Room Credential Unlock Status Callout
+            // Room Credential Unlock Status Callout (with live T-15m countdown)
             val unlocked = tournament.roomId.isNotBlank()
+            var liveNowMs by remember(visible, tournament.id) { mutableLongStateOf(VelorixSkewGuard.nowServerMillis()) }
+            LaunchedEffect(visible, unlocked, tournament.startTimeMillis) {
+                if (visible && !unlocked && tournament.startTimeMillis > 0L) {
+                    while (true) {
+                        liveNowMs = VelorixSkewGuard.nowServerMillis()
+                        delay(1_000L)
+                    }
+                }
+            }
+            val revealLeftMs = tournament.millisUntilRoomReveal(liveNowMs)
+            val revealCountdown = remember(revealLeftMs) {
+                val totalSec = (revealLeftMs / 1000L).coerceAtLeast(0L)
+                val h = totalSec / 3600L
+                val m = (totalSec % 3600L) / 60L
+                val s = totalSec % 60L
+                if (h > 0L) String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+                else String.format(Locale.US, "%02d:%02d", m, s)
+            }
             Surface(
                 color = if (unlocked) VelorixMint.copy(alpha = 0.10f) else velorixModalTile(),
                 shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 16.dp),
@@ -707,9 +819,13 @@ fun OfficialMatchPassBitChordModal(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (unlocked) "ROOM CREDENTIALS LIVE" else "UNLOCKS 15M BEFORE START",
+                            text = when {
+                                unlocked -> "ROOM CREDENTIALS LIVE"
+                                tournament.startTimeMillis > 0L && revealLeftMs > 0L -> "UNLOCKS IN $revealCountdown (T-15M)"
+                                else -> "AWAITING HOST ROOM PUBLISH"
+                            },
                             color = if (unlocked) VelorixMint else Color(0xFFF4B886),
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
                         )
@@ -737,7 +853,8 @@ fun OfficialMatchPassBitChordModal(
                                         VelorixUtils.copyToClipboard(
                                             context,
                                             "Room Credentials",
-                                            "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
+                                            "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}",
+                                            sensitive = true
                                         )
                                         onToast("Room credentials copied!")
                                     }
@@ -746,7 +863,11 @@ fun OfficialMatchPassBitChordModal(
                         }
                     } else {
                         Text(
-                            text = "Credentials will be automatically populated here 15 minutes before the match starts.",
+                            text = if (tournament.startTimeMillis > 0L && revealLeftMs > 0L) {
+                                "Credentials unlock securely here 15 minutes before the match starts."
+                            } else {
+                                "T-15m window is open — Room ID & Password appear here as soon as the host publishes."
+                            },
                             color = VelorixTextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
@@ -894,7 +1015,15 @@ fun JoinTournamentBitChordModal(
     takenSlots: Set<Int>,
     initialSlot: Int,
     isBusy: Boolean,
-    onConfirmJoin: (ign: String, gameUid: String, slotNumber: Int) -> Unit,
+    deviceIntegrity: VelorixUtils.DeviceIntegrityStatus = VelorixUtils.DeviceIntegrityStatus(),
+    onConfirmJoin: (
+        ign: String,
+        gameUid: String,
+        slotNumber: Int,
+        teamName: String,
+        paymentMode: String,
+        teammates: List<TeamMember>
+    ) -> Unit,
     onDismiss: () -> Unit
 ) {
     val view = LocalView.current
@@ -903,6 +1032,9 @@ fun JoinTournamentBitChordModal(
         else (1..tournament.maxSlots.coerceAtLeast(1)).firstOrNull { it !in takenSlots } ?: 1
     }
 
+    val isTeamMode = tournament.isTeamMode
+    val maxTeammates = (tournament.teamSize - 1).coerceAtLeast(0)
+
     var selectedSlot by remember(firstOpen, visible) { mutableIntStateOf(firstOpen) }
     var ignInput by remember(profile?.inGameName, visible) {
         mutableStateOf(profile?.inGameName?.ifBlank { profile.username } ?: "")
@@ -910,6 +1042,37 @@ fun JoinTournamentBitChordModal(
     var uidInput by remember(profile?.freeFireId, visible) {
         mutableStateOf(profile?.freeFireId ?: "")
     }
+    var paymentMode by remember(visible, tournament.id, isTeamMode) {
+        mutableStateOf("SOLO_SEAT")
+    }
+    var teamNameInput by remember(visible, tournament.id) { mutableStateOf("") }
+    val teammateIgns = remember(visible, tournament.id, maxTeammates) {
+        mutableStateListOf<String>().apply { repeat(maxTeammates) { add("") } }
+    }
+    val teammateUids = remember(visible, tournament.id, maxTeammates) {
+        mutableStateListOf<String>().apply { repeat(maxTeammates) { add("") } }
+    }
+
+    val effectivePaymentMode = if (isTeamMode) paymentMode else "SOLO_SEAT"
+    val isFullTeam = isTeamMode && effectivePaymentMode == "FULL_TEAM"
+    val computedFee = remember(tournament.entryFee, tournament.format, effectivePaymentMode) {
+        tournament.computeEntryFee(effectivePaymentMode)
+    }
+    val maxBonus = remember(tournament.entryFee, tournament.format, effectivePaymentMode) {
+        tournament.maxBonusAllowed(effectivePaymentMode)
+    }
+    val usableBonus = min(profile?.bonusBalance ?: 0.0, maxBonus)
+    val nonBonusBalance = (profile?.balance ?: 0.0) + (profile?.winningBalance ?: 0.0)
+    val hasEnoughBalance = computedFee <= 0.0 || (nonBonusBalance + usableBonus + 0.001 >= computedFee)
+    val cleanedTeammates = if (isFullTeam) {
+        (0 until maxTeammates).mapNotNull { idx ->
+            val mIgn = teammateIgns.getOrNull(idx)?.trim().orEmpty()
+            val mUid = teammateUids.getOrNull(idx)?.trim().orEmpty()
+            if (mIgn.isNotEmpty() || mUid.isNotEmpty()) TeamMember(ign = mIgn, gameUid = mUid) else null
+        }
+    } else emptyList()
+    val hasPartialTeammate = isFullTeam && cleanedTeammates.any { it.ign.isBlank() || it.gameUid.isBlank() }
+    val teamNameValid = !isFullTeam || teamNameInput.trim().isNotEmpty()
 
     VelorixBitChordModalOverlay(
         visible = visible,
@@ -919,7 +1082,7 @@ fun JoinTournamentBitChordModal(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -954,6 +1117,13 @@ fun JoinTournamentBitChordModal(
                 }
             }
 
+            if (deviceIntegrity.hasWarnings) {
+                DeviceIntegrityWarningBanner(
+                    status = deviceIntegrity,
+                    compact = true
+                )
+            }
+
             // Slot Matrix
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -985,7 +1155,7 @@ fun JoinTournamentBitChordModal(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 170.dp)
+                    .heightIn(max = 156.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1072,6 +1242,44 @@ fun JoinTournamentBitChordModal(
                 }
             }
 
+            // STRICT Duo / Squad Team Payment Options (COMPLETELY HIDDEN on Solo / 1v1!)
+            if (isTeamMode) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (tournament.teamSize == 2) "Duo Entry Mode" else "Squad Entry Mode",
+                        color = velorixModalInk(),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    VelorixSlidingTabs(
+                        labels = listOf("Pay for Myself", "Pay for Whole Team"),
+                        selectedIndex = if (paymentMode == "FULL_TEAM") 1 else 0,
+                        onSelect = { idx ->
+                            VelorixUtils.performTactileTick(view)
+                            paymentMode = if (idx == 1) "FULL_TEAM" else "SOLO_SEAT"
+                        },
+                        fillWidth = true,
+                        barColor = velorixModalTile(),
+                        pillColor = VelorixRoyalBlue,
+                        activeTextColor = Color.White,
+                        mutedTextColor = VelorixTextSecondary,
+                        tabHeight = 36.dp,
+                        fontSize = 11.5.sp,
+                        testTagPrefix = "join_payment_mode",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = if (isFullTeam) {
+                            "IGL covers all ${tournament.teamSize} seats (${VelorixUtils.formatVt(computedFee)} total)."
+                        } else {
+                            "Reserve your own seat (${VelorixUtils.formatVt(computedFee)}). Team Name optional."
+                        },
+                        color = VelorixTextSecondary,
+                        fontSize = 11.5.sp
+                    )
+                }
+            }
+
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = velorixModalTile(),
                 unfocusedContainerColor = velorixModalTile(),
@@ -1086,7 +1294,7 @@ fun JoinTournamentBitChordModal(
             OutlinedTextField(
                 value = ignInput,
                 onValueChange = { ignInput = it.take(40) },
-                label = { Text("In-Game Name (IGN)") },
+                label = { Text(if (isFullTeam) "Your In-Game Name (IGL IGN)" else "In-Game Name (IGN)") },
                 singleLine = true,
                 shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = fieldColors,
@@ -1098,7 +1306,7 @@ fun JoinTournamentBitChordModal(
             OutlinedTextField(
                 value = uidInput,
                 onValueChange = { uidInput = it.take(32) },
-                label = { Text("Game UID / Character ID") },
+                label = { Text(if (isFullTeam) "Your Game UID (IGL)" else "Game UID / Character ID") },
                 singleLine = true,
                 shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 colors = fieldColors,
@@ -1107,6 +1315,65 @@ fun JoinTournamentBitChordModal(
                     .testTag("join_uid_input")
             )
 
+            if (isTeamMode) {
+                OutlinedTextField(
+                    value = teamNameInput,
+                    onValueChange = { teamNameInput = it.take(60) },
+                    label = { Text(if (isFullTeam) "Team Name *" else "Team Name (Optional)") },
+                    singleLine = true,
+                    shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
+                    colors = fieldColors,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("join_team_name_input")
+                )
+
+                if (isFullTeam && maxTeammates > 0) {
+                    Text(
+                        text = if (tournament.teamSize == 2) "Teammate Roster (1 partner)" else "Teammate Roster (up to $maxTeammates partners)",
+                        color = velorixModalInk(),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    repeat(maxTeammates) { idx ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = teammateIgns.getOrElse(idx) { "" },
+                                onValueChange = { if (idx < teammateIgns.size) teammateIgns[idx] = it.take(40) },
+                                label = { Text("M${idx + 2} IGN", fontSize = 11.sp) },
+                                singleLine = true,
+                                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("join_mate_ign_${idx + 2}")
+                            )
+                            OutlinedTextField(
+                                value = teammateUids.getOrElse(idx) { "" },
+                                onValueChange = { if (idx < teammateUids.size) teammateUids[idx] = it.take(32) },
+                                label = { Text("M${idx + 2} UID", fontSize = 11.sp) },
+                                singleLine = true,
+                                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 12.dp),
+                                colors = fieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("join_mate_uid_${idx + 2}")
+                            )
+                        }
+                    }
+                    if (hasPartialTeammate) {
+                        Text(
+                            text = "Enter both IGN and UID for each teammate you add (or leave both blank).",
+                            color = Color(0xFFF59E0B),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
             // Wallet Balance Info Strip
             Surface(
                 color = velorixModalTile(),
@@ -1114,48 +1381,96 @@ fun JoinTournamentBitChordModal(
                 border = BorderStroke(1.dp, velorixModalHairline()),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = "WALLET PLAYABLE BALANCE",
-                            color = VelorixTextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = VelorixUtils.formatVt(profile?.totalPlayableVt ?: 0.0),
-                            color = velorixModalInk(),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "WALLET PLAYABLE BALANCE",
+                                color = VelorixTextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = VelorixUtils.formatVt(profile?.totalPlayableVt ?: 0.0),
+                                color = velorixModalInk(),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = if (isFullTeam) "TOTAL TEAM FEE" else "ENTRY FEE",
+                                color = VelorixTextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (computedFee <= 0.0) "FREE" else VelorixUtils.formatVt(computedFee),
+                                color = if (computedFee <= 0.0) VelorixMint else VelorixGold,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.End) {
+                    if (computedFee > 0.0) {
                         Text(
-                            text = "ENTRY FEE",
+                            text = "Up to 20% bonus VT (${VelorixUtils.formatVt(maxBonus)}) applies • Auto check-in enabled",
                             color = VelorixTextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 10.5.sp
                         )
+                    } else {
                         Text(
-                            text = if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee),
-                            color = if (tournament.entryFee <= 0.0) VelorixMint else VelorixGold,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "Free entry • Auto check-in activates immediately on join",
+                            color = VelorixMint,
+                            fontSize = 10.5.sp
                         )
                     }
                 }
             }
 
-            val confirmEnabled = !isBusy && ignInput.isNotBlank() && uidInput.isNotBlank() && tournament.filledSlots < tournament.maxSlots
+            if (!hasEnoughBalance) {
+                Text(
+                    text = "Insufficient balance (with 20% bonus VT cap) for ${VelorixUtils.formatVt(computedFee)}. Add funds in Wallet.",
+                    color = Color(0xFFEF4444),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Text(
+                text = "Free refund available up to 30m before start • Rate limit: 10s.",
+                color = VelorixTextSecondary,
+                fontSize = 10.5.sp
+            )
+
+            val confirmEnabled = !isBusy &&
+                ignInput.isNotBlank() &&
+                uidInput.isNotBlank() &&
+                teamNameValid &&
+                !hasPartialTeammate &&
+                hasEnoughBalance &&
+                tournament.filledSlots < tournament.maxSlots
             val confirmPress = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     VelorixUtils.performSuccessHaptic(view)
-                    onConfirmJoin(ignInput.trim(), uidInput.trim(), selectedSlot)
+                    val safeTeamName = if (isTeamMode) teamNameInput.trim().take(60) else ""
+                    val safeTeammates = if (isFullTeam) cleanedTeammates else emptyList()
+                    onConfirmJoin(
+                        ignInput.trim(),
+                        uidInput.trim(),
+                        selectedSlot,
+                        safeTeamName,
+                        effectivePaymentMode,
+                        safeTeammates
+                    )
                 },
                 enabled = confirmEnabled,
                 interactionSource = confirmPress,
@@ -1186,21 +1501,269 @@ fun JoinTournamentBitChordModal(
                     )
                 } else {
                     AnimatedContent(
-                        targetState = selectedSlot,
+                        targetState = selectedSlot to computedFee,
                         transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(110)) },
                         label = "confirm_slot_cta"
-                    ) { slotVal ->
+                    ) { (slotVal, feeVal) ->
                         Text(
-                            text = if (tournament.entryFee <= 0.0) {
+                            text = if (feeVal <= 0.0) {
                                 "CONFIRM SLOT #$slotVal • FREE"
                             } else {
-                                "CONFIRM SLOT #$slotVal • ${VelorixUtils.formatVt(tournament.entryFee)}"
+                                "CONFIRM SLOT #$slotVal • ${VelorixUtils.formatVt(feeVal)}"
                             },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.5.sp
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Subtle, non-blocking amber warning banner for VPN / probable emulator / root indicators.
+ * Never hard-locks normal phones.
+ */
+@Composable
+fun DeviceIntegrityWarningBanner(
+    status: VelorixUtils.DeviceIntegrityStatus,
+    compact: Boolean = false,
+    onDismiss: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    if (!status.hasWarnings) return
+    val isDark = LocalVelorixDarkTheme.current
+    val bg = if (isDark) Color(0xFF1E1608) else Color(0xFFFFFBEB)
+    val border = if (isDark) Color(0xFFF59E0B).copy(alpha = 0.40f) else Color(0xFFD97706).copy(alpha = 0.35f)
+    val accent = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
+    val bodyColor = if (isDark) Color(0xFFE5E7EB) else Color(0xFF451A03)
+
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(0.8.dp, border),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("device_integrity_warning_banner")
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = if (compact) 11.dp else 13.dp,
+                vertical = if (compact) 9.dp else 11.dp
+            ),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.WarningAmber,
+                contentDescription = "Device Security Notice",
+                tint = accent,
+                modifier = Modifier
+                    .padding(top = 1.dp)
+                    .size(if (compact) 16.dp else 18.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Fair-Play Security Notice",
+                    color = accent,
+                    fontSize = if (compact) 11.5.sp else 12.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                val summary = if (status.warnings.isNotEmpty()) {
+                    status.warnings.joinToString(" • ")
+                } else {
+                    buildList {
+                        if (status.isVpnActive) add("Active VPN detected")
+                        if (status.isProbableEmulator) add("Emulator environment detected")
+                        if (status.isRooted) add("Root indicators detected")
+                    }.joinToString(" • ")
+                }
+                Text(
+                    text = "$summary. Disable VPNs or overlays before entering custom rooms to avoid review flags.",
+                    color = bodyColor,
+                    fontSize = if (compact) 10.5.sp else 11.5.sp,
+                    lineHeight = if (compact) 14.5.sp else 16.sp
+                )
+            }
+            if (onDismiss != null) {
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDismiss)
+                        .testTag("dismiss_device_integrity_banner"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Dismiss notice",
+                        tint = accent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Confirmation modal for self-leave with exact VT bucket refund breakdown (available up to T-30m).
+ */
+@Composable
+fun LeaveTournamentConfirmModal(
+    visible: Boolean,
+    tournament: Tournament,
+    participant: TournamentParticipant?,
+    isBusy: Boolean,
+    onConfirmLeave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val view = LocalView.current
+    val depositRefund = participant?.depositUsed?.coerceAtLeast(0.0) ?: 0.0
+    val winningRefund = participant?.winningUsed?.coerceAtLeast(0.0) ?: 0.0
+    val bonusRefund = participant?.bonusUsed?.coerceAtLeast(0.0) ?: 0.0
+    val trackedSum = depositRefund + winningRefund + bonusRefund
+    val totalFee = (participant?.feePaid?.takeIf { it > 0.0 } ?: trackedSum).coerceAtLeast(0.0)
+    val fallbackDeposit = if (trackedSum <= 0.0 && totalFee > 0.0) totalFee else depositRefund
+
+    VelorixBitChordModalOverlay(
+        visible = visible && participant != null,
+        onDismiss = onDismiss
+    ) {
+        if (participant == null) return@VelorixBitChordModalOverlay
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("leave_tournament_confirm_modal"),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Leave & Refund Slot #${participant.slotNumber}?",
+                        color = velorixModalInk(),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = tournament.title,
+                        color = VelorixTextSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = velorixModalInk()
+                    )
+                }
+            }
+
+            Surface(
+                color = velorixModalTile(),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
+                border = BorderStroke(1.dp, velorixModalHairline()),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (totalFee <= 0.0) {
+                        Text(
+                            text = "Free Match — your seat (#${participant.slotNumber}) will be released immediately with 0 VT charged.",
+                            color = velorixModalInk(),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    } else {
+                        Text(
+                            text = "AUTOMATIC VT REFUND BREAKDOWN",
+                            color = VelorixMint,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.5.sp
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Deposit Wallet", color = VelorixTextSecondary, fontSize = 12.5.sp)
+                            Text("+${VelorixUtils.formatVt(fallbackDeposit)}", color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Winnings Wallet", color = VelorixTextSecondary, fontSize = 12.5.sp)
+                            Text("+${VelorixUtils.formatVt(winningRefund)}", color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Bonus Wallet", color = VelorixTextSecondary, fontSize = 12.5.sp)
+                            Text("+${VelorixUtils.formatVt(bonusRefund)}", color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        HorizontalDivider(color = velorixModalHairline())
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Total Refunded", color = velorixModalInk(), fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Text("+${VelorixUtils.formatVt(totalFee)}", color = VelorixMint, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = "Leaving frees your slot immediately for other players. Rate limit: 10s between join/leave actions.",
+                color = VelorixTextSecondary,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = velorixModalTile(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(enabled = !isBusy, onClick = onDismiss)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Keep Slot", color = velorixModalInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Button(
+                    onClick = {
+                        VelorixUtils.performTactileTick(view)
+                        onConfirmLeave()
+                    },
+                    enabled = !isBusy,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFDC2626),
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("confirm_leave_tournament_button")
+                ) {
+                    Text(
+                        text = if (isBusy) "Refunding..." else "Leave & Refund",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -1222,6 +1785,7 @@ fun PlayerProfilePreviewModal(
     currentUserProfile: UserProfile? = null,
     isCurrentUser: Boolean,
     photoUrl: String?,
+    tournament: Tournament? = null,
     onToast: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1635,6 +2199,68 @@ fun PlayerProfilePreviewModal(
                                     contentDescription = "Copy UID",
                                     tint = if (uidCopied) VelorixArenaAccents.Emerald else Color(0xFF94A3B8),
                                     modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    val previewNoShow = tournament != null &&
+                        tournament.startTimeMillis > 0L &&
+                        VelorixSkewGuard.nowServerMillis() >= tournament.startTimeMillis &&
+                        participant.noShow
+                    if (previewNoShow) {
+                        Surface(
+                            color = Color(0xFFEF4444).copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(99.dp),
+                            border = BorderStroke(0.8.dp, Color(0xFFEF4444).copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                text = "NO SHOW",
+                                color = Color(0xFFEF4444),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    if (tournament?.isTeamMode == true && (participant.teamName.isNotBlank() || participant.teammates.isNotEmpty())) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(identityCardRadius))
+                                .background(velorixModalTile())
+                                .border(1.dp, velorixModalHairline(), RoundedCornerShape(identityCardRadius))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = participant.teamName.ifBlank { "Team Roster" },
+                                    fontFamily = InterFont,
+                                    color = velorixModalInk(),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (participant.paymentMode.equals("FULL_TEAM", true)) "FULL TEAM" else "SOLO SEAT",
+                                    fontFamily = OrbitronFont,
+                                    color = VelorixArenaAccents.Cyan,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            participant.teammates.forEachIndexed { idx, mate ->
+                                Text(
+                                    text = "M${idx + 2}: ${mate.ign.ifBlank { "Teammate" }} • UID: ${mate.gameUid.ifBlank { "TBD" }}",
+                                    fontFamily = InterFont,
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 11.5.sp
                                 )
                             }
                         }

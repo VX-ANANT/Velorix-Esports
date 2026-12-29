@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.ColorUtils
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -58,6 +58,28 @@ private val PRESET_AVATAR_SEEDS: Map<String, Color> = mapOf(
     "preset:7" to Color(0xFF64748B)
 )
 
+private object ProfileSeedCache {
+    private const val MAX_ENTRIES = 32
+    private val cache = object : LinkedHashMap<String, Color>(MAX_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Color>?): Boolean =
+            size > MAX_ENTRIES
+    }
+
+    fun get(key: String): Color? = synchronized(cache) { cache[key] }
+
+    fun put(key: String, color: Color) {
+        synchronized(cache) { cache[key] = color }
+    }
+}
+
+private fun avatarCacheKey(avatarSelection: String?, fallbackPhotoUrl: String?): String = when {
+    avatarSelection == "preset:0" -> "res_developer_pfp"
+    avatarSelection == "preset:1" -> "res_velorix_logo"
+    !avatarSelection.isNullOrBlank() && avatarSelection != "default" -> "sel_$avatarSelection"
+    !fallbackPhotoUrl.isNullOrBlank() -> "url_$fallbackPhotoUrl"
+    else -> "res_developer_pfp"
+}
+
 /**
  * Builds a balanced, accessible tonal palette from a dominant [seed] color.
  */
@@ -66,10 +88,13 @@ fun buildProfileEssencePalette(seed: Color, isDark: Boolean): ProfileEssencePale
     ColorUtils.colorToHSL(seed.toArgb(), hsl)
     val hue = hsl[0]
     val sat = hsl[1].coerceIn(0.28f, 0.88f)
+    val scratch = FloatArray(3)
 
     fun hslColor(s: Float, l: Float, a: Float = 1f): Color {
-        val base = Color(ColorUtils.HSLToColor(floatArrayOf(hue, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))))
-        return base.copy(alpha = a)
+        scratch[0] = hue
+        scratch[1] = s.coerceIn(0f, 1f)
+        scratch[2] = l.coerceIn(0f, 1f)
+        return Color(ColorUtils.HSLToColor(scratch)).copy(alpha = a)
     }
 
     return if (isDark) {
@@ -108,10 +133,16 @@ fun buildProfileEssencePalette(seed: Color, isDark: Boolean): ProfileEssencePale
  * Extracts a vivid dominant brand/essence color from a downscaled bitmap using a
  * 36-bin saturation-weighted hue histogram so dark backgrounds never hide colorful logos.
  */
-private fun extractVibrantSeedFromBitmap(bitmap: Bitmap): Color {
+private suspend fun extractVibrantSeedFromBitmap(bitmap: Bitmap): Color = withContext(Dispatchers.Default) {
     val w = bitmap.width
     val h = bitmap.height
-    val step = ((w * h) / 1024).coerceAtLeast(1)
+    val total = w * h
+    if (total <= 0) return@withContext VelorixRoyalBlueBright
+
+    val pixels = IntArray(total)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+
+    val step = (total / 1024).coerceAtLeast(1)
     val binWeight = FloatArray(36)
     val binSumR = FloatArray(36)
     val binSumG = FloatArray(36)
@@ -125,9 +156,8 @@ private fun extractVibrantSeedFromBitmap(bitmap: Bitmap): Color {
     var sampleCount = 0
 
     var idx = 0
-    val total = w * h
     while (idx < total) {
-        val px = bitmap.getPixel(idx % w, idx / w)
+        val px = pixels[idx]
         val alpha = (px ushr 24) and 0xFF
         if (alpha > 140) {
             val r = (px ushr 16) and 0xFF
@@ -157,7 +187,6 @@ private fun extractVibrantSeedFromBitmap(bitmap: Bitmap): Color {
         var bestBin = 0
         var bestScore = -1f
         for (b in 0 until 36) {
-            // Smooth with immediate neighbor bins to find the dominant hue cluster
             val prev = (b + 35) % 36
             val next = (b + 1) % 36
             val score = binWeight[b] + binWeight[prev] * 0.45f + binWeight[next] * 0.45f
@@ -171,34 +200,36 @@ private fun extractVibrantSeedFromBitmap(bitmap: Bitmap): Color {
             val r = (binSumR[bestBin] / wt).toInt().coerceIn(0, 255)
             val g = (binSumG[bestBin] / wt).toInt().coerceIn(0, 255)
             val b = (binSumB[bestBin] / wt).toInt().coerceIn(0, 255)
-            return Color(r, g, b)
+            return@withContext Color(r, g, b)
         }
     }
 
-    // Tasteful fallback for monochrome/grayscale avatars
     if (sampleCount > 0) {
         val mr = (avgR / sampleCount).toInt().coerceIn(0, 255)
         val mg = (avgG / sampleCount).toInt().coerceIn(0, 255)
         val mb = (avgB / sampleCount).toInt().coerceIn(0, 255)
         ColorUtils.RGBToHSL(mr, mg, mb, hsl)
-        if (hsl[1] < 0.14f) return VelorixRoyalBlueBright
-        return Color(mr, mg, mb)
+        if (hsl[1] < 0.14f) return@withContext VelorixRoyalBlueBright
+        return@withContext Color(mr, mg, mb)
     }
-    return VelorixRoyalBlueBright
+    VelorixRoyalBlueBright
 }
 
 private suspend fun loadAvatarSeedColor(
     context: Context,
     avatarSelection: String?,
     fallbackPhotoUrl: String?
-): Color = withContext(Dispatchers.IO) {
+): Color {
     // 1. Check curated preset avatars first (instant match)
     val presetSeed = PRESET_AVATAR_SEEDS[avatarSelection]
     if (presetSeed != null && avatarSelection != "preset:0" && avatarSelection != "preset:1") {
-        return@withContext presetSeed
+        return presetSeed
     }
 
-    val model: Any? = when {
+    val cacheKey = avatarCacheKey(avatarSelection, fallbackPhotoUrl)
+    ProfileSeedCache.get(cacheKey)?.let { return it }
+
+    val model: Any = when {
         avatarSelection == "preset:0" -> R.drawable.developer_pfp
         avatarSelection == "preset:1" -> R.drawable.velorix_logo_image
         !avatarSelection.isNullOrBlank() && avatarSelection != "default" -> avatarSelection
@@ -206,34 +237,53 @@ private suspend fun loadAvatarSeedColor(
         else -> R.drawable.developer_pfp
     }
 
-    try {
+    val resolved = try {
         if (model is Int) {
-            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-            val bmp = BitmapFactory.decodeResource(context.resources, model, opts)
+            val bmp = withContext(Dispatchers.IO) {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                BitmapFactory.decodeResource(context.resources, model, opts)
+            }
             if (bmp != null) {
-                val color = extractVibrantSeedFromBitmap(bmp)
-                bmp.recycle()
-                return@withContext color
+                try {
+                    extractVibrantSeedFromBitmap(bmp)
+                } finally {
+                    if (!bmp.isRecycled) bmp.recycle()
+                }
+            } else {
+                presetSeed ?: VelorixRoyalBlueBright
+            }
+        } else {
+            val appCtx = context.applicationContext
+            val result = withContext(Dispatchers.IO) {
+                val req = ImageRequest.Builder(appCtx)
+                    .data(model)
+                    .size(64)
+                    .allowHardware(false)
+                    .build()
+                appCtx.imageLoader.execute(req)
+            }
+            if (result is SuccessResult) {
+                val rawBmp = result.image.toBitmap()
+                val bmp = if (rawBmp.width > 64 || rawBmp.height > 64) {
+                    Bitmap.createScaledBitmap(rawBmp, 64, 64, true)
+                } else {
+                    rawBmp
+                }
+                try {
+                    extractVibrantSeedFromBitmap(bmp)
+                } finally {
+                    if (bmp !== rawBmp && !bmp.isRecycled) bmp.recycle()
+                }
+            } else {
+                presetSeed ?: VelorixRoyalBlueBright
             }
         }
-        val loader = ImageLoader(context)
-        val req = ImageRequest.Builder(context)
-            .data(model)
-            .size(64)
-            .allowHardware(false)
-            .build()
-        val result = loader.execute(req)
-        if (result is SuccessResult) {
-            val rawBmp = result.image.toBitmap()
-            val bmp = Bitmap.createScaledBitmap(rawBmp, 64, 64, true)
-            val color = extractVibrantSeedFromBitmap(bmp)
-            if (bmp !== rawBmp) bmp.recycle()
-            return@withContext color
-        }
     } catch (_: Exception) {
-        // Fallback gracefully below
+        presetSeed ?: VelorixRoyalBlueBright
     }
-    presetSeed ?: VelorixRoyalBlueBright
+
+    ProfileSeedCache.put(cacheKey, resolved)
+    return resolved
 }
 
 /**
@@ -247,15 +297,26 @@ fun rememberProfileEssencePalette(
     isDark: Boolean
 ): ProfileEssencePalette {
     val context = LocalContext.current
-    var rawSeed by remember { mutableStateOf(PRESET_AVATAR_SEEDS[avatarSelection] ?: VelorixRoyalBlueBright) }
+    val reduceMotion = LocalVelorixReduceAnimation.current
+    val cacheKey = remember(avatarSelection, fallbackPhotoUrl) {
+        avatarCacheKey(avatarSelection, fallbackPhotoUrl)
+    }
+    var rawSeed by remember(cacheKey) {
+        mutableStateOf(
+            PRESET_AVATAR_SEEDS[avatarSelection]?.takeIf { avatarSelection != "preset:0" && avatarSelection != "preset:1" }
+                ?: ProfileSeedCache.get(cacheKey)
+                ?: PRESET_AVATAR_SEEDS[avatarSelection]
+                ?: VelorixRoyalBlueBright
+        )
+    }
 
-    LaunchedEffect(avatarSelection, fallbackPhotoUrl) {
+    LaunchedEffect(cacheKey) {
         rawSeed = loadAvatarSeedColor(context, avatarSelection, fallbackPhotoUrl)
     }
 
     val animatedSeed by animateColorAsState(
         targetValue = rawSeed,
-        animationSpec = tween(durationMillis = 520),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 240),
         label = "profile_essence_seed"
     )
     return remember(animatedSeed, isDark) {

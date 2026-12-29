@@ -557,9 +557,10 @@ fun SettledMatchCard(
                             } else {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Spacer(Modifier.height(2.dp))
-                                    sortedStandings.take(15).forEachIndexed { index, entry ->
-                                        val rankVal = if (entry.rank > 0) entry.rank else index + 1
-                                        val rankTint = when (rankVal) {
+                                    sortedStandings.take(15).forEach { entry ->
+                                        val hasRank = entry.rank > 0
+                                        val rankLabel = if (hasRank) "#${entry.rank}" else "—"
+                                        val rankTint = when (if (hasRank) entry.rank else -1) {
                                             1 -> SettledGold
                                             2 -> Color(0xFFE2E8F0)
                                             3 -> Color(0xFFD97706)
@@ -575,7 +576,7 @@ fun SettledMatchCard(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "#$rankVal",
+                                                text = rankLabel,
                                                 color = rankTint,
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
