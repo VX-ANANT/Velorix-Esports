@@ -55,6 +55,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -445,75 +446,82 @@ fun HomeScreen(
                 }
             }
 
-            // 2. Slim 1-Row Daily Check-In Strip (replaces bulky SaaS mission cards)
+            // 2. Refined Apple HIG Inset-Grouped Daily Check-In Row
             item(key = "home_daily_checkin_row") {
                 val stripShape = remember { ContinuousCornerShape(16.dp) }
+                val iconShape = remember { ContinuousCornerShape(10.dp) }
+                val stripBorder = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+                val appleOrange = if (isDark) Color(0xFFFF9F0A) else Color(0xFFFF9500)
+                val appleGreen = if (isDark) Color(0xFF30D158) else Color(0xFF248A3D)
+                val rowPress = remember { MutableInteractionSource() }
+
                 Surface(
                     color = surfaceCard,
                     shape = stripShape,
+                    border = BorderStroke(0.5.dp, stripBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = gutter, end = gutter, top = 14.dp)
+                        .velorixPressSpringScale(rowPress, 0.985f)
                         .testTag("mission_card_daily_checkin")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .clickable(
+                                interactionSource = rowPress,
+                                indication = null
+                            ) {
                                 VelorixUtils.performTactileTick(view)
                                 onOpenMissionsDirective()
                             }
-                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .testTag("home_genesis_vault_card"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(amberTint.copy(alpha = 0.14f)),
+                                .size(36.dp)
+                                .clip(iconShape)
+                                .background(appleOrange.copy(alpha = if (isDark) 0.16f else 0.12f))
+                                .border(
+                                    0.5.dp,
+                                    appleOrange.copy(alpha = if (isDark) 0.24f else 0.20f),
+                                    iconShape
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.LocalFireDepartment,
                                 contentDescription = "Daily Streak",
-                                tint = amberTint,
-                                modifier = Modifier.size(18.dp)
+                                tint = appleOrange,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
 
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
                             Text(
                                 text = "Daily Check-In",
                                 color = textPrimary,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                letterSpacing = (-0.25).sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${streakDays.coerceAtLeast(1)}d streak · +10 Tokens",
+                                text = "${streakDays.coerceAtLeast(1)}-day streak · +10 Tokens",
                                 color = textSecondary,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.5.sp,
+                                letterSpacing = (-0.1).sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-
-                        Text(
-                            text = "See all",
-                            color = accentBlue,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable {
-                                    VelorixUtils.performTactileTick(view)
-                                    onOpenMissionsDirective()
-                                }
-                                .padding(horizontal = 6.dp, vertical = 6.dp)
-                                .testTag("home_genesis_vault_card")
-                        )
 
                         if (isDailyClaimable) {
                             val claimPress = remember { MutableInteractionSource() }
@@ -521,7 +529,6 @@ fun HomeScreen(
                                 color = chipSelectedBg,
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
                                     .velorixPressSpringScale(claimPress, 0.94f)
                                     .clip(CircleShape)
                                     .clickable(
@@ -534,38 +541,40 @@ fun HomeScreen(
                                 Text(
                                     text = "Claim",
                                     color = chipSelectedText,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
+                                    letterSpacing = (-0.1).sp,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                                 )
                             }
                         } else {
-                            Surface(
-                                color = surfacePill,
-                                shape = CircleShape,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.testTag("claim_daily_streak_button")
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    VelorixSuccessCheck(
-                                        visible = true,
-                                        size = 11.dp,
-                                        color = greenTint,
-                                        strokeWidth = 2.dp,
-                                        travelY = 8.dp
-                                    )
-                                    Text(
-                                        text = "Claimed",
-                                        color = textSecondary,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = "Claimed",
+                                    tint = appleGreen,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Claimed",
+                                    color = textSecondary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    letterSpacing = (-0.1).sp
+                                )
                             }
                         }
+
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "View all missions",
+                            tint = textMuted,
+                            modifier = Modifier.size(17.dp)
+                        )
                     }
                 }
             }

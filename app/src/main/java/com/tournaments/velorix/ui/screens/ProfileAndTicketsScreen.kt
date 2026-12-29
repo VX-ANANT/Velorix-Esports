@@ -1551,6 +1551,9 @@ fun ProfileAndTicketsScreen(
                 type = localPreviewGate,
                 reason = "Local UI preview active. Tap Dismiss Preview below to return.",
                 primaryButtonLabel = "Dismiss Preview",
+                profile = profile,
+                avatarSelection = avatarSelection,
+                fallbackPhotoUrl = photoUrl,
                 onSignOut = { localPreviewGate = SituationPreviewType.NONE }
             )
         }
@@ -1687,12 +1690,36 @@ fun SituationGateOverlay(
     type: SituationPreviewType,
     reason: String,
     primaryButtonLabel: String = "Sign Out",
+    profile: UserProfile? = null,
+    avatarSelection: String? = null,
+    fallbackPhotoUrl: String? = null,
+    suspendedUntilMillis: Long = profile?.suspendedUntil ?: 0L,
+    hwidBanned: Boolean = profile?.hwidBanned == true,
     onSignOut: () -> Unit
 ) {
+    if (type == SituationPreviewType.BANNED || type == SituationPreviewType.SUSPENDED) {
+        val isPerm = type == SituationPreviewType.BANNED
+        val resolvedUntil = if (!isPerm && suspendedUntilMillis <= 0L && primaryButtonLabel != "Sign Out") {
+            System.currentTimeMillis() + (6L * 86_400_000L) + (23L * 3_600_000L) + (41L * 60_000L)
+        } else {
+            suspendedUntilMillis
+        }
+        com.tournaments.velorix.ui.components.AccountSanctionCardOverlay(
+            isPermanent = isPerm,
+            reason = reason,
+            profile = profile,
+            avatarSelection = avatarSelection,
+            fallbackPhotoUrl = fallbackPhotoUrl,
+            suspendedUntilMillis = resolvedUntil,
+            hwidBanned = hwidBanned,
+            confirmLabel = if (primaryButtonLabel.equals("Sign Out", ignoreCase = true)) "CONFIRM" else primaryButtonLabel.uppercase(),
+            onConfirmSignOut = onSignOut
+        )
+        return
+    }
+
     val (title, defaultMessage) = when (type) {
         SituationPreviewType.MAINTENANCE -> "Scheduled Arena Maintenance" to "Velorix Esports is upgrading tournament servers. Please check back shortly."
-        SituationPreviewType.BANNED -> "Account Restricted" to "Your account has been permanently suspended for Fair Play policy violations."
-        SituationPreviewType.SUSPENDED -> "Temporary Suspension" to "Your account is temporarily suspended pending Fair Play review."
         SituationPreviewType.FORCE_UPDATE -> "Update Required" to "A newer VeloRix build is available to keep matches fair and synced."
         SituationPreviewType.VPN_BLOCKED -> "VPN Connection Detected" to "Please disable active VPN or proxy tunnels to access competitive lobbies."
         else -> "Arena Notice" to ""

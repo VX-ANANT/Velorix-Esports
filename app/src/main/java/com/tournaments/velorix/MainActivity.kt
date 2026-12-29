@@ -94,6 +94,7 @@ import com.tournaments.velorix.data.safeGoogleSignOut
 import com.tournaments.velorix.data.sendPasswordReset
 import com.tournaments.velorix.data.signInWithEmailPassword
 import com.tournaments.velorix.ui.components.AccountAlertModal
+import com.tournaments.velorix.ui.components.AccountSanctionCardOverlay
 import com.tournaments.velorix.ui.components.AdminFloatingBanner
 import com.tournaments.velorix.ui.components.BitChordAccountPopup
 import com.tournaments.velorix.ui.components.ConnectivityStatusBanner
@@ -894,23 +895,47 @@ private fun VelorixAuthenticatedShell(
         }
     }
 
-    // Legacy account ban / legacy system_config maintenance gate (Admin Push P1-P3 overlays render inside CompositionLocalProvider below!)
-    val effectiveGate = when {
-        profile?.banned == true -> SituationPreviewType.BANNED
-        profile?.suspended == true && adminPushState.activeSuspensionAlert == null -> SituationPreviewType.SUSPENDED
-        systemConfig.maintenanceMode && !adminPushState.systemStatus.maintenanceMode -> SituationPreviewType.MAINTENANCE
-        else -> SituationPreviewType.NONE
+    // Keep banned/suspended players strictly on the Auth page with the exact 1:1 sanction card until they log out.
+    val isBannedGate = profile?.banned == true
+    val isSuspendedGate = !isBannedGate && (
+        profile?.suspended == true ||
+            adminPushState.activeSuspensionAlert != null
+        )
+    if (isBannedGate || isSuspendedGate) {
+        val alertReason = adminPushState.activeSuspensionAlert?.message.orEmpty()
+        val effectiveReason = if (isBannedGate) {
+            profile?.banReason?.ifBlank { alertReason }.orEmpty()
+        } else {
+            profile?.suspendReason?.ifBlank {
+                profile?.banReason?.ifBlank { alertReason }.orEmpty()
+            }.orEmpty()
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            AuthScreen(
+                isLoading = false,
+                errorMessage = null,
+                onGoogleSignInClick = {}
+            )
+            AccountSanctionCardOverlay(
+                isPermanent = isBannedGate,
+                reason = effectiveReason,
+                profile = profile,
+                avatarSelection = avatarSelection,
+                fallbackPhotoUrl = photoUrl,
+                suspendedUntilMillis = profile?.suspendedUntil ?: 0L,
+                hwidBanned = profile?.hwidBanned == true,
+                supportEmail = systemConfig.supportEmail.ifBlank { com.tournaments.velorix.data.SUPPORT_EMAIL },
+                onConfirmSignOut = onSignOut
+            )
+        }
+        return
     }
 
-    if (effectiveGate != SituationPreviewType.NONE) {
+    // Legacy system_config maintenance gate (Admin Push P1-P3 overlays render inside CompositionLocalProvider below!)
+    if (systemConfig.maintenanceMode && !adminPushState.systemStatus.maintenanceMode) {
         SituationGateOverlay(
-            type = effectiveGate,
-            reason = when (effectiveGate) {
-                SituationPreviewType.BANNED -> profile?.banReason ?: ""
-                SituationPreviewType.SUSPENDED -> profile?.suspendReason ?: ""
-                SituationPreviewType.MAINTENANCE -> systemConfig.maintenanceMessage
-                else -> ""
-            },
+            type = SituationPreviewType.MAINTENANCE,
+            reason = systemConfig.maintenanceMessage,
             onSignOut = onSignOut
         )
         return
@@ -1426,12 +1451,12 @@ private fun VelorixAuthenticatedShell(
                 onLater = { adminPushController.dismissOptionalUpdate(adminPushState.androidRelease.latestVersionCode) }
             )
 
-            // P3 — Account WARNING (acknowledgement-gated) & SUSPENDED (blocking)
+            // P3 — Account WARNING (acknowledgement-gated; P3_SUSPENDED renders as 1:1 card over AuthScreen)
             AccountAlertModal(
-                alert = when (adminPushState.activePriority) {
-                    AdminPushPriority.P3_SUSPENDED -> adminPushState.activeSuspensionAlert
-                    AdminPushPriority.P3_WARNING -> adminPushState.activeWarningAlert
-                    else -> null
+                alert = if (adminPushState.activePriority == AdminPushPriority.P3_WARNING) {
+                    adminPushState.activeWarningAlert
+                } else {
+                    null
                 },
                 isAcknowledging = adminPushState.isAcknowledgingAlert,
                 onAcknowledge = { alertId ->

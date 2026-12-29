@@ -925,7 +925,7 @@ fun MissionsDirectiveModal(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close missions",
-                        tint = Color(0xFFCBD5E1),
+                        tint = if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -1147,7 +1147,7 @@ fun MissionsDirectiveModal(
                                 ) {
                                     Text(
                                         text = spec.tag,
-                                        color = Color(0xFFD1D5DB),
+                                        color = if (isDark) Color(0xFFD1D5DB) else Color(0xFF334155),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 0.5.sp,
