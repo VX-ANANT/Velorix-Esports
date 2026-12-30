@@ -34,14 +34,18 @@ import com.tournaments.velorix.ui.components.velorixStatusBarTopPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -64,9 +68,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -79,6 +88,7 @@ import com.tournaments.velorix.data.TournamentArtworkResolver
 import com.tournaments.velorix.data.TournamentParticipant
 import com.tournaments.velorix.data.VelorixSkewGuard
 import com.tournaments.velorix.data.VelorixUtils
+import com.tournaments.velorix.ui.components.ContinuousCornerShape
 import com.tournaments.velorix.ui.components.OfficialMatchPassBitChordModal
 import com.tournaments.velorix.ui.components.SettledMatchCard
 import com.tournaments.velorix.ui.components.SpecialMatchTagPill
@@ -86,24 +96,23 @@ import com.tournaments.velorix.ui.components.VelorixSlidingTabs
 import com.tournaments.velorix.ui.components.VelorixTextsRevealLine
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
-import com.tournaments.velorix.ui.theme.ConcentricContainer
+import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixMint
-import com.tournaments.velorix.ui.theme.VelorixTextSecondary
 
 private enum class MyMatchesTab(val label: String) {
     UPCOMING("Upcoming"),
     COMPLETED("Completed")
 }
 
-private val MatchesHistoryBlue = Color(0xFF0A84FF)
-private val MatchesFeeBlue = Color(0xFF0A84FF)
-private val MatchesMuted = Color(0xFF8E8E93)
-private val MatchesFilterInactiveBg = Color(0xFF1C1C1E)
-private val MatchesFilterInactiveText = Color(0xFFEBEBF5)
-private val MatchesEmptySurface = Color(0xFF1C1C1E)
+private val MatchesMutedDark = Color(0xFF98989D)
+private val MatchesMutedLight = Color(0xFF6E6E73)
+private val MatchesCardDark = Color(0xFF141416)
+private val MatchesChipDark = Color(0xFF1C1C1E)
+private val MatchesGold = Color(0xFFF5B82E)
+private val MatchesNoShowRed = Color(0xFFEF4444)
 
 @Composable
 fun TournamentsScreen(
@@ -201,13 +210,16 @@ fun TournamentsScreen(
     val isDark = LocalVelorixDarkTheme.current
     val bgCanvas = if (isDark) VelorixBlack else Color(0xFFF2F2F7)
     val textPrimary = if (isDark) Color.White else Color(0xFF000000)
-    val textSecondary = if (isDark) MatchesMuted else Color(0xFF6E6E73)
-    val surfacePill = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE5E5EA)
-    val chipInactiveBg = if (isDark) MatchesFilterInactiveBg else Color(0xFFE5E5EA)
-    val chipInactiveText = if (isDark) MatchesFilterInactiveText else Color(0xFF000000)
+    val textSecondary = if (isDark) MatchesMutedDark else MatchesMutedLight
+    val surfacePill = if (isDark) Color(0xFF1C1C1E) else Color.White
+    val hairlineBorder = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.12f)
+    val chipInactiveBg = if (isDark) MatchesChipDark else Color.White
+    val chipInactiveText = if (isDark) Color(0xFFEBEBF5) else Color(0xFF1C1C1E)
     val chipSelectedBg = if (isDark) Color.White else Color(0xFF000000)
     val chipSelectedText = if (isDark) Color(0xFF09090B) else Color.White
-    val feeActiveBg = if (isDark) MatchesFeeBlue else Color(0xFF007AFF)
+    val segmentedBarBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFE3E3E8)
+    val segmentedPillBg = if (isDark) Color(0xFF3A3A3C) else Color.White
 
     Box(
         modifier = Modifier
@@ -217,9 +229,9 @@ fun TournamentsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = statusBarTop + 16.dp, bottom = 152.dp)
+            contentPadding = PaddingValues(top = statusBarTop + 16.dp, bottom = 168.dp)
         ) {
-            // 2.1 Top Header Row
+            // 2.1 Apple-Style Header Row
             item(key = "my_matches_header") {
                 Row(
                     modifier = Modifier
@@ -232,18 +244,21 @@ fun TournamentsScreen(
                         VelorixTextsRevealLine(shown = true, lineIndex = 0) {
                             Text(
                                 text = "Your Schedule",
+                                fontFamily = InterFont,
                                 color = textSecondary,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = (-0.08).sp
                             )
                         }
                         VelorixTextsRevealLine(shown = true, lineIndex = 1) {
                             Text(
                                 text = "Matches",
+                                fontFamily = InterFont,
                                 color = textPrimary,
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.41).sp
+                                letterSpacing = (-0.5).sp
                             )
                         }
                     }
@@ -254,35 +269,36 @@ fun TournamentsScreen(
                     ) {
                         Surface(
                             color = surfacePill,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = CircleShape,
+                            border = BorderStroke(0.5.dp, hairlineBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(999.dp))
+                                .size(38.dp)
+                                .clip(CircleShape)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
                                     onOpenLeaderboard()
                                 }
                                 .testTag("matches_leaderboard_button")
                         ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.Leaderboard,
                                     contentDescription = "Leaderboard",
-                                    tint = Color(0xFFF5B82E),
-                                    modifier = Modifier.size(16.dp)
+                                    tint = MatchesGold,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                         }
 
                         Surface(
                             color = surfacePill,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = CircleShape,
+                            border = BorderStroke(0.5.dp, hairlineBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .clip(RoundedCornerShape(999.dp))
+                                .height(38.dp)
+                                .clip(CircleShape)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
                                     showHistoryScreen = true
@@ -290,7 +306,7 @@ fun TournamentsScreen(
                                 .testTag("matches_history_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -302,18 +318,20 @@ fun TournamentsScreen(
                                 )
                                 Text(
                                     text = "History",
+                                    fontFamily = InterFont,
                                     color = textPrimary,
                                     fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.1).sp
                                 )
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
             }
 
-            // 2.2 Dual-Group Horizontal Filter Strip
+            // 2.2 Unified Apple HIG Filter Chip Strip (Monochrome/Tonal + hairline vertical divider)
             item(key = "my_matches_filters") {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -329,21 +347,22 @@ fun TournamentsScreen(
                         val selected = gameFilter == key
                         val bgColor by animateColorAsState(
                             targetValue = if (selected) chipSelectedBg else chipInactiveBg,
-                            animationSpec = tween(180),
+                            animationSpec = tween(160),
                             label = "game_filter_bg"
                         )
                         val textColor by animateColorAsState(
                             targetValue = if (selected) chipSelectedText else chipInactiveText,
-                            animationSpec = tween(180),
+                            animationSpec = tween(160),
                             label = "game_filter_text"
                         )
                         Surface(
                             color = bgColor,
-                            shape = RoundedCornerShape(50),
+                            shape = CircleShape,
+                            border = if (selected) null else BorderStroke(0.5.dp, hairlineBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .height(36.dp)
-                                .clip(RoundedCornerShape(50))
+                                .height(34.dp)
+                                .clip(CircleShape)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
                                     gameFilter = key
@@ -352,17 +371,29 @@ fun TournamentsScreen(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier.padding(horizontal = 15.dp)
                             ) {
                                 Text(
                                     text = label,
+                                    fontFamily = InterFont,
                                     color = textColor,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    letterSpacing = (-0.1).sp,
                                     maxLines = 1
                                 )
                             }
                         }
+                    }
+
+                    item(key = "filter_group_divider", contentType = "divider") {
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 2.dp)
+                                .width(0.5.dp)
+                                .height(18.dp)
+                                .background(dividerColor)
+                        )
                     }
 
                     items(
@@ -372,22 +403,23 @@ fun TournamentsScreen(
                     ) { (key, label) ->
                         val selected = feeFilter == key
                         val bgColor by animateColorAsState(
-                            targetValue = if (selected) feeActiveBg else chipInactiveBg,
-                            animationSpec = tween(180),
+                            targetValue = if (selected) chipSelectedBg else chipInactiveBg,
+                            animationSpec = tween(160),
                             label = "fee_filter_bg"
                         )
                         val textColor by animateColorAsState(
-                            targetValue = if (selected) Color.White else chipInactiveText,
-                            animationSpec = tween(180),
+                            targetValue = if (selected) chipSelectedText else chipInactiveText,
+                            animationSpec = tween(160),
                             label = "fee_filter_text"
                         )
                         Surface(
                             color = bgColor,
-                            shape = RoundedCornerShape(50),
+                            shape = CircleShape,
+                            border = if (selected) null else BorderStroke(0.5.dp, hairlineBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .height(36.dp)
-                                .clip(RoundedCornerShape(50))
+                                .height(34.dp)
+                                .clip(CircleShape)
                                 .clickable {
                                     VelorixUtils.performTactileTick(view)
                                     feeFilter = key
@@ -396,23 +428,25 @@ fun TournamentsScreen(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier.padding(horizontal = 15.dp)
                             ) {
                                 Text(
                                     text = label,
+                                    fontFamily = InterFont,
                                     color = textColor,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    letterSpacing = (-0.1).sp,
                                     maxLines = 1
                                 )
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
             }
 
-            // 2.3 Two-Tab Bar: UPCOMING | COMPLETED (transitions.dev Tabs sliding)
+            // 2.3 Apple UISegmentedControl-style Switcher: Upcoming | Completed
             item(key = "my_matches_tabs") {
                 VelorixSlidingTabs(
                     labels = MyMatchesTab.entries.map { it.label },
@@ -422,11 +456,16 @@ fun TournamentsScreen(
                         activeTab = MyMatchesTab.entries[idx]
                     },
                     fillWidth = true,
+                    barColor = segmentedBarBg,
+                    pillColor = segmentedPillBg,
+                    activeTextColor = textPrimary,
+                    mutedTextColor = textSecondary,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = metrics.gutter),
-                    tabHeight = 38.dp,
-                    fontSize = 12.sp,
+                        .padding(horizontal = metrics.gutter)
+                        .border(0.5.dp, hairlineBorder, RoundedCornerShape(48.dp)),
+                    tabHeight = 36.dp,
+                    fontSize = 12.5.sp,
                     testTagPrefix = "matches_tab"
                 )
                 Spacer(Modifier.height(16.dp))
@@ -504,15 +543,16 @@ fun TournamentsScreen(
                                             onInviteSquad = {
                                                 VelorixUtils.performTactileTick(view)
                                                 val shortTag = tournamentArchiveShortCode(tournament.id)
+                                                val shareHeading = if (tournament.isTeamMode) "SQUAD INVITE" else "MATCH INVITE"
                                                 VelorixUtils.shareText(
                                                     context,
-                                                    "SQUAD INVITE • ${tournament.title.uppercase()}",
-                                                    "SQUAD INVITE • ${tournament.title.uppercase()}\nMatch ID: $shortTag | Slot #${participant.slotNumber}"
+                                                    "$shareHeading • ${tournament.title.uppercase()}",
+                                                    "$shareHeading • ${tournament.title.uppercase()}\nMatch ID: $shortTag | Slot #${participant.slotNumber}"
                                                 )
                                             },
                                             onCopyCredentials = {
-                                                val creds = "Room ID: ${tournament.roomId}\nPass: ${tournament.roomPassword}"
-                                                VelorixUtils.copyToClipboard(context, "Room Credentials", creds)
+                                                val creds = "Room ID: ${tournament.roomId}\nPass: ${tournament.roomPassword.ifBlank { "OPEN" }}"
+                                                VelorixUtils.copyToClipboard(context, "Room Credentials", creds, sensitive = true)
                                                 onToast("Room credentials copied!")
                                             }
                                         )
@@ -542,10 +582,11 @@ fun TournamentsScreen(
                         onInviteSquad = {
                             VelorixUtils.performTactileTick(view)
                             val shortTag = tournamentArchiveShortCode(tournament.id)
+                            val shareHeading = if (tournament.isTeamMode) "SQUAD INVITE" else "MATCH INVITE"
                             VelorixUtils.shareText(
                                 context,
-                                "SQUAD INVITE • ${tournament.title.uppercase()}",
-                                "SQUAD INVITE • ${tournament.title.uppercase()}\n" +
+                                "$shareHeading • ${tournament.title.uppercase()}",
+                                "$shareHeading • ${tournament.title.uppercase()}\n" +
                                     "Match ID: $shortTag | Slot #${participant.slotNumber}\n" +
                                     "Game: ${tournament.game} (${tournament.mapType} • ${tournament.perspective})\n" +
                                     "Prize Pool: ${VelorixUtils.formatVt(tournament.prizePool)} — Join on VeloRix!"
@@ -555,7 +596,8 @@ fun TournamentsScreen(
                             VelorixUtils.copyToClipboard(
                                 context,
                                 "Room Credentials",
-                                "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
+                                "Room ID: ${tournament.roomId} | Pass: ${tournament.roomPassword.ifBlank { "OPEN" }}",
+                                sensitive = true
                             )
                             onToast("Room ID & Password copied!")
                         },
@@ -565,8 +607,8 @@ fun TournamentsScreen(
                                 placementSpec = spring(dampingRatio = 0.80f, stiffness = 340f),
                                 fadeOutSpec = tween(180)
                             )
-                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 50L, slideDp = 18.dp)
-                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 45L, slideDp = 14.dp)
+                            .padding(horizontal = metrics.gutter, vertical = 6.dp)
                     )
                 }
             } else {
@@ -590,14 +632,14 @@ fun TournamentsScreen(
                                 placementSpec = spring(dampingRatio = 0.80f, stiffness = 340f),
                                 fadeOutSpec = tween(180)
                             )
-                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 50L, slideDp = 18.dp)
-                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                            .velorixStaggeredEntrance(index = idx, staggerStepMs = 45L, slideDp = 14.dp)
+                            .padding(horizontal = metrics.gutter, vertical = 6.dp)
                     )
                 }
             }
         }
 
-        // Direct 1-Tap Official Match Pass Modal when tapping PASS #N
+        // Direct 1-Tap Official Match Pass Modal
         OfficialMatchPassBitChordModal(
             visible = passPreviewPair != null,
             tournament = passPreviewPair?.first ?: Tournament(),
@@ -614,32 +656,36 @@ private fun EnrolledMatchCampaignCard(
     participant: TournamentParticipant,
     onOpenDetails: () -> Unit,
     onOpenPass: () -> Unit,
-    onToggleCheckIn: (Boolean) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onToggleCheckIn: (Boolean) -> Unit,
     onInviteSquad: () -> Unit,
     onCopyCredentials: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalVelorixDarkTheme.current
-    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
-    val cardBorder = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.08f)
+    val cardBg = if (isDark) MatchesCardDark else Color.White
+    val cardBorder = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
     val textPrimary = if (isDark) Color.White else Color(0xFF000000)
-    val textSecondary = if (isDark) VelorixTextSecondary else Color(0xFF6E6E73)
-    val btnSecondaryBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
-    val btnSecondaryBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-    val dividerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
-    val blueChipBg = if (isDark) Color(0xFF142442) else Color(0xFFDCEBFF)
-    val blueChipText = if (isDark) Color(0xFF66A3FF) else Color(0xFF007AFF)
-    val mintColor = if (isDark) VelorixMint else Color(0xFF248A3D)
-    val mintBg = if (isDark) Color(0xFF0C2A1E) else Color(0xFFDDF5E4)
+    val textSecondary = if (isDark) MatchesMutedDark else MatchesMutedLight
+    val dividerColor = if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.07f)
+    val gameAccent = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+    val emerald = if (isDark) VelorixMint else Color(0xFF248A3D)
+    val primaryCtaBg = if (isDark) Color.White else Color(0xFF000000)
+    val primaryCtaText = if (isDark) Color(0xFF09090B) else Color.White
+    val secondaryCtaBg = if (isDark) Color.White.copy(alpha = 0.09f) else Color(0xFFEFEFF4)
+    val secondaryCtaText = if (isDark) Color.White else Color(0xFF000000)
+    val thumbBg = if (isDark) Color(0xFF222226) else Color(0xFFE5E5EA)
 
     val shortCode = remember(tournament.id) { tournamentArchiveShortCode(tournament.id) }
     val shortGameLabel = remember(tournament.game) {
         when {
-            tournament.game.contains("Free Fire", true) -> "Free Fire"
+            tournament.game.contains("Free Fire", true) -> "FREE FIRE"
             tournament.game.contains("BGMI", true) -> "BGMI"
             tournament.game.contains("COD", true) -> "CODM"
-            else -> tournament.game.take(12)
+            else -> tournament.game.take(12).uppercase()
         }
+    }
+    val formatLabel = remember(tournament.format) {
+        tournament.format.ifBlank { "SOLO" }.uppercase()
     }
     val scheduleText = remember(tournament.dateTimeStr, tournament.startTimeMillis) {
         tournament.dateTimeStr.ifBlank {
@@ -650,38 +696,29 @@ private fun EnrolledMatchCampaignCard(
     val isLive = tournament.status.equals("LIVE", true) ||
         tournament.status.equals("LIVE_SCRIM", true) ||
         tournament.roomId.isNotBlank()
-    val statusText = when {
-        tournament.status.equals("COMPLETED", true) -> "COMPLETED"
-        isLive -> "LIVE"
-        else -> "UPCOMING"
-    }
 
     val nowServerMs = remember(tournament.id, participant.noShow) { VelorixSkewGuard.nowServerMillis() }
     val isNoShow = tournament.startTimeMillis > 0L && nowServerMs >= tournament.startTimeMillis && participant.noShow
-    val checkInBg = if (isNoShow) Color(0xFFEF4444).copy(alpha = 0.14f) else mintBg
-    val checkInBorder = if (isNoShow) Color(0xFFEF4444).copy(alpha = 0.55f) else mintColor.copy(alpha = 0.55f)
-    val checkInTextColor = if (isNoShow) Color(0xFFEF4444) else mintColor
+    val statusColor = if (isNoShow) MatchesNoShowRed else emerald
 
-    val cardContainer = remember { ConcentricContainer(outerRadius = 22.dp, borderWidth = 0.5.dp) }
-    val cardPadding = 16.dp
-    val shape = RoundedCornerShape(cardContainer.outerRadius)
-    val chipShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 8.dp) }
-    val thumbShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 14.dp) }
-    val ctaShape = remember(cardContainer) { cardContainer.shape(padding = cardPadding, desiredRadius = 12.dp) }
+    val cardShape = remember { ContinuousCornerShape(20.dp) }
+    val thumbShape = remember { ContinuousCornerShape(12.dp) }
+
     Surface(
         color = cardBg,
-        shape = shape,
-        border = BorderStroke(cardContainer.borderWidth, cardBorder),
+        shape = cardShape,
+        border = BorderStroke(0.5.dp, cardBorder),
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(cardShape)
             .clickable(onClick = onOpenDetails)
             .testTag("enrolled_match_card_${tournament.id}")
     ) {
         Column(
-            modifier = Modifier.padding(cardPadding),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 1. Box-free editorial eyebrow line: FREE FIRE • SOLO • #VLX-62  • LIVE      PASS #1
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -692,69 +729,78 @@ private fun EnrolledMatchCampaignCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        color = blueChipBg,
-                        shape = chipShape
-                    ) {
-                        Text(
-                            text = shortCode,
-                            color = blueChipText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = gameAccent, fontWeight = FontWeight.Bold)) {
+                                append(shortGameLabel)
+                            }
+                            withStyle(SpanStyle(color = textSecondary)) {
+                                append("  •  ")
+                                append(formatLabel)
+                                append("  •  ")
+                                append(shortCode)
+                            }
+                        },
+                        style = TextStyle(
+                            fontFamily = InterFont,
+                            fontSize = 10.5.sp,
+                            letterSpacing = 0.45.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
 
-                    Surface(
-                        color = if (isDark) Color.White else Color(0xFF000000),
-                        shape = chipShape
-                    ) {
-                        Text(
-                            text = shortGameLabel,
-                            color = if (isDark) Color(0xFF090B10) else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
+                    if (isLive) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(emerald)
+                            )
+                            Text(
+                                text = "LIVE",
+                                fontFamily = InterFont,
+                                color = emerald,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.4.sp
+                            )
+                        }
                     }
 
                     SpecialMatchTagPill(
                         tournament = tournament,
                         isLight = !isDark
                     )
-
-                    Text(
-                        text = statusText,
-                        color = if (isLive) mintColor else blueChipText,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp,
-                        maxLines = 1
-                    )
                 }
 
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
 
-                Surface(
-                    color = mintBg,
-                    shape = chipShape,
-                    border = BorderStroke(0.5.dp, mintColor.copy(alpha = 0.45f)),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clip(chipShape)
-                        .clickable(onClick = onOpenPass)
-                        .testTag("match_card_pass_badge_${tournament.id}")
-                ) {
-                    Text(
-                        text = "PASS #${participant.slotNumber}",
-                        color = mintColor,
+                Text(
+                    text = "PASS #${participant.slotNumber}",
+                    style = TextStyle(
+                        fontFamily = InterFont,
+                        color = emerald,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
+                        letterSpacing = 0.35.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onOpenPass)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .testTag("match_card_pass_badge_${tournament.id}")
+                )
             }
 
+            // 2. Squircle artwork + crisp Title, schedule, and flat inline Auto Check-In / NO SHOW
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -762,9 +808,9 @@ private fun EnrolledMatchCampaignCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(56.dp)
                         .clip(thumbShape)
-                        .background(btnSecondaryBg)
+                        .background(thumbBg)
                         .border(0.5.dp, cardBorder, thumbShape)
                 ) {
                     val thumbContext = LocalContext.current
@@ -804,31 +850,72 @@ private fun EnrolledMatchCampaignCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = tournament.title,
+                        fontFamily = InterFont,
                         color = textPrimary,
-                        fontSize = 15.5.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.25).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val teamSuffix = if (tournament.isTeamMode && participant.teamName.isNotBlank()) {
-                        " • ${participant.teamName}"
-                    } else ""
                     Text(
-                        text = "${tournament.mapType} • ${tournament.perspective} • $scheduleText$teamSuffix",
+                        text = "${tournament.mapType} • ${tournament.perspective} • $scheduleText",
+                        fontFamily = InterFont,
                         color = textSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.testTag("match_card_checkin_${tournament.id}")
+                    ) {
+                        if (isNoShow) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(MatchesNoShowRed)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = emerald,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Text(
+                            text = if (isNoShow) "NO SHOW" else "Auto Checked-In",
+                            fontFamily = InterFont,
+                            color = statusColor,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        if (tournament.isTeamMode && participant.teamName.isNotBlank()) {
+                            Text(
+                                text = "• ${participant.teamName}",
+                                fontFamily = InterFont,
+                                color = textPrimary.copy(alpha = 0.84f),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
 
-            HorizontalDivider(color = dividerColor)
+            HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
 
+            // 3. Room Credentials row (tabular monospace ID/Pass + sleek Copy capsule)
             val unlocked = tournament.roomId.isNotBlank()
             val revealLeftMs = tournament.millisUntilRoomReveal(nowServerMs)
             val revealCountdownText = remember(revealLeftMs) {
@@ -850,100 +937,165 @@ private fun EnrolledMatchCampaignCard(
                     Icon(
                         imageVector = if (unlocked) Icons.Default.Key else Icons.Default.Lock,
                         contentDescription = null,
-                        tint = if (unlocked) mintColor else textSecondary,
-                        modifier = Modifier.size(15.dp)
+                        tint = if (unlocked) emerald else textSecondary,
+                        modifier = Modifier.size(14.dp)
                     )
-                    Text(
-                        text = when {
-                            unlocked -> "Room ID: ${tournament.roomId} • Pass: ${tournament.roomPassword.ifBlank { "OPEN" }}"
-                            tournament.startTimeMillis > 0L && revealLeftMs > 0L -> "Room Vault unlocks in ~$revealCountdownText (T-15m)"
-                            else -> "Awaiting host room publish (T-15m open)"
-                        },
-                        color = if (unlocked) textPrimary else textSecondary,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (unlocked) {
+                        val roomPass = tournament.roomPassword.ifBlank { "OPEN" }
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = textSecondary, fontFamily = InterFont)) {
+                                    append("ID ")
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        color = textPrimary,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                ) {
+                                    append(tournament.roomId)
+                                }
+                                withStyle(SpanStyle(color = textSecondary, fontFamily = InterFont)) {
+                                    append("  •  Pass ")
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        color = textPrimary,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                ) {
+                                    append(roomPass)
+                                }
+                            },
+                            style = TextStyle(
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Text(
+                            text = if (tournament.startTimeMillis > 0L && revealLeftMs > 0L) {
+                                "Room Vault unlocks in ~$revealCountdownText (T-15m)"
+                            } else {
+                                "Awaiting host room publish (T-15m open)"
+                            },
+                            style = TextStyle(
+                                fontFamily = InterFont,
+                                color = textSecondary,
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 if (unlocked) {
-                    Box(
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        color = secondaryCtaBg,
+                        shape = CircleShape,
+                        border = BorderStroke(0.5.dp, cardBorder),
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(chipShape)
+                            .clip(CircleShape)
                             .clickable(onClick = onCopyCredentials)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "COPY",
-                            color = blueChipText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy Room Credentials",
+                                tint = textPrimary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = "Copy",
+                                fontFamily = InterFont,
+                                color = textPrimary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
 
+            // 4. Clean Action Pills: high-contrast Match Pass + understated Share / Invite Squad
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    color = checkInBg,
-                    shape = ctaShape,
-                    border = BorderStroke(0.5.dp, checkInBorder),
+                    color = primaryCtaBg,
+                    shape = CircleShape,
                     modifier = Modifier
-                        .weight(1.45f)
-                        .height(46.dp)
-                        .testTag("match_card_checkin_${tournament.id}")
+                        .weight(1.15f)
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onOpenPass)
+                        .testTag("match_card_open_pass_${tournament.id}")
                 ) {
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!isNoShow) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = checkInTextColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
+                        Icon(
+                            imageVector = Icons.Default.ConfirmationNumber,
+                            contentDescription = null,
+                            tint = primaryCtaText,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (isNoShow) "NO SHOW" else "AUTO CHECKED-IN",
-                            color = checkInTextColor,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.3.sp,
+                            text = "Match Pass",
+                            fontFamily = InterFont,
+                            color = primaryCtaText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.1).sp,
                             maxLines = 1
                         )
                     }
                 }
 
                 Surface(
-                    color = btnSecondaryBg,
-                    shape = ctaShape,
-                    border = BorderStroke(0.5.dp, btnSecondaryBorder),
+                    color = secondaryCtaBg,
+                    shape = CircleShape,
+                    border = BorderStroke(0.5.dp, cardBorder),
                     modifier = Modifier
-                        .weight(0.95f)
-                        .minimumInteractiveComponentSize()
-                        .height(46.dp)
-                        .clip(ctaShape)
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(CircleShape)
                         .clickable(onClick = onInviteSquad)
                         .testTag("match_card_invite_${tournament.id}")
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = if (tournament.isTeamMode) Icons.Default.GroupAdd else Icons.Default.Share,
+                            contentDescription = null,
+                            tint = secondaryCtaText,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (tournament.isTeamMode) "INVITE SQUAD" else "SHARE MATCH",
-                            color = textPrimary,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.3.sp,
+                            text = if (tournament.isTeamMode) "Invite Squad" else "Share Match",
+                            fontFamily = InterFont,
+                            color = secondaryCtaText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.1).sp,
                             maxLines = 1
                         )
                     }
@@ -952,4 +1104,5 @@ private fun EnrolledMatchCampaignCard(
         }
     }
 }
+
 

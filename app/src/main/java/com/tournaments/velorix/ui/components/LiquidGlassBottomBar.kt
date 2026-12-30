@@ -76,8 +76,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -89,6 +94,7 @@ import com.tournaments.velorix.audio.VelorixSoundEngine
 import com.tournaments.velorix.data.Tournament
 import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.theme.GffDevanagariFont
+import com.tournaments.velorix.ui.theme.InterFont
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixEmerald
@@ -906,12 +912,12 @@ private fun BitChordLiveMatchAccessory(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 50.dp)
+                .heightIn(min = 52.dp)
                 .padding(
                     start = 14.dp,
                     end = if (isInline) 10.dp else 12.dp,
-                    top = 6.dp,
-                    bottom = 6.dp
+                    top = 7.dp,
+                    bottom = 7.dp
                 ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -923,28 +929,62 @@ private fun BitChordLiveMatchAccessory(
                 Box(
                     modifier = Modifier
                         .size(8.dp)
+                        .velorixAmbientPulse(
+                            enabled = !LocalVelorixReduceAnimation.current,
+                            minAlpha = 0.50f,
+                            maxAlpha = 1f,
+                            minScale = 0.90f,
+                            maxScale = 1.28f,
+                            durationMs = 1200
+                        )
                         .clip(CircleShape)
                         .background(VelorixEmerald)
                 )
-                Spacer(Modifier.width(9.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Spacer(Modifier.width(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = tournament.title,
-                        fontFamily = GffDevanagariFont,
+                        fontFamily = InterFont,
                         fontSize = 13.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.15).sp,
                         color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "ID ${tournament.roomId} · ${tournament.roomPassword.ifBlank { "Open" }}",
-                        fontFamily = GffDevanagariFont,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = contentColor.copy(alpha = 0.72f),
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = contentColor.copy(alpha = 0.68f), fontFamily = InterFont)) {
+                                append("ID ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = contentColor.copy(alpha = 0.92f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
+                                append(tournament.roomId)
+                            }
+                            withStyle(SpanStyle(color = contentColor.copy(alpha = 0.68f), fontFamily = InterFont)) {
+                                append("  •  Pass ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = contentColor.copy(alpha = 0.92f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
+                                append(tournament.roomPassword.ifBlank { "Open" })
+                            }
+                        },
+                        style = TextStyle(
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -955,13 +995,16 @@ private fun BitChordLiveMatchAccessory(
                 Surface(
                     color = contentColor.copy(alpha = 0.14f),
                     shape = CircleShape,
+                    border = BorderStroke(0.5.dp, contentColor.copy(alpha = 0.18f)),
                     modifier = Modifier
+                        .clip(CircleShape)
                         .clickable {
                             VelorixUtils.performTactileTick(view)
                             VelorixUtils.copyToClipboard(
                                 context,
                                 "Room Credentials",
-                                "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
+                                "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword.ifBlank { "Open" }}",
+                                sensitive = true
                             )
                             onToast("Room credentials copied")
                         }
@@ -980,7 +1023,8 @@ private fun BitChordLiveMatchAccessory(
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = "Copy",
-                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = InterFont,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = contentColor
                         )
@@ -1014,12 +1058,14 @@ fun LiveMatchMiniPlayerBar(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "live_match_bar_press"
     )
+    val contentColor = velorixGlassContentColor()
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(if (applyBottomInsets) Modifier.windowInsetsPadding(velorixFloatingBarInsets) else Modifier)
-            .padding(horizontal = NAV_BAR_GUTTER, vertical = 4.dp)
+            .padding(horizontal = NAV_BAR_GUTTER)
+            .padding(top = 4.dp, bottom = 6.dp)
             .graphicsLayer {
                 val s = pressScaleState.value
                 scaleX = s
@@ -1027,16 +1073,16 @@ fun LiveMatchMiniPlayerBar(
             }
             .velorixKyantLiquidGlass(
                 shape = pillShape,
-                blurRadius = 12.dp,
-                surfaceTint = if (isDark) Color(0x9C0D111A) else Color(0xD8FFFFFF),
+                blurRadius = 14.dp,
+                surfaceTint = if (isDark) Color(0xD40E1117) else Color(0xEEFFFFFF),
                 borderBrush = Brush.horizontalGradient(
                     listOf(
                         VelorixEmerald.copy(alpha = 0.62f),
-                        Color.White.copy(alpha = 0.24f),
+                        contentColor.copy(alpha = 0.16f),
                         VelorixCyan.copy(alpha = 0.45f)
                     )
                 ),
-                borderWidth = 1.dp
+                borderWidth = 0.8.dp
             )
             .clickable(
                 interactionSource = pressSource,
@@ -1058,26 +1104,63 @@ fun LiveMatchMiniPlayerBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(8.dp)
+                        .velorixAmbientPulse(
+                            enabled = !LocalVelorixReduceAnimation.current,
+                            minAlpha = 0.50f,
+                            maxAlpha = 1f,
+                            minScale = 0.90f,
+                            maxScale = 1.28f,
+                            durationMs = 1200
+                        )
                         .clip(CircleShape)
                         .background(VelorixEmerald)
                 )
                 Spacer(Modifier.width(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = tournament.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = velorixGlassContentColor(),
+                        fontFamily = InterFont,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.15).sp,
+                        color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "ID ${tournament.roomId} · ${tournament.roomPassword.ifBlank { "Open" }}",
-                        fontFamily = GffDevanagariFont,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = velorixGlassContentColor().copy(alpha = 0.72f),
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = contentColor.copy(alpha = 0.68f), fontFamily = InterFont)) {
+                                append("ID ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = contentColor.copy(alpha = 0.92f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
+                                append(tournament.roomId)
+                            }
+                            withStyle(SpanStyle(color = contentColor.copy(alpha = 0.68f), fontFamily = InterFont)) {
+                                append("  •  Pass ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = contentColor.copy(alpha = 0.92f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
+                                append(tournament.roomPassword.ifBlank { "Open" })
+                            }
+                        },
+                        style = TextStyle(
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1087,15 +1170,18 @@ fun LiveMatchMiniPlayerBar(
             Spacer(Modifier.width(10.dp))
 
             Surface(
-                color = velorixGlassContentColor().copy(alpha = 0.14f),
+                color = contentColor.copy(alpha = 0.14f),
                 shape = CircleShape,
+                border = BorderStroke(0.5.dp, contentColor.copy(alpha = 0.18f)),
                 modifier = Modifier
+                    .clip(CircleShape)
                     .clickable {
                         VelorixUtils.performTactileTick(view)
                         VelorixUtils.copyToClipboard(
                             context,
                             "Room Credentials",
-                            "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword}"
+                            "ID: ${tournament.roomId} | Pass: ${tournament.roomPassword.ifBlank { "Open" }}",
+                            sensitive = true
                         )
                         onToast("Room credentials copied")
                     }
@@ -1108,15 +1194,16 @@ fun LiveMatchMiniPlayerBar(
                     Icon(
                         painter = painterResource(R.drawable.ic_untitledui_copy),
                         contentDescription = "Copy Room ID",
-                        tint = velorixGlassContentColor(),
+                        tint = contentColor,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         text = "Copy",
-                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = InterFont,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = velorixGlassContentColor()
+                        color = contentColor
                     )
                 }
             }
