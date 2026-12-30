@@ -1482,129 +1482,20 @@ fun VelorixSlidingTabs(
     fontSize: TextUnit = 12.sp,
     testTagPrefix: String? = null
 ) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
-    val appReducedMotion = LocalVelorixReduceAnimation.current
-    val reducedMotion = appReducedMotion || remember(context) { isVelorixReducedMotionEnabled(context) }
-
-    val tabPositions = remember(labels.size) { mutableStateMapOf<Int, Pair<Float, Float>>() }
-    val pillX = remember { Animatable(0f) }
-    val pillW = remember { Animatable(0f) }
-    var hasSnapped by remember { mutableStateOf(false) }
-
-    val targetBounds = tabPositions[selectedIndex]
-    LaunchedEffect(selectedIndex, targetBounds, reducedMotion) {
-        val bounds = targetBounds ?: return@LaunchedEffect
-        val (tx, tw) = bounds
-        if (!hasSnapped || reducedMotion) {
-            pillX.snapTo(tx)
-            pillW.snapTo(tw)
-            hasSnapped = true
-        } else {
-            val spec = tween<Float>(VelorixTransitionTokens.TABS_DUR_MS, easing = VelorixTransitionTokens.TabsEase)
-            launch { pillX.animateTo(tx, spec) }
-            pillW.animateTo(tw, spec)
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(48.dp))
-            .background(barColor)
-            .padding(3.dp)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || labels.isEmpty()) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.DirectionRight -> {
-                        val next = (selectedIndex + 1).coerceAtMost(labels.lastIndex)
-                        if (next != selectedIndex) onSelect(next)
-                        true
-                    }
-                    Key.DirectionLeft -> {
-                        val prev = (selectedIndex - 1).coerceAtLeast(0)
-                        if (prev != selectedIndex) onSelect(prev)
-                        true
-                    }
-                    Key.MoveHome -> {
-                        if (selectedIndex != 0) onSelect(0)
-                        true
-                    }
-                    Key.MoveEnd -> {
-                        if (selectedIndex != labels.lastIndex) onSelect(labels.lastIndex)
-                        true
-                    }
-                    else -> false
-                }
-            }
-    ) {
-        // Sliding pill behind tab labels (z-index: 0)
-        if (hasSnapped && pillW.value > 0f) {
-            val pillWidthDp = with(density) { pillW.value.toDp() }
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(pillX.value.roundToInt(), 0) }
-                    .width(pillWidthDp)
-                    .height(tabHeight)
-                    .clip(RoundedCornerShape(48.dp))
-                    .background(pillColor)
-            )
-        }
-
-        Row(
-            modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            labels.forEachIndexed { index, label ->
-                val isSelected = index == selectedIndex
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) activeTextColor else mutedTextColor,
-                    animationSpec = if (reducedMotion) snap() else tween(
-                        VelorixTransitionTokens.TABS_DUR_MS,
-                        easing = VelorixTransitionTokens.TabsEase
-                    ),
-                    label = "sliding_tab_text_$index"
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .then(if (fillWidth) Modifier.weight(1f) else Modifier)
-                        .height(tabHeight)
-                        .onGloballyPositioned { coords ->
-                            val x = coords.positionInParent().x
-                            val w = coords.size.width.toFloat()
-                            val prev = tabPositions[index]
-                            if (prev == null || prev.first != x || prev.second != w) {
-                                tabPositions[index] = x to w
-                            }
-                        }
-                        .semantics {
-                            role = Role.Tab
-                            selected = isSelected
-                        }
-                        .clip(RoundedCornerShape(48.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onSelect(index) }
-                        .padding(horizontal = 14.dp)
-                        .then(
-                            if (testTagPrefix != null) Modifier.testTag("${testTagPrefix}_${index}") else Modifier
-                        )
-                ) {
-                    Text(
-                        text = label,
-                        color = textColor,
-                        fontSize = fontSize,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        letterSpacing = (-0.08).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
+    com.tournaments.velorix.ui.components.ios.IosLiquidGlassSegmentedControl(
+        labels = labels,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        modifier = modifier,
+        fillWidth = fillWidth,
+        barColor = barColor,
+        pillColor = pillColor,
+        activeTextColor = activeTextColor,
+        mutedTextColor = mutedTextColor,
+        tabHeight = tabHeight,
+        fontSize = fontSize,
+        testTagPrefix = testTagPrefix
+    )
 }
 
 /**

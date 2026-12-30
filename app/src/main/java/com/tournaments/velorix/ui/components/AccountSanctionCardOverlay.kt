@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.HorizontalDivider
@@ -39,7 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -53,10 +54,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,27 +70,27 @@ import com.tournaments.velorix.R
 import com.tournaments.velorix.data.SUPPORT_EMAIL
 import com.tournaments.velorix.data.UserProfile
 import com.tournaments.velorix.data.VelorixSkewGuard
+import com.tournaments.velorix.data.VelorixUtils
 import com.tournaments.velorix.ui.screens.VELORIX_PRESET_AVATARS
 import com.tournaments.velorix.ui.theme.InterFont
-import com.tournaments.velorix.data.VelorixUtils
 import java.util.Locale
 import kotlinx.coroutines.delay
 
 private val SanctionAmber = Color(0xFFF6B70B)
 private val SanctionAmberDark = Color(0xFFE59A00)
 private val SanctionCardBg = Color(0xFF151311)
+private val SanctionCloseZoneBg = Color(0xFF1F1C18)
 private val SanctionHeaderLight = Color(0xFFEAEAEA)
 private val SanctionHeaderMid = Color(0xFFC4C4C6)
-private val SanctionInk = Color(0xFFF3F3F3)
-private val SanctionMuted = Color(0xFFC9C4BC)
+private val SanctionInk = Color(0xFFF5F3EF)
+private val SanctionBodyInk = Color(0xFFDCD8D1)
 private val SanctionPlateLight = Color(0xFFECEAE6)
-private val SanctionPlateDark = Color(0xFFDAD6CF)
+private val SanctionPlateDark = Color(0xFFDCD8D1)
 private val SanctionPlateText = Color(0xFF23201C)
 
 /**
- * Exact 1:1 esports sanction card styled after the Free Fire temporary suspension
- * and permanent ban notices, rendered directly over the Auth page until the user
- * logs out via CONFIRM / X.
+ * Esports sanction card styled after competitive suspension/ban notices,
+ * rendered over the Auth page until the user signs out via CONFIRM / X.
  */
 @Composable
 fun AccountSanctionCardOverlay(
@@ -127,7 +132,7 @@ fun AccountSanctionCardOverlay(
             val hours = (diffSec % 86_400L) / 3_600L
             val mins = (diffSec % 3_600L) / 60L
             val secs = diffSec % 60L
-            String.format(Locale.US, "%dd%02d:%02d:%02d", days, hours, mins, secs)
+            String.format(Locale.US, "%dd %02d:%02d:%02d", days, hours, mins, secs)
         }
     }
 
@@ -170,16 +175,11 @@ fun AccountSanctionCardOverlay(
         }
     }
 
-    val cardCornerShape = remember {
-        GenericShape { size, _ ->
-            val cut = size.height * 0.035f
-            moveTo(0f, 0f)
-            lineTo(size.width, 0f)
-            lineTo(size.width, size.height - cut)
-            lineTo(size.width - cut, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
+    val cardShape = remember { RoundedCornerShape(4.dp) }
+    val bodyGradient = remember {
+        Brush.linearGradient(
+            colors = listOf(Color(0xFF171513), Color(0xFF121110), Color(0xFF1A1714))
+        )
     }
 
     BackHandler(enabled = true) {}
@@ -187,7 +187,7 @@ fun AccountSanctionCardOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.66f))
+            .background(Color.Black.copy(alpha = 0.86f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -198,60 +198,60 @@ fun AccountSanctionCardOverlay(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth(0.93f)
-                .widthIn(max = 460.dp)
-                .shadow(20.dp, cardCornerShape)
-                .clip(cardCornerShape)
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 440.dp)
+                .shadow(24.dp, cardShape)
+                .clip(cardShape)
                 .background(SanctionCardBg)
+                .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
         ) {
-            // 1. Slanted white/silver top header bar + X sign-out corner button
+            // 1. Slanted metallic header bar with clean separated X zone (no line crossing icon)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(30.dp)
-                    .background(SanctionCardBg)
+                    .height(34.dp)
+                    .background(SanctionCloseZoneBg)
+                    .drawWithCache {
+                        val w = size.width
+                        val h = size.height
+                        val closeZone = 44.dp.toPx()
+                        val slantEnd = w - closeZone
+                        val stepStart = slantEnd * 0.62f
+                        val stepEnd = stepStart + 24.dp.toPx()
+
+                        val leftPath = Path().apply {
+                            moveTo(0f, 0f)
+                            lineTo(stepEnd, 0f)
+                            lineTo(stepStart, h)
+                            lineTo(0f, h)
+                            close()
+                        }
+                        val rightPath = Path().apply {
+                            moveTo(stepEnd, 0f)
+                            lineTo(slantEnd, 0f)
+                            lineTo((slantEnd - 10.dp.toPx()).coerceAtLeast(stepStart), h)
+                            lineTo(stepStart, h)
+                            close()
+                        }
+                        val bevelStart = Offset(slantEnd, 0f)
+                        val bevelEnd = Offset((slantEnd - 10.dp.toPx()).coerceAtLeast(stepStart), h)
+
+                        onDrawBehind {
+                            drawPath(leftPath, color = SanctionHeaderLight)
+                            drawPath(rightPath, color = SanctionHeaderMid)
+                            drawLine(
+                                color = SanctionAmber,
+                                start = bevelStart,
+                                end = bevelEnd,
+                                strokeWidth = 2.dp.toPx()
+                            )
+                        }
+                    }
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val closeZone = 42.dp.toPx()
-                    val stepStart = (w - closeZone) * 0.62f
-                    val stepEnd = stepStart + 24.dp.toPx()
-
-                    // Left primary light bar
-                    val leftPath = Path().apply {
-                        moveTo(0f, 0f)
-                        lineTo(stepEnd, 0f)
-                        lineTo(stepStart, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-                    drawPath(leftPath, color = SanctionHeaderLight)
-
-                    // Right muted slanted bevel bar stopping before X button
-                    val rightPath = Path().apply {
-                        moveTo(stepEnd, 0f)
-                        lineTo(w - closeZone - 2.dp.toPx(), 0f)
-                        lineTo(w - closeZone - 12.dp.toPx(), h)
-                        lineTo(stepStart, h)
-                        close()
-                    }
-                    drawPath(rightPath, color = SanctionHeaderMid)
-
-                    // Thin amber slant highlight at bottom-right of close corner
-                    drawLine(
-                        color = SanctionAmber,
-                        start = Offset(w - closeZone + 4.dp.toPx(), 0f),
-                        end = Offset(w, h * 0.72f),
-                        strokeWidth = 2.dp.toPx()
-                    )
-                }
-
-                // Close (X) -> logs out back to AuthScreen
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .width(42.dp)
+                        .width(44.dp)
                         .fillMaxHeight()
                         .clickable {
                             VelorixUtils.performTactileTick(view)
@@ -263,66 +263,89 @@ fun AccountSanctionCardOverlay(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Sign out",
-                        tint = Color(0xFF9C9890),
-                        modifier = Modifier.size(16.dp)
+                        tint = Color(0xFFE5E2DC),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            // 2. Top diagonal yellow & black hazard caution stripe
+            // 2. Top diagonal amber & charcoal hazard stripe (flush inside card frame)
             HazardStripeBar(height = 5.dp)
 
             // 3. Matte charcoal main body
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF171513),
-                                Color(0xFF121110),
-                                Color(0xFF1A1714)
-                            )
-                        )
-                    )
+                    .background(bodyGradient)
                     .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Notice text (distinct copy for Permanent vs Temporary)
+                    // Notice headline
                     Text(
                         text = if (isPermanent) {
-                            "There are abnormal activities with your account. It has been suspended"
+                            "Account Permanently Suspended"
                         } else {
-                            "System has detected abnormal activities in your account. Account has been temporarily suspended. Only download VeloRix from official channels. You may play normally again once account suspension is lifted. For any questions, please contact customer support."
+                            "Account Temporarily Suspended"
                         },
                         fontFamily = InterFont,
                         color = SanctionInk,
-                        fontSize = if (isPermanent) 14.sp else 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = if (isPermanent) 20.sp else 18.sp,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.1).sp,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(Modifier.height(6.dp))
+
+                    // Body detail
+                    Text(
+                        text = if (isPermanent) {
+                            "Abnormal activity was detected on your account and access has been permanently restricted. For appeals or questions, contact customer support."
+                        } else {
+                            "Abnormal activity was detected on your account. Only download VeloRix from official channels. Access resumes automatically once the suspension expires."
+                        },
+                        fontFamily = InterFont,
+                        color = SanctionBodyInk,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        lineHeight = 17.5.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
 
                     if (cleanReason.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Reason: $cleanReason",
-                            fontFamily = InterFont,
-                            color = SanctionMuted,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            textAlign = TextAlign.Center,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(SanctionAmber.copy(alpha = 0.10f))
+                                .border(0.75.dp, SanctionAmber.copy(alpha = 0.28f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = SanctionAmber, fontWeight = FontWeight.SemiBold)) {
+                                        append("Reason: ")
+                                    }
+                                    withStyle(SpanStyle(color = Color(0xFFE8E3DC), fontWeight = FontWeight.Normal)) {
+                                        append(cleanReason)
+                                    }
+                                },
+                                fontFamily = InterFont,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     if (hwidBanned && isPermanent) {
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = "Device restriction active",
                             fontFamily = InterFont,
@@ -334,45 +357,47 @@ fun AccountSanctionCardOverlay(
                     }
 
                     if (!isPermanent) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         Text(
                             text = "Suspension ending in:",
                             fontFamily = InterFont,
-                            color = SanctionInk,
-                            fontSize = 12.5.sp,
+                            color = SanctionBodyInk,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center
                         )
                     } else {
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(14.dp))
                     }
 
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(6.dp))
 
-                    // Amber clock badge + Permanent / ticking countdown
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        AmberClockBadge(modifier = Modifier.size(13.dp))
+                        AmberClockBadge(modifier = Modifier.size(14.dp))
                         Text(
                             text = remainingText,
-                            fontFamily = InterFont,
-                            color = SanctionAmber,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.2.sp
+                            style = TextStyle(
+                                fontFamily = InterFont,
+                                color = SanctionAmber,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.3.sp,
+                                fontFeatureSettings = "tnum"
+                            )
                         )
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     HorizontalDivider(
-                        thickness = 1.dp,
-                        color = Color.White.copy(alpha = 0.14f)
+                        thickness = 0.75.dp,
+                        color = Color.White.copy(alpha = 0.12f)
                     )
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(16.dp))
 
-                    // 4. Embedded Player ID Banner Card (exact 1:1 Free Fire format)
+                    // 4. Embedded Player ID Banner Card
                     SanctionPlayerIdBanner(
                         region = region,
                         uid = displayUid,
@@ -381,8 +406,8 @@ fun AccountSanctionCardOverlay(
                         avatarSelection = avatarSelection,
                         fallbackPhotoUrl = fallbackPhotoUrl,
                         modifier = Modifier
-                            .fillMaxWidth(0.92f)
-                            .widthIn(max = 310.dp)
+                            .fillMaxWidth()
+                            .widthIn(max = 340.dp)
                     )
 
                     if (!helpStatusNote.isNullOrBlank()) {
@@ -396,14 +421,14 @@ fun AccountSanctionCardOverlay(
                         )
                     }
 
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(20.dp))
 
-                    // 5. Bottom action buttons: HELP (light gray chamfered) | CONFIRM (gold chamfered)
+                    // 5. Bottom action buttons: HELP | CONFIRM
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth(0.92f)
-                            .widthIn(max = 310.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            .fillMaxWidth()
+                            .widthIn(max = 340.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ChamferedActionButton(
@@ -437,7 +462,7 @@ fun AccountSanctionCardOverlay(
                 }
             }
 
-            // 6. Bottom diagonal yellow & black hazard caution stripe
+            // 6. Bottom diagonal amber & charcoal hazard stripe (flush inside card frame)
             HazardStripeBar(height = 4.dp)
         }
     }
@@ -445,29 +470,31 @@ fun AccountSanctionCardOverlay(
 
 @Composable
 private fun HazardStripeBar(height: Dp) {
-    Canvas(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
             .background(Color(0xFF181614))
-    ) {
-        val h = size.height
-        val stripeW = (h * 1.4f).coerceAtLeast(6f)
-        val gap = stripeW * 1.05f
-        val skew = h * 0.9f
-        var x = -h * 2f
-        while (x < size.width + h * 2f) {
-            val path = Path().apply {
-                moveTo(x + skew, 0f)
-                lineTo(x + skew + stripeW, 0f)
-                lineTo(x + stripeW, h)
-                lineTo(x, h)
-                close()
+            .drawWithCache {
+                val h = size.height
+                val stripeW = (h * 1.4f).coerceAtLeast(6f)
+                val gap = stripeW * 1.05f
+                val skew = h * 0.9f
+                val combinedPath = Path()
+                var x = -h * 2f
+                while (x < size.width + h * 2f) {
+                    combinedPath.moveTo(x + skew, 0f)
+                    combinedPath.lineTo(x + skew + stripeW, 0f)
+                    combinedPath.lineTo(x + stripeW, h)
+                    combinedPath.lineTo(x, h)
+                    combinedPath.close()
+                    x += stripeW + gap
+                }
+                onDrawBehind {
+                    drawPath(combinedPath, color = SanctionAmber)
+                }
             }
-            drawPath(path, color = SanctionAmber)
-            x += stripeW + gap
-        }
-    }
+    )
 }
 
 @Composable
@@ -483,7 +510,6 @@ private fun AmberClockBadge(modifier: Modifier = Modifier) {
         val cx = size.width * 0.5f
         val cy = size.height * 0.5f
         val stroke = (size.minDimension * 0.13f).coerceAtLeast(1.4f)
-        // Clock hands (L-shape pointing up & right)
         drawLine(
             color = SanctionCardBg,
             start = Offset(cx, cy),
@@ -511,16 +537,11 @@ private fun SanctionPlayerIdBanner(
     fallbackPhotoUrl: String?,
     modifier: Modifier = Modifier
 ) {
-    val bannerShape = remember {
-        GenericShape { size, _ ->
-            val cut = 8f
-            moveTo(0f, 0f)
-            lineTo(size.width, 0f)
-            lineTo(size.width, size.height - cut)
-            lineTo(size.width - cut, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
+    val bannerShape = remember { RoundedCornerShape(4.dp) }
+    val bannerBg = remember {
+        Brush.linearGradient(
+            colors = listOf(Color(0xFF1F100E), Color(0xFF6B1410), Color(0xFF310B0A))
+        )
     }
 
     Box(
@@ -528,66 +549,48 @@ private fun SanctionPlayerIdBanner(
             .height(98.dp)
             .shadow(10.dp, bannerShape)
             .clip(bannerShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF1F100E),
-                        Color(0xFF6B1410),
-                        Color(0xFF310B0A)
-                    )
-                )
-            )
+            .background(bannerBg)
+            .border(1.dp, Color(0x55F6B70B), bannerShape)
     ) {
-        // Decorative fiery diagonal streak + left yellow slanted corner wedge
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
+        // Left amber wedge + clean edge-to-edge right light info plate (no slanted right overlay)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    val plateTop = 26.dp.toPx()
+                    val plateBottom = h - 4.dp.toPx()
+                    val wedgeTopX = 56.dp.toPx()
+                    val wedgeBotX = 76.dp.toPx()
 
-            // Top-left gold accent ribbon edge
-            val goldLeft = Path().apply {
-                moveTo(0f, h * 0.24f)
-                lineTo(w * 0.14f, h * 0.24f)
-                lineTo(w * 0.30f, h)
-                lineTo(0f, h)
-                close()
-            }
-            drawPath(goldLeft, color = SanctionAmber)
+                    val goldWedge = Path().apply {
+                        moveTo(0f, plateTop)
+                        lineTo(wedgeTopX, plateTop)
+                        lineTo(wedgeBotX, h)
+                        lineTo(0f, h)
+                        close()
+                    }
+                    val platePath = Path().apply {
+                        moveTo(wedgeTopX + 2.dp.toPx(), plateTop)
+                        lineTo(w, plateTop)
+                        lineTo(w, plateBottom)
+                        lineTo(wedgeBotX + 2.dp.toPx(), plateBottom)
+                        close()
+                    }
+                    val plateBrush = Brush.verticalGradient(
+                        colors = listOf(SanctionPlateLight, SanctionPlateDark),
+                        startY = plateTop,
+                        endY = plateBottom
+                    )
+                    onDrawBehind {
+                        drawPath(goldWedge, color = SanctionAmber)
+                        drawPath(platePath, brush = plateBrush)
+                    }
+                }
+        )
 
-            // Dark inset border under bottom-left gold corner
-            val goldRim = Path().apply {
-                moveTo(0f, h * 0.28f)
-                lineTo(w * 0.10f, h * 0.28f)
-                lineTo(w * 0.27f, h)
-                lineTo(0f, h)
-                close()
-            }
-            drawPath(goldRim, color = SanctionAmber.copy(alpha = 0.85f))
-
-            // Light off-white angled info plate on the right side
-            val platePath = Path().apply {
-                moveTo(w * 0.28f, h * 0.25f)
-                lineTo(w, h * 0.25f)
-                lineTo(w * 0.96f, h * 0.95f)
-                lineTo(w * 0.30f, h * 0.95f)
-                close()
-            }
-            drawPath(
-                platePath,
-                brush = Brush.verticalGradient(listOf(SanctionPlateLight, SanctionPlateDark))
-            )
-
-            // Subtle fiery slash highlight on far right edge
-            val rightSlash = Path().apply {
-                moveTo(w * 0.86f, h * 0.25f)
-                lineTo(w, h * 0.25f)
-                lineTo(w, h)
-                lineTo(w * 0.94f, h)
-                close()
-            }
-            drawPath(rightSlash, color = Color(0x558B1E14))
-        }
-
-        // Top-left stylized wordmark
+        // Top-left wordmark with clean spacing above plate
         Text(
             text = "VELORIX",
             fontFamily = InterFont,
@@ -595,41 +598,43 @@ private fun SanctionPlayerIdBanner(
             fontSize = 11.sp,
             fontWeight = FontWeight.Black,
             fontStyle = FontStyle.Italic,
-            letterSpacing = 1.2.sp,
+            letterSpacing = 1.4.sp,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 10.dp, top = 4.dp)
+                .padding(start = 10.dp, top = 5.dp)
         )
 
-        // Bottom-left level badge sitting on the yellow wedge
+        // Bottom-left level badge cleanly inside the gold wedge
         Text(
             text = "Lv.$level",
             fontFamily = InterFont,
             color = Color(0xFF141210),
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.2.sp,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 8.dp, bottom = 3.dp)
+                .padding(start = 8.dp, bottom = 5.dp)
         )
 
-        // Square framed avatar on left overlapping the wedge & plate
+        // Square framed avatar cleanly balanced between wordmark and bottom
         SquareSanctionAvatar(
             avatarSelection = avatarSelection,
             fallbackPhotoUrl = fallbackPhotoUrl,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 24.dp, top = 12.dp)
-                .size(46.dp)
+                .padding(start = 24.dp, top = 8.dp)
+                .size(48.dp)
                 .border(1.5.dp, Color(0xFFF3F3F3))
         )
 
-        // Player details right inside the light plate
+        // Player details cleanly centered inside the light plate
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 94.dp, end = 14.dp, top = 20.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(1.5.dp)
+                .fillMaxWidth()
+                .padding(start = 88.dp, end = 12.dp, top = 26.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
         ) {
             Text(
                 text = "Region: $region",
@@ -643,13 +648,16 @@ private fun SanctionPlayerIdBanner(
             )
             Text(
                 text = "UID: $uid",
-                fontFamily = InterFont,
-                color = SanctionPlateText,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = TextStyle(
+                    fontFamily = InterFont,
+                    color = SanctionPlateText,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 14.sp,
+                    fontFeatureSettings = "tnum"
+                ),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 14.sp
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "Nickname: $nickname",
@@ -743,7 +751,7 @@ private fun ChamferedActionButton(
 ) {
     val shape = remember {
         GenericShape { size, _ ->
-            val c = size.height * 0.24f
+            val c = size.height * 0.22f
             moveTo(0f, 0f)
             lineTo(size.width - c, 0f)
             lineTo(size.width, c)
@@ -752,22 +760,37 @@ private fun ChamferedActionButton(
             close()
         }
     }
+    val gradient = remember(topColor, bottomColor) {
+        Brush.verticalGradient(listOf(topColor, bottomColor))
+    }
 
     Box(
         modifier = modifier
-            .height(38.dp)
+            .height(42.dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
-            .drawBehind {
-                // Crisp subtle bottom bevel shadow line matching esports button aesthetic
-                drawLine(
-                    color = Color.Black.copy(alpha = 0.22f),
-                    start = Offset(0f, size.height - 1.dp.toPx()),
-                    end = Offset(size.width, size.height - 1.dp.toPx()),
-                    strokeWidth = 2.dp.toPx()
-                )
+            .background(gradient)
+            .drawWithCache {
+                val topHighlight = Color.White.copy(alpha = 0.36f)
+                val botShadow = Color.Black.copy(alpha = 0.24f)
+                val stroke = 1.5.dp.toPx()
+                val bevelEndX = size.width - (size.height * 0.22f)
+                onDrawBehind {
+                    drawLine(
+                        color = topHighlight,
+                        start = Offset(0f, 0.75.dp.toPx()),
+                        end = Offset(bevelEndX, 0.75.dp.toPx()),
+                        strokeWidth = stroke
+                    )
+                    drawLine(
+                        color = botShadow,
+                        start = Offset(0f, size.height - 0.75.dp.toPx()),
+                        end = Offset(size.width, size.height - 0.75.dp.toPx()),
+                        strokeWidth = stroke
+                    )
+                }
             }
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -777,7 +800,8 @@ private fun ChamferedActionButton(
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.5.sp,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
