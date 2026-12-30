@@ -18,9 +18,14 @@ import com.tournaments.velorix.data.VelorixCrashReporter
 import com.tournaments.velorix.data.VelorixNotificationHelper
 import com.tournaments.velorix.fcm.VelorixFcmManager
 import com.tournaments.velorix.ui.components.WinnerCelebrationDialog
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
+import com.tournaments.velorix.ui.components.ios.Ios26LiquidGlassAlert
+import com.tournaments.velorix.ui.components.ios.IosAlertAction
+import com.tournaments.velorix.ui.components.ios.IosAlertActionRole
+import com.tournaments.velorix.ui.components.ios.IosDynamicIslandPill
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.content.ClipData
@@ -97,7 +102,6 @@ import com.tournaments.velorix.ui.components.AccountAlertModal
 import com.tournaments.velorix.ui.components.AccountSanctionCardOverlay
 import com.tournaments.velorix.ui.components.AdminFloatingBanner
 import com.tournaments.velorix.ui.components.BitChordAccountPopup
-import com.tournaments.velorix.ui.components.ConnectivityStatusBanner
 import com.tournaments.velorix.ui.components.InAppAlertData
 import com.tournaments.velorix.ui.components.InAppNotificationOverlay
 import com.tournaments.velorix.ui.components.LeaderboardSheet
@@ -438,46 +442,49 @@ private fun VelorixRootApp(
             "VRX-$hash"
         }
         val displayBody = if (isDebugBuild) {
-            trace
+            "A debug crash trace was captured on the previous launch."
         } else {
             "VeloRix recovered from an unexpected interruption on the previous launch. No match slots or wallet funds were altered.\n\nIf this happens again, share reference code $refCode with support."
         }
-        AlertDialog(
+        Ios26LiquidGlassAlert(
+            visible = true,
+            title = if (isDebugBuild) "Previous Crash Log" else "Recovered From Error",
+            message = displayBody,
             onDismissRequest = {
                 VelorixCrashReporter.clearLastCrash(context)
                 lastCrashReport = null
             },
-            title = { Text(if (isDebugBuild) "Previous Crash Log" else "Recovered From Error") },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(
-                        text = displayBody,
-                        fontFamily = if (isDebugBuild) FontFamily.Monospace else null,
-                        fontSize = if (isDebugBuild) 11.sp else 13.5.sp
-                    )
+            content = if (isDebugBuild) {
+                {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Text(
+                            text = trace,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(
+            } else null,
+            actions = listOf(
+                IosAlertAction(
+                    label = "Dismiss",
+                    role = IosAlertActionRole.DEFAULT,
+                    onClick = {
+                        VelorixCrashReporter.clearLastCrash(context)
+                        lastCrashReport = null
+                    }
+                ),
+                IosAlertAction(
+                    label = if (isDebugBuild) "Copy Log" else "Copy Ref",
+                    role = IosAlertActionRole.PRIMARY,
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         val clipText = if (isDebugBuild) trace else "VeloRix Error Ref: $refCode (v${BuildConfig.VERSION_NAME})"
                         cm?.setPrimaryClip(ClipData.newPlainText(if (isDebugBuild) "Velorix Crash Log" else "Velorix Error Ref", clipText))
                     }
-                ) {
-                    Text(if (isDebugBuild) "Copy Log" else "Copy Ref")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        VelorixCrashReporter.clearLastCrash(context)
-                        lastCrashReport = null
-                    }
-                ) {
-                    Text("Dismiss")
-                }
-            }
+                )
+            )
         )
     }
 }
@@ -1260,6 +1267,10 @@ private fun VelorixAuthenticatedShell(
                                                         onOpenMissionsDirective = { showMissionsDirective = true },
                                                         onOpenLeaderboard = { showLeaderboardSheet = true },
                                                         deviceIntegrity = deviceIntegrity,
+                                                        onRefresh = {
+                                                            vm.syncTournamentHistory()
+                                                            vm.refreshDeviceIntegrity(context)
+                                                        },
                                                         onToast = showUiToast
                                                     )
 
@@ -1435,9 +1446,14 @@ private fun VelorixAuthenticatedShell(
                 }
             }
 
-            // Top Overlay Stack: Debounced Offline Banner + Minimal Dark Glass In-App Notification Popup
-            ConnectivityStatusBanner(
-                isOffline = isOffline,
+            // Top Overlay Stack: iOS Dynamic Island Offline Pill + Minimal Dark Glass In-App Notification Popup
+            IosDynamicIslandPill(
+                visible = isOffline && adminPushState.activePriority == AdminPushPriority.NONE,
+                title = "No Internet Connection",
+                subtitle = "Showing cached schedule until back online",
+                accentColor = Color(0xFFF59E0B),
+                icon = Icons.Rounded.WifiOff,
+                autoDismissMs = 0L,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
             InAppNotificationOverlay(

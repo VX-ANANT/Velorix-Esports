@@ -39,7 +39,9 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.AlertDialog
+import com.tournaments.velorix.ui.components.ios.Ios26LiquidGlassAlert
+import com.tournaments.velorix.ui.components.ios.IosAlertAction
+import com.tournaments.velorix.ui.components.ios.IosAlertActionRole
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -1606,8 +1608,8 @@ fun ProfileAndTicketsScreen(
         if (localPreviewGate != SituationPreviewType.NONE) {
             SituationGateOverlay(
                 type = localPreviewGate,
-                reason = "Local UI preview active. Tap Dismiss Preview below to return.",
-                primaryButtonLabel = "Dismiss Preview",
+                reason = "Local UI preview active. Tap Dismiss below to return.",
+                primaryButtonLabel = "Dismiss",
                 profile = profile,
                 avatarSelection = avatarSelection,
                 fallbackPhotoUrl = photoUrl,
@@ -1616,24 +1618,27 @@ fun ProfileAndTicketsScreen(
         }
     }
 
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete VeloRix Account?") },
-            text = { Text("This permanently erases your VeloRix profile data and signs you out in accordance with the India DPDP Act 2023.") },
-            confirmButton = {
-                TextButton(onClick = {
+    Ios26LiquidGlassAlert(
+        visible = showDeleteConfirm,
+        title = "Delete VeloRix Account?",
+        message = "This permanently erases your VeloRix profile data and signs you out in accordance with the India DPDP Act 2023.",
+        actions = listOf(
+            IosAlertAction(
+                label = "Cancel",
+                role = IosAlertActionRole.DEFAULT,
+                onClick = { showDeleteConfirm = false }
+            ),
+            IosAlertAction(
+                label = "Delete",
+                role = IosAlertActionRole.DESTRUCTIVE,
+                onClick = {
                     showDeleteConfirm = false
                     onDeleteAccount()
-                }) {
-                    Text("Delete", color = VelorixCrimson, fontWeight = FontWeight.Bold)
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
-            }
-        )
-    }
+            )
+        ),
+        onDismissRequest = { showDeleteConfirm = false }
+    )
 }
 
 @Composable

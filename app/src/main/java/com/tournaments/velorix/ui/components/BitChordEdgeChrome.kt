@@ -62,14 +62,12 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.drawBehind
+import com.tournaments.velorix.ui.components.ios.IosLiquidGlassSwitch
 import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
- * Exact 1:1 BitChord `IosSwitch.kt` replica:
- * - Active track: `#22C55E` (iOS green)
- * - Inactive track: `#3F3F46` (dark gray) / `#CBD5E1` (light mode)
- * - White circular thumb with smooth spring slide + subtle drop shadow
- * - Enforces a minimum `48.dp` touch target for accessibility.
+ * Compatibility wrapper delegating to [IosLiquidGlassSwitch] so every existing
+ * settings switch gains the 58x28.dp expanding translucent pill thumb & drag-to-toggle physics.
  */
 @Composable
 fun BitChordIosSwitch(
@@ -79,72 +77,14 @@ fun BitChordIosSwitch(
     enabled: Boolean = true,
     testTag: String? = null
 ) {
-    val view = LocalView.current
-    val density = LocalDensity.current
-    val isDark = LocalVelorixDarkTheme.current
-    val reduceMotion = LocalVelorixReduceAnimation.current
-    val activeTrack = Color(0xFF22C55E)
-    val inactiveTrack = if (isDark) Color(0xFF3F3F46) else Color(0xFFCBD5E1)
-
-    val trackColorState = animateColorAsState(
-        targetValue = when {
-            !enabled && checked -> activeTrack.copy(alpha = 0.45f)
-            !enabled -> inactiveTrack.copy(alpha = 0.45f)
-            checked -> activeTrack
-            else -> inactiveTrack
-        },
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = if (reduceMotion) 1800f else 620f),
-        label = "bitchord_ios_switch_track"
+    IosLiquidGlassSwitch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        activeColor = Color(0xFF22C55E),
+        testTag = testTag
     )
-    val travelStartPx = remember(density) { with(density) { 2.dp.toPx() } }
-    val travelEndPx = remember(density) { with(density) { 22.dp.toPx() } }
-    val thumbPxState = animateFloatAsState(
-        targetValue = if (checked) travelEndPx else travelStartPx,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = if (reduceMotion) 1800f else 720f),
-        label = "bitchord_ios_switch_thumb"
-    )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .semantics {
-                role = Role.Switch
-                toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
-            }
-            .clickable(
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = null
-            ) {
-                VelorixUtils.performTactileTick(view)
-                onCheckedChange(!checked)
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 50.dp, height = 30.dp)
-                .clip(RoundedCornerShape(50))
-                .drawBehind { drawRect(trackColorState.value) },
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .graphicsLayer { translationX = thumbPxState.value }
-                    .size(26.dp)
-                    .shadow(
-                        elevation = 3.dp,
-                        shape = CircleShape,
-                        ambientColor = Color.Black.copy(alpha = 0.25f),
-                        spotColor = Color.Black.copy(alpha = 0.28f)
-                    )
-                    .clip(CircleShape)
-                    .background(if (enabled) Color.White else Color.White.copy(alpha = 0.75f))
-            )
-        }
-    }
 }
 
 /**

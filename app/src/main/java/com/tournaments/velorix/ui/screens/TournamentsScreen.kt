@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +95,8 @@ import com.tournaments.velorix.ui.components.SettledMatchCard
 import com.tournaments.velorix.ui.components.SpecialMatchTagPill
 import com.tournaments.velorix.ui.components.VelorixSlidingTabs
 import com.tournaments.velorix.ui.components.VelorixTextsRevealLine
+import com.tournaments.velorix.ui.components.ios.IosLiquidGlassCircleButton
+import com.tournaments.velorix.ui.components.ios.IosPullToRefreshBox
 import com.tournaments.velorix.ui.components.tournamentArchiveShortCode
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
 import com.tournaments.velorix.ui.theme.InterFont
@@ -101,6 +104,8 @@ import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixBlack
 import com.tournaments.velorix.ui.theme.VelorixCyan
 import com.tournaments.velorix.ui.theme.VelorixMint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class MyMatchesTab(val label: String) {
     UPCOMING("Upcoming"),
@@ -131,6 +136,19 @@ fun TournamentsScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val refreshScope = rememberCoroutineScope()
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    val triggerRefresh: () -> Unit = {
+        if (!isRefreshing) {
+            isRefreshing = true
+            onSyncHistory()
+            refreshScope.launch {
+                delay(650L)
+                isRefreshing = false
+            }
+        }
+    }
 
     var showHistoryScreen by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(MyMatchesTab.UPCOMING) }
@@ -142,7 +160,7 @@ fun TournamentsScreen(
     var matchesRevealSettled by remember { mutableStateOf(matchesDataReady) }
     LaunchedEffect(matchesDataReady) {
         if (matchesDataReady && !matchesRevealSettled) {
-            kotlinx.coroutines.delay(460L)
+            delay(460L)
             matchesRevealSettled = true
         }
     }
@@ -227,6 +245,12 @@ fun TournamentsScreen(
             .background(bgCanvas)
             .testTag("tournaments_screen")
     ) {
+        IosPullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = triggerRefresh,
+            indicatorPaddingTop = statusBarTop + 8.dp,
+            modifier = Modifier.fillMaxSize()
+        ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = statusBarTop + 16.dp, bottom = 168.dp)
@@ -267,28 +291,22 @@ fun TournamentsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            color = surfacePill,
-                            shape = CircleShape,
-                            border = BorderStroke(0.5.dp, hairlineBorder),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    VelorixUtils.performTactileTick(view)
-                                    onOpenLeaderboard()
-                                }
-                                .testTag("matches_leaderboard_button")
+                        IosLiquidGlassCircleButton(
+                            onClick = {
+                                VelorixUtils.performTactileTick(view)
+                                onOpenLeaderboard()
+                            },
+                            contentDescription = "Leaderboard",
+                            size = 38.dp,
+                            tint = surfacePill,
+                            testTag = "matches_leaderboard_button"
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Leaderboard,
-                                    contentDescription = "Leaderboard",
-                                    tint = MatchesGold,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Leaderboard,
+                                contentDescription = "Leaderboard",
+                                tint = MatchesGold,
+                                modifier = Modifier.size(17.dp)
+                            )
                         }
 
                         Surface(
@@ -637,6 +655,7 @@ fun TournamentsScreen(
                     )
                 }
             }
+        }
         }
 
         // Direct 1-Tap Official Match Pass Modal

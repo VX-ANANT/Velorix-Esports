@@ -64,7 +64,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Key
@@ -73,6 +75,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.MoreVert
@@ -1811,46 +1814,35 @@ fun TournamentDetailsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
-                            .surfaceLiquidGlass(
-                                backdrop = detailBackdrop,
-                                shape = CircleShape,
-                                surfaceTint = if (alertArmed) {
-                                    if (useLightBarInk) Color(0x400A2E38) else Color(0xE6ECFEFF)
-                                } else {
-                                    topBarGlassTint
-                                },
-                                blurRadiusDp = 8f,
-                                lensHeightDp = 14f,
-                                lensAmountDp = 16f,
-                                resolutionScale = 0.5f,
-                                accentRimColor = if (alertArmed) VelorixArenaAccents.Cyan.copy(alpha = 0.45f) else topBarAccentRim
-                            )
-                            .clickable {
-                                VelorixUtils.performTactileTick(view)
-                                val next = !alertArmed
-                                alertArmed = next
-                                prefs.edit().putBoolean("match_alert_${tournament.id}", next).apply()
-                                if (next) {
-                                    onTriggerAlertBanner(
-                                        InAppAlertData(
-                                            id = "armed_${tournament.id}_${System.currentTimeMillis()}",
-                                            title = "Match Alert Armed • ${tournament.title}",
-                                            body = "Instant alert enabled when Room ID & Password publish.",
-                                            actionLabel = "Vault",
-                                            actionRoute = "TOURNAMENT:${tournament.id}"
-                                        )
+                    com.tournaments.velorix.ui.components.ios.IosLiquidGlassCircleButton(
+                        onClick = {
+                            VelorixUtils.performTactileTick(view)
+                            val next = !alertArmed
+                            alertArmed = next
+                            prefs.edit().putBoolean("match_alert_${tournament.id}", next).apply()
+                            if (next) {
+                                onTriggerAlertBanner(
+                                    InAppAlertData(
+                                        id = "armed_${tournament.id}_${System.currentTimeMillis()}",
+                                        title = "Match Alert Armed • ${tournament.title}",
+                                        body = "Instant alert enabled when Room ID & Password publish.",
+                                        actionLabel = "Vault",
+                                        actionRoute = "TOURNAMENT:${tournament.id}"
                                     )
-                                    onToast("Match alert enabled for ${tournament.title}!")
-                                } else {
-                                    onToast("Match alert muted for ${tournament.title}.")
-                                }
+                                )
+                                onToast("Match alert enabled for ${tournament.title}!")
+                            } else {
+                                onToast("Match alert muted for ${tournament.title}.")
                             }
-                            .testTag("detail_match_alert_bell"),
-                        contentAlignment = Alignment.Center
+                        },
+                        contentDescription = if (alertArmed) "Mute Match Alert" else "Enable Match Alert",
+                        size = 40.dp,
+                        tint = if (alertArmed) {
+                            if (useLightBarInk) Color(0x550A2E38) else Color(0xE6ECFEFF)
+                        } else {
+                            topBarGlassTint
+                        },
+                        testTag = "detail_match_alert_bell"
                     ) {
                         VelorixIconSwap(
                             showSecond = alertArmed,
@@ -1873,33 +1865,86 @@ fun TournamentDetailsScreen(
                         )
                     }
 
-                    // BitChord context menu trigger (⋮) — real refracting liquid glass
-                    Box(
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
-                            .surfaceLiquidGlass(
-                                backdrop = detailBackdrop,
-                                shape = CircleShape,
-                                surfaceTint = topBarGlassTint,
-                                blurRadiusDp = 8f,
-                                lensHeightDp = 14f,
-                                lensAmountDp = 16f,
-                                resolutionScale = 0.5f,
-                                accentRimColor = topBarAccentRim,
-                            )
-                            .clickable {
+                    // Overflow menu trigger (⋮) — opens crisp IosPopoverMenu
+                    var showOverflowPopover by remember { mutableStateOf(false) }
+                    Box {
+                        com.tournaments.velorix.ui.components.ios.IosLiquidGlassCircleButton(
+                            onClick = {
                                 VelorixUtils.performTactileTick(view)
-                                showContextMenu = true
-                            }
-                            .testTag("detail_more_menu_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
+                                showOverflowPopover = true
+                            },
                             contentDescription = "More match actions",
-                            tint = topBarIconInk,
-                            modifier = Modifier.size(18.dp)
+                            size = 40.dp,
+                            tint = topBarGlassTint,
+                            testTag = "detail_more_menu_button"
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = "More match actions",
+                                tint = topBarIconInk,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        val popoverOffsetY = with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }
+                        com.tournaments.velorix.ui.components.ios.IosPopoverMenu(
+                            expanded = showOverflowPopover,
+                            onDismissRequest = { showOverflowPopover = false },
+                            alignment = Alignment.TopEnd,
+                            offset = androidx.compose.ui.unit.IntOffset(0, popoverOffsetY),
+                            items = listOf(
+                                com.tournaments.velorix.ui.components.ios.IosPopoverMenuItem(
+                                    label = if (alreadyJoined) "Match Pass" else "Join Match",
+                                    icon = Icons.Default.ConfirmationNumber,
+                                    testTag = "popover_primary_lobby",
+                                    onClick = {
+                                        if (alreadyJoined) showMatchPassModal = true
+                                        else if (isAccountSuspended) onToast("Joining matches is locked while suspended.")
+                                        else {
+                                            preferredJoinSlot = firstAvailableSlot
+                                            showJoinModal = true
+                                        }
+                                    }
+                                ),
+                                com.tournaments.velorix.ui.components.ios.IosPopoverMenuItem(
+                                    label = if (isSaved) "Remove Saved" else "Save Match",
+                                    icon = Icons.Default.Bookmark,
+                                    testTag = "popover_toggle_save",
+                                    onClick = {
+                                        val next = !isSaved
+                                        isSaved = next
+                                        prefs.edit().putBoolean("saved_match_${tournament.id}", next).apply()
+                                        onToast(if (next) "Saved ${tournament.title}." else "Removed from saved matches.")
+                                    }
+                                ),
+                                com.tournaments.velorix.ui.components.ios.IosPopoverMenuItem(
+                                    label = "Copy Code #$shortCode",
+                                    icon = Icons.Default.ContentCopy,
+                                    testTag = "popover_copy_code",
+                                    onClick = {
+                                        VelorixUtils.copyToClipboard(context, "Tournament Code", shortCode)
+                                        onToast("Match code #$shortCode copied!")
+                                    }
+                                ),
+                                com.tournaments.velorix.ui.components.ios.IosPopoverMenuItem(
+                                    label = "Share Match",
+                                    icon = Icons.Default.Share,
+                                    testTag = "popover_share_match",
+                                    onClick = {
+                                        VelorixUtils.shareText(
+                                            context = context,
+                                            subject = "${tournament.title} • VeloRix Esports",
+                                            text = "Join ${tournament.title} (${tournament.game}) on VeloRix!\nPrize Pool: ₹${tournament.prizePool.toInt()}\nCode: #$shortCode\nSlots: ${tournament.filledSlots}/${tournament.maxSlots}"
+                                        )
+                                    }
+                                ),
+                                com.tournaments.velorix.ui.components.ios.IosPopoverMenuItem(
+                                    label = "All Match Actions",
+                                    icon = Icons.Rounded.MoreVert,
+                                    testTag = "popover_full_menu",
+                                    onClick = { showContextMenu = true }
+                                )
+                            )
                         )
                     }
                 }

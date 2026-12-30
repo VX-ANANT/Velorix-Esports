@@ -330,10 +330,10 @@ fun TournamentArenaCard(
         Modifier
     }
 
-    Surface(
-        color = tokens.bgBase,
+    com.tournaments.velorix.ui.components.ios.IosRefinedCardSurface(
         shape = shape,
-        border = BorderStroke(0.8.dp, tokens.panelBorder),
+        ambientTint = tokens.accentTint,
+        borderWidth = 0.7.dp,
         modifier = modifier
             .fillMaxWidth()
             .then(containerSharedModifier)

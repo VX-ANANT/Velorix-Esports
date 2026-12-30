@@ -145,6 +145,7 @@ fun TournamentContextMenu(
     }
 
     val p = alpha.value.coerceIn(0f, 1f)
+    val liftScale = 0.96f + 0.07f * p
     val menuShape = remember {
         ContinuousCornerShape(
             topStart = CornerSize(28.dp),
@@ -153,37 +154,47 @@ fun TournamentContextMenu(
             bottomStart = CornerSize(28.dp)
         )
     }
+    val peekShape = remember {
+        ContinuousCornerShape(
+            topStart = CornerSize(20.dp),
+            topEnd = CornerSize(20.dp),
+            bottomEnd = CornerSize(20.dp),
+            bottomStart = CornerSize(20.dp)
+        )
+    }
 
     val isDark = com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme.current
     val solidFallback = reduceBlur || disableBlend
     val baseSurfaceColor = if (isDark) {
-        if (solidFallback) Color(0xFF16161A) else bgBase.copy(alpha = 0.90f)
+        if (solidFallback) Color(0xFF16161A) else bgBase.copy(alpha = 0.92f)
     } else {
-        if (solidFallback) Color(0xFFFDFDFF) else Color(0xFFFDFDFF).copy(alpha = 0.94f)
+        if (solidFallback) Color(0xFFFDFDFF) else Color(0xFFFDFDFF).copy(alpha = 0.95f)
     }
     val borderColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
     val topDivider = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
     val groupDivider = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
+    val peekTitleInk = if (isDark) Color.White else Color(0xFF0F172A)
+    val peekMetaInk = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
 
-    // Render crisp frosted surface without recursively sampling detailHazeState during overlay blur
-    // to prevent Android 14–16 / HyperOS RenderNode crashes when tapping the ⋮ menu.
+    // Render crisp frosted surface with static soft scrim (zero per-frame RenderEffect blur thrash,
+    // safe on Android 14–16 / HyperOS & low-end GPUs).
     val containerGlass = Modifier
         .clip(menuShape)
         .background(baseSurfaceColor)
         .background(
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (isDark) 0.07f else 0.55f),
+                    Color.White.copy(alpha = if (isDark) 0.08f else 0.62f),
                     Color.Transparent
                 )
             )
         )
-        .border(1.dp, borderColor, menuShape)
+        .border(0.6.dp, borderColor, menuShape)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = (if (isDark) 0.48f else 0.28f) * p))
+            .background(Color.Black.copy(alpha = (if (isDark) 0.56f else 0.34f) * p))
             .clickable(
                 enabled = visible,
                 interactionSource = remember { MutableInteractionSource() },
@@ -198,36 +209,101 @@ fun TournamentContextMenu(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 58.dp, end = 14.dp, bottom = 24.dp)
-                .fillMaxWidth(0.72f)
-                .widthIn(max = 290.dp)
-                .graphicsLayer {
-                    transformOrigin = TransformOrigin(0.92f, 0.0f)
-                    scaleX = scale.value
-                    scaleY = scale.value
-                    this.alpha = p
-                }
-                .shadow(
-                    elevation = 24.dp,
-                    shape = menuShape,
-                    ambientColor = Color.Black.copy(alpha = 0.55f),
-                    spotColor = Color.Black.copy(alpha = 0.60f)
-                )
-                .then(containerGlass)
-                .clickable(
-                    enabled = visible,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { /* consume taps inside menu */ }
-                .verticalScroll(rememberScrollState())
-                .testTag("tournament_context_menu_card")
+                .padding(top = 56.dp, end = 14.dp, bottom = 24.dp)
+                .fillMaxWidth(0.76f)
+                .widthIn(max = 304.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top 3-Icon Quick Action Row
-            Row(
+            // Apple Music-style lifted held peek preview card (1.03f scale in graphicsLayer)
+            com.tournaments.velorix.ui.components.ios.IosRefinedCardSurface(
+                shape = peekShape,
+                ambientTint = bgBase,
+                borderWidth = 0.6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 14.dp, horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.88f, 0.5f)
+                        scaleX = liftScale
+                        scaleY = liftScale
+                        this.alpha = p
+                    }
+                    .shadow(
+                        elevation = 20.dp,
+                        shape = peekShape,
+                        ambientColor = Color.Black.copy(alpha = 0.45f),
+                        spotColor = Color.Black.copy(alpha = 0.50f)
+                    )
+                    .clickable(
+                        enabled = visible,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { /* consume taps inside peek card */ }
+                    .testTag("tournament_context_peek_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "#$shortCode  •  ${tournament.game.uppercase()}  •  ${tournament.format.uppercase()}",
+                        color = peekMetaInk,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.45.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = tournament.title,
+                        color = peekTitleInk,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Slots ${tournament.filledSlots}/${tournament.maxSlots}  •  ${if (tournament.entryFee <= 0.0) "FREE" else VelorixUtils.formatVt(tournament.entryFee)}",
+                        color = peekMetaInk,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.92f, 0.0f)
+                        scaleX = scale.value
+                        scaleY = scale.value
+                        this.alpha = p
+                    }
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = menuShape,
+                        ambientColor = Color.Black.copy(alpha = 0.55f),
+                        spotColor = Color.Black.copy(alpha = 0.60f)
+                    )
+                    .then(containerGlass)
+                    .clickable(
+                        enabled = visible,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { /* consume taps inside menu */ }
+                    .verticalScroll(rememberScrollState())
+                    .testTag("tournament_context_menu_card")
+            ) {
+                // Top 3-Icon Quick Action Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 14.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
             ) {
                 QuickIconStripItem(
                     icon = if (isSaved) Icons.Rounded.Star else Icons.Rounded.StarOutline,
@@ -378,6 +454,7 @@ fun TournamentContextMenu(
             )
 
             Spacer(Modifier.height(6.dp))
+            }
         }
     }
 }

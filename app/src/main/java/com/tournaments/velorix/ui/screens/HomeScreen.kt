@@ -122,6 +122,8 @@ import com.tournaments.velorix.ui.components.velorixPressSpringScale
 import com.tournaments.velorix.ui.components.velorixShimmerSweep
 import com.tournaments.velorix.ui.components.velorixStaggeredEntrance
 import com.tournaments.velorix.ui.components.velorixStatusBarTopPadding
+import com.tournaments.velorix.ui.components.ios.IosOfflineStateView
+import com.tournaments.velorix.ui.components.ios.IosPullToRefreshBox
 import com.tournaments.velorix.ui.theme.LocalVelorixDarkTheme
 import com.tournaments.velorix.ui.theme.VelorixAmber
 import com.tournaments.velorix.ui.theme.VelorixBlack
@@ -132,6 +134,8 @@ import com.tournaments.velorix.ui.theme.VelorixRoyalBlue
 import com.tournaments.velorix.ui.theme.VelorixRoyalBlueBright
 import com.tournaments.velorix.ui.theme.VelorixTextMuted
 import com.tournaments.velorix.ui.theme.VelorixTextSecondary
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -165,16 +169,30 @@ fun HomeScreen(
     onOpenMissionsDirective: () -> Unit = onOpenGenesisGift,
     onOpenLeaderboard: () -> Unit = {},
     deviceIntegrity: VelorixUtils.DeviceIntegrityStatus = VelorixUtils.DeviceIntegrityStatus(),
+    onRefresh: () -> Unit = {},
     onToast: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val refreshScope = androidx.compose.runtime.rememberCoroutineScope()
+    var isRefreshing by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("ALL") }
     var selectedFeeFilter by remember { mutableStateOf("All Fees") }
     var selectedSort by remember { mutableStateOf("Soonest") }
     var showFilterBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var integrityBannerDismissed by remember { mutableStateOf(false) }
+
+    val triggerRefresh: () -> Unit = {
+        if (!isRefreshing) {
+            isRefreshing = true
+            onRefresh()
+            refreshScope.launch {
+                kotlinx.coroutines.delay(650L)
+                isRefreshing = false
+            }
+        }
+    }
 
     val homeDataReady = hasLoadedTournaments || tournaments.isNotEmpty()
     var homeRevealSettled by remember { mutableStateOf(homeDataReady) }
@@ -276,6 +294,12 @@ fun HomeScreen(
         val metrics = rememberVelorixDisplayMetrics(maxWidth)
         val gutter = metrics.gutter
 
+        IosPullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = triggerRefresh,
+            indicatorPaddingTop = statusBarTop + 8.dp,
+            modifier = Modifier.fillMaxSize()
+        ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -1104,6 +1128,13 @@ fun HomeScreen(
                         }
                     ) {
                         if (filteredTournaments.isEmpty()) {
+                            if (isOffline) {
+                                IosOfflineStateView(
+                                    onRetry = triggerRefresh,
+                                    compact = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
                             VelorixInteractiveEmptyState(
                                 variant = VelorixEmptyVariant.ARENA_LOBBIES,
                                 title = if (hasAnyFilter) "No matching tournaments" else "Next season lobbies opening soon",
@@ -1126,6 +1157,7 @@ fun HomeScreen(
                                     null
                                 }
                             )
+                            }
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 filteredTournaments.take(4).forEach { tournament ->
@@ -1178,6 +1210,7 @@ fun HomeScreen(
                     }
                 }
             }
+        }
         }
     }
 }
