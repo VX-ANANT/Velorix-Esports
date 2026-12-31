@@ -246,16 +246,12 @@ service cloud.firestore {
     }
 
     function isValidJoinFeeDeductionDocs(existing, incoming, tid) {
-      let oldBal = numOrZero(existing, 'balance');
-      let oldWin = numOrZero(existing, 'winningBalance');
-      let oldBonus = numOrZero(existing, 'bonusBalance');
-      let oldMatches = numOrZero(existing, 'matchesPlayed');
       let tData = get(/databases/$(database)/documents/tournaments/$(tid)).data;
       let pData = getAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)).data;
       let expFee = expectedJoinFee(tData, pData);
-      let balDiff = oldBal - incoming.balance;
-      let winDiff = oldWin - incoming.winningBalance;
-      let bonusDiff = oldBonus - incoming.bonusBalance;
+      let balDiff = numOrZero(existing, 'balance') - incoming.balance;
+      let winDiff = numOrZero(existing, 'winningBalance') - incoming.winningBalance;
+      let bonusDiff = numOrZero(existing, 'bonusBalance') - incoming.bonusBalance;
       return !exists(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
         existsAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
         tData.status == 'UPCOMING' &&
@@ -264,12 +260,12 @@ service cloud.firestore {
           existing.get('ageVerified', false) == true &&
           existing.get('legalConsentAccepted', false) == true
         )) &&
-        incoming.balance is number && incoming.balance >= 0 && incoming.balance <= oldBal &&
-        incoming.winningBalance is number && incoming.winningBalance >= 0 && incoming.winningBalance <= oldWin &&
-        incoming.bonusBalance is number && incoming.bonusBalance >= 0 && incoming.bonusBalance <= oldBonus &&
+        incoming.balance is number && incoming.balance >= 0 && incoming.balance <= numOrZero(existing, 'balance') &&
+        incoming.winningBalance is number && incoming.winningBalance >= 0 && incoming.winningBalance <= numOrZero(existing, 'winningBalance') &&
+        incoming.bonusBalance is number && incoming.bonusBalance >= 0 && incoming.bonusBalance <= numOrZero(existing, 'bonusBalance') &&
         bonusDiff <= (expFee * 0.20) + 0.01 &&
         math.abs((balDiff + winDiff + bonusDiff) - expFee) <= 0.01 &&
-        incoming.matchesPlayed is int && incoming.matchesPlayed == oldMatches + 1 &&
+        incoming.matchesPlayed is int && incoming.matchesPlayed == numOrZero(existing, 'matchesPlayed') + 1 &&
         isOptionalString(incoming, 'inGameName', 40) &&
         isOptionalString(incoming, 'freeFireId', 32);
     }
@@ -287,41 +283,38 @@ service cloud.firestore {
     }
 
     function isValidLeaveRefundDocs(existing, incoming, tid) {
-      let oldBal = numOrZero(existing, 'balance');
-      let oldWin = numOrZero(existing, 'winningBalance');
-      let oldBonus = numOrZero(existing, 'bonusBalance');
-      let oldMatches = numOrZero(existing, 'matchesPlayed');
       let tData = get(/databases/$(database)/documents/tournaments/$(tid)).data;
       let pData = get(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)).data;
       let maxRefund = expectedJoinFee(tData, pData);
       let hasBuckets = ('depositUsed' in pData || 'winningUsed' in pData || 'bonusUsed' in pData);
-      let depRefund = numOrZero(pData, 'depositUsed');
-      let winRefund = numOrZero(pData, 'winningUsed');
-      let bonRefund = numOrZero(pData, 'bonusUsed');
-      let legacyFee = numOrZero(pData, 'feePaid');
+      let depDiff = incoming.balance - numOrZero(existing, 'balance');
+      let winDiff = incoming.winningBalance - numOrZero(existing, 'winningBalance');
+      let bonDiff = incoming.bonusBalance - numOrZero(existing, 'bonusBalance');
       return exists(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
         !existsAfter(/databases/$(database)/documents/tournaments/$(tid)/participants/$(request.auth.uid)) &&
         isBeforeLeaveCutoff(tData) &&
         pData.get('paymentStatus', '') != 'REFUNDED' &&
         pData.get('paid', false) == true &&
-        incoming.balance is number && incoming.balance >= oldBal &&
-        incoming.winningBalance is number && incoming.winningBalance >= oldWin &&
-        incoming.bonusBalance is number && incoming.bonusBalance >= oldBonus &&
-        incoming.matchesPlayed is int && incoming.matchesPlayed == (oldMatches > 0 ? oldMatches - 1 : 0) &&
+        incoming.balance is number && depDiff >= 0 &&
+        incoming.winningBalance is number && winDiff >= 0 &&
+        incoming.bonusBalance is number && bonDiff >= 0 &&
+        incoming.matchesPlayed is int &&
+        incoming.matchesPlayed == (numOrZero(existing, 'matchesPlayed') > 0 ? numOrZero(existing, 'matchesPlayed') - 1 : 0) &&
         (
           (
             hasBuckets &&
-            (depRefund + winRefund + bonRefund) <= maxRefund + 0.01 &&
-            math.abs((incoming.balance - oldBal) - depRefund) <= 0.01 &&
-            math.abs((incoming.winningBalance - oldWin) - winRefund) <= 0.01 &&
-            math.abs((incoming.bonusBalance - oldBonus) - bonRefund) <= 0.01
+            (numOrZero(pData, 'depositUsed') + numOrZero(pData, 'winningUsed') + numOrZero(pData, 'bonusUsed')) <= maxRefund + 0.01 &&
+            math.abs(depDiff - numOrZero(pData, 'depositUsed')) <= 0.01 &&
+            math.abs(winDiff - numOrZero(pData, 'winningUsed')) <= 0.01 &&
+            math.abs(bonDiff - numOrZero(pData, 'bonusUsed')) <= 0.01
           ) ||
           (
             !hasBuckets &&
-            legacyFee >= 0 && legacyFee <= maxRefund + 0.01 &&
-            (incoming.balance - oldBal) <= legacyFee + 0.01 &&
-            incoming.winningBalance == oldWin &&
-            incoming.bonusBalance == oldBonus
+            numOrZero(pData, 'feePaid') >= 0 &&
+            numOrZero(pData, 'feePaid') <= maxRefund + 0.01 &&
+            depDiff <= numOrZero(pData, 'feePaid') + 0.01 &&
+            winDiff == 0 &&
+            bonDiff == 0
           )
         );
     }
@@ -592,23 +585,6 @@ service cloud.firestore {
         isOptionalString(data, 'adminReply', 1500) &&
         isServerTimestamp(data.createdAt) &&
         isServerTimestamp(data.updatedAt);
-    }
-
-    function isValidTournament(data) {
-      return data.keys().hasAll([
-          'title', 'game', 'format', 'entryFee', 'prizePool', 'maxSlots', 'filledSlots', 'status', 'createdAt', 'updatedAt'
-        ]) &&
-        isNonEmptyString(data.title, 100) &&
-        isNonEmptyString(data.game, 40) &&
-        isNonEmptyString(data.format, 40) &&
-        data.entryFee is number && data.entryFee >= 0 && data.entryFee <= 50000 &&
-        data.prizePool is number && data.prizePool >= 0 && data.prizePool <= 500000 &&
-        data.maxSlots is int && data.maxSlots >= 2 && data.maxSlots <= 100 &&
-        data.filledSlots is int && data.filledSlots >= 0 && data.filledSlots <= data.maxSlots &&
-        data.status in ['DRAFT', 'UPCOMING', 'LOBBY_LOCKED', 'LIVE_SCRIM', 'LIVE', 'VERIFICATION', 'COMPLETED', 'CANCELLED'] &&
-        (!('specialTag' in data) || data.specialTag in ['STANDARD', 'FREE_MATCH', 'MEGA_MATCH', 'SPECIAL_MATCH']) &&
-        isValidTimestamp(data.createdAt) &&
-        isValidTimestamp(data.updatedAt);
     }
 
     // Explicit admins roster lock (never client-writable on Android DB)
