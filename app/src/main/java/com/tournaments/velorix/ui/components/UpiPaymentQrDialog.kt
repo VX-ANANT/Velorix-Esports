@@ -126,7 +126,7 @@ fun UpiPaymentQrDialog(
         keyboardController?.hide()
     }
     var payMode by remember(order.id) { mutableStateOf(UpiPayMode.SCAN_QR) }
-    var universalSafeMode by remember(order.id) { mutableStateOf(true) }
+    var universalSafeMode by remember(order.id) { mutableStateOf(false) }
     var verifyPhase by remember(order.id) { mutableStateOf(VerifyPhase.IDLE) }
     var failureReason by remember(order.id) { mutableStateOf("") }
     var elapsedCheckSec by remember(order.id) { mutableIntStateOf(0) }
