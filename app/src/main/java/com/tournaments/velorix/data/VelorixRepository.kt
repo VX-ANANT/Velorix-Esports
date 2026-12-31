@@ -938,13 +938,17 @@ class VelorixRepository(context: Context) {
 
     suspend fun submitDepositUtr(orderId: String, utrNumber: String): Result<Unit> {
         try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val cleanOrderId = orderId.trim()
+        if (cleanOrderId.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Invalid deposit order ID."))
+        }
         val cleanUtr = utrNumber.trim()
         if (!cleanUtr.matches(Regex("^[0-9]{12}$"))) {
             return Result.failure(IllegalArgumentException("UTR must be an exact 12-digit number."))
         }
-        val path = "deposit_orders/$orderId"
+        val path = "deposit_orders/$cleanOrderId"
         return try {
-            db.collection("deposit_orders").document(orderId).update(
+            db.collection("deposit_orders").document(cleanOrderId).update(
                 mapOf(
                     "utrNumber" to cleanUtr,
                     "status" to "UTR_SUBMITTED",
@@ -962,9 +966,13 @@ class VelorixRepository(context: Context) {
 
     suspend fun cancelDepositOrder(orderId: String): Result<Unit> {
         try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "deposit_orders/$orderId"
+        val cleanOrderId = orderId.trim()
+        if (cleanOrderId.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Invalid deposit order ID."))
+        }
+        val path = "deposit_orders/$cleanOrderId"
         return try {
-            db.collection("deposit_orders").document(orderId).update(
+            db.collection("deposit_orders").document(cleanOrderId).update(
                 mapOf(
                     "status" to "CANCELLED",
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -981,9 +989,13 @@ class VelorixRepository(context: Context) {
 
     suspend fun checkDepositOrderStatus(orderId: String): Result<String> {
         try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
-        val path = "deposit_orders/$orderId"
+        val cleanOrderId = orderId.trim()
+        if (cleanOrderId.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Invalid deposit order ID."))
+        }
+        val path = "deposit_orders/$cleanOrderId"
         return try {
-            val snap = db.collection("deposit_orders").document(orderId).get().await()
+            val snap = db.collection("deposit_orders").document(cleanOrderId).get().await()
             val status = snap.getString("status") ?: "PENDING"
             Result.success(status)
         } catch (e: CancellationException) {
