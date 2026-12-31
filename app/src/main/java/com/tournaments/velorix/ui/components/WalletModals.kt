@@ -347,11 +347,45 @@ fun WithdrawWinningsBitChordModal(
                     .testTag("modal_withdraw_amount_input")
             )
 
+            val withdrawalTax = com.tournaments.velorix.data.computeWithdrawalTax(parsedAmount)
+            val withdrawalNet = com.tournaments.velorix.data.computeWithdrawalNetPayout(parsedAmount)
+
             Text(
                 text = "Min: VT 50  •  Max: VT 10,000  •  1 request per 10 min",
                 color = VelorixTextMuted,
                 fontSize = 12.sp
             )
+
+            Surface(
+                color = Color(0xFFF59E0B).copy(alpha = 0.12f),
+                shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
+                border = BorderStroke(0.5.dp, Color(0xFFF59E0B).copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("withdraw_tax_warning_banner")
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "5% withdrawal fee/tax applies to every payout",
+                        color = Color(0xFFFBBF24),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (parsedAmount >= 50.0) {
+                            "Withdraw ₹${String.format(java.util.Locale.US, "%.2f", parsedAmount)} → You receive ₹${String.format(java.util.Locale.US, "%.2f", withdrawalNet)} (₹${String.format(java.util.Locale.US, "%.2f", withdrawalTax)} fee deducted)."
+                        } else {
+                            "Example: Withdraw ₹100 → You receive ₹95.00 (₹5.00 fee deducted)."
+                        },
+                        color = VelorixTextSecondary,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
 
             Spacer(Modifier.height(4.dp))
 
@@ -389,7 +423,11 @@ fun WithdrawWinningsBitChordModal(
                         .testTag("withdraw_confirm_button")
                 ) {
                     Text(
-                        text = "Confirm Payout",
+                        text = if (parsedAmount >= 50.0) {
+                            "Confirm • Get ₹${String.format(java.util.Locale.US, "%.2f", withdrawalNet)}"
+                        } else {
+                            "Confirm Payout"
+                        },
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp)

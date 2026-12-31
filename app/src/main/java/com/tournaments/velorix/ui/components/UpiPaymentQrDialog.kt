@@ -259,6 +259,22 @@ fun UpiPaymentQrDialog(
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
+                    if (order.processingFee > 0.0) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Credit ${VelorixUtils.formatVt(order.baseAmount)} + ${VelorixUtils.formatInr(order.processingFee)} processing fee",
+                            color = Color(0xFFFBBF24),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Total includes flat ₹2.50 fee • Pay exact amount above",
+                            color = VelorixTextSecondary,
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

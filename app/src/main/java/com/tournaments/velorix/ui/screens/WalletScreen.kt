@@ -595,6 +595,43 @@ fun WalletScreen(
                             .testTag("deposit_amount_input")
                     )
 
+                    val enteredBaseAmt = (customAmountInput.toDoubleOrNull() ?: 50.0).coerceAtLeast(0.0)
+                    val totalWithFee = if (enteredBaseAmt >= 10.0) {
+                        com.tournaments.velorix.data.computeDepositTotalBeforePaise(enteredBaseAmt)
+                    } else 0.0
+
+                    // Prominent ₹2.50 deposit processing fee warning strip
+                    Surface(
+                        color = Color(0xFFF59E0B).copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(0.5.dp, Color(0xFFF59E0B).copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("deposit_fee_warning_banner")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "₹2.50 processing fee applies to every deposit",
+                                color = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (enteredBaseAmt >= 10.0) {
+                                    "Add ${VelorixUtils.formatVt(enteredBaseAmt)} → Pay ${VelorixUtils.formatInr(totalWithFee)} total (you receive ${VelorixUtils.formatVt(enteredBaseAmt)}). Withdrawals carry a 5% fee."
+                                } else {
+                                    "Example: Add ₹10 VT → Pay ₹12.50 total. Withdrawals carry a 5% fee (₹100 → ₹95 received)."
+                                },
+                                color = textSecondary,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+
                     // Full-Width Royal Blue Pill CTA Button
                     Button(
                         onClick = {
@@ -626,7 +663,11 @@ fun WalletScreen(
                             .testTag("start_upi_deposit_button")
                     ) {
                         Text(
-                            text = "Add Funds to Wallet",
+                            text = if (enteredBaseAmt >= 10.0) {
+                                "Add VT ${enteredBaseAmt.toInt()} • Pay ${VelorixUtils.formatInr(totalWithFee)}"
+                            } else {
+                                "Add Funds to Wallet"
+                            },
                             color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold

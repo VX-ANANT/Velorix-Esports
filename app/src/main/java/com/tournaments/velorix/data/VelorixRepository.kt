@@ -884,7 +884,9 @@ class VelorixRepository(context: Context) {
 
         val orderRef = db.collection("deposit_orders").document()
         val userRef = db.collection("users").document(uid)
-        val exactAmount = VelorixUtils.generateUniqueExactAmount(cleanBase)
+        val processingFee = DEPOSIT_PROCESSING_FEE_INR
+        val totalBeforePaise = computeDepositTotalBeforePaise(cleanBase)
+        val exactAmount = VelorixUtils.generateUniqueExactAmount(totalBeforePaise)
         val orderCode = VelorixUtils.generateOrderCode()
         val upiId = config.upiId.ifBlank { DEFAULT_UPI_ID }
         return try {
@@ -895,6 +897,7 @@ class VelorixRepository(context: Context) {
                     "userId" to uid,
                     "orderCode" to orderCode,
                     "baseAmount" to cleanBase,
+                    "processingFee" to processingFee,
                     "exactAmount" to exactAmount,
                     "upiId" to upiId,
                     "status" to "PENDING",
@@ -919,6 +922,7 @@ class VelorixRepository(context: Context) {
                     userId = uid,
                     orderCode = orderCode,
                     baseAmount = cleanBase,
+                    processingFee = processingFee,
                     exactAmount = exactAmount,
                     upiId = upiId,
                     status = "PENDING"
@@ -1010,6 +1014,8 @@ class VelorixRepository(context: Context) {
         val userRef = db.collection("users").document(uid)
         val reqRef = db.collection("withdrawal_requests").document()
         val txRef = db.collection("transactions").document()
+        val taxAmount = computeWithdrawalTax(cleanAmt)
+        val netPayout = computeWithdrawalNetPayout(cleanAmt)
         return try {
             db.runTransaction { txn ->
                 val uSnap = txn.get(userRef)
@@ -1034,6 +1040,9 @@ class VelorixRepository(context: Context) {
                     mapOf(
                         "userId" to uid,
                         "amount" to cleanAmt,
+                        "taxRate" to WITHDRAWAL_TAX_RATE,
+                        "taxAmount" to taxAmount,
+                        "netPayout" to netPayout,
                         "upiId" to cleanUpi,
                         "status" to "PENDING",
                         "alreadyDebited" to true,
@@ -1048,7 +1057,7 @@ class VelorixRepository(context: Context) {
                         "type" to "WITHDRAWAL",
                         "amount" to cleanAmt,
                         "status" to "PENDING",
-                        "title" to "UPI Payout to $cleanUpi",
+                        "title" to "UPI Payout to $cleanUpi (Net ₹${String.format(java.util.Locale.US, "%.2f", netPayout)} after 5% fee)",
                         "referenceId" to reqRef.id,
                         "utrNumber" to "",
                         "createdAt" to FieldValue.serverTimestamp()

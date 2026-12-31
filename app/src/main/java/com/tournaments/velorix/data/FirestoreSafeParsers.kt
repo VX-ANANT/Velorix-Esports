@@ -450,12 +450,22 @@ object FirestoreSafeParsers {
 
     fun depositOrder(snap: DocumentSnapshot): DepositOrder? = runCatching {
         if (!snap.exists()) return null
+        val base = dbl(snap, "baseAmount", "amount")
+        val exact = dbl(snap, "exactAmount", "baseAmount", "amount")
+        val fee = if (snap.contains("processingFee")) {
+            dbl(snap, "processingFee")
+        } else if (exact >= base + DEPOSIT_PROCESSING_FEE_INR - 0.01) {
+            DEPOSIT_PROCESSING_FEE_INR
+        } else {
+            0.0
+        }
         DepositOrder(
             id = snap.id,
             userId = str(snap, "userId"),
             orderCode = str(snap, "orderCode", "paymentId"),
-            baseAmount = dbl(snap, "baseAmount", "amount"),
-            exactAmount = dbl(snap, "exactAmount", "baseAmount", "amount"),
+            baseAmount = base,
+            processingFee = fee,
+            exactAmount = exact,
             upiId = str(snap, "upiId", default = DEFAULT_UPI_ID),
             status = normalizeDepositStatus(str(snap, "status", default = "PENDING")),
             utrNumber = str(snap, "utrNumber", "utr"),
@@ -468,10 +478,15 @@ object FirestoreSafeParsers {
 
     fun withdrawal(snap: DocumentSnapshot): WithdrawalRequest? = runCatching {
         if (!snap.exists()) return null
+        val amount = dbl(snap, "amount")
+        val tax = if (snap.contains("taxAmount")) dbl(snap, "taxAmount") else computeWithdrawalTax(amount)
+        val net = if (snap.contains("netPayout")) dbl(snap, "netPayout") else computeWithdrawalNetPayout(amount)
         WithdrawalRequest(
             id = snap.id,
             userId = str(snap, "userId"),
-            amount = dbl(snap, "amount"),
+            amount = amount,
+            taxAmount = tax,
+            netPayout = net,
             upiId = str(snap, "upiId", "payoutReference"),
             status = normalizeWithdrawalStatus(str(snap, "status", default = "PENDING")),
             createdAt = ts(snap, "createdAt", "timestamp"),

@@ -20,6 +20,17 @@ fun isAdminEmail(email: String?): Boolean {
 const val SUPPORT_EMAIL = "service.veloxyra@gmail.com"
 const val DEFAULT_UPI_ID = "veloxyra.anant@fam"
 const val DEFAULT_MERCHANT_NAME = "Velorix Esports"
+const val DEPOSIT_PROCESSING_FEE_INR = 2.50
+const val WITHDRAWAL_TAX_RATE = 0.05
+
+fun computeDepositTotalBeforePaise(baseAmount: Double): Double =
+    kotlin.math.round((baseAmount + DEPOSIT_PROCESSING_FEE_INR) * 100.0) / 100.0
+
+fun computeWithdrawalTax(amount: Double): Double =
+    kotlin.math.round((amount.coerceAtLeast(0.0) * WITHDRAWAL_TAX_RATE) * 100.0) / 100.0
+
+fun computeWithdrawalNetPayout(amount: Double): Double =
+    kotlin.math.round((amount.coerceAtLeast(0.0) - computeWithdrawalTax(amount)) * 100.0) / 100.0
 const val DEFAULT_GITHUB_URL = "https://github.com/VX-ANANT/Velorix-Esports"
 const val DEFAULT_DISCORD_URL = "https://discord.gg/ghvrpQAAC2"
 const val DEFAULT_INSTAGRAM_URL = "https://instagram.com/anant_sgh"
@@ -334,6 +345,7 @@ data class DepositOrder(
     val userId: String = "",
     val orderCode: String = "",
     val baseAmount: Double = 0.0,
+    val processingFee: Double = DEPOSIT_PROCESSING_FEE_INR,
     val exactAmount: Double = 0.0,
     val upiId: String = DEFAULT_UPI_ID,
     val status: String = "PENDING",
@@ -348,6 +360,8 @@ data class WithdrawalRequest(
     val id: String = "",
     val userId: String = "",
     val amount: Double = 0.0,
+    val taxAmount: Double = 0.0,
+    val netPayout: Double = 0.0,
     val upiId: String = "",
     val status: String = "PENDING",
     @ServerTimestamp val createdAt: Timestamp? = null,

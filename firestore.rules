@@ -545,7 +545,22 @@ service cloud.firestore {
         isNonEmptyString(data.userId, 128) &&
         isNonEmptyString(data.orderCode, 32) &&
         data.baseAmount is number && data.baseAmount >= 10 && data.baseAmount <= 50000 &&
-        data.exactAmount is number && data.exactAmount >= data.baseAmount && data.exactAmount < data.baseAmount + 1 &&
+        (
+          (
+            'processingFee' in data &&
+            data.processingFee is number &&
+            data.processingFee == 2.5 &&
+            data.exactAmount is number &&
+            data.exactAmount >= data.baseAmount + 2.5 &&
+            data.exactAmount < data.baseAmount + 3.5
+          ) ||
+          (
+            !('processingFee' in data) &&
+            data.exactAmount is number &&
+            data.exactAmount >= data.baseAmount &&
+            data.exactAmount < data.baseAmount + 1
+          )
+        ) &&
         isValidUpi(data.upiId) &&
         data.status in ['PENDING', 'UTR_SUBMITTED', 'COMPLETED', 'REJECTED', 'EXPIRED', 'CANCELLED'] &&
         (!('utrNumber' in data) || data.utrNumber == '' || (data.utrNumber is string && data.utrNumber.matches('^[0-9]{12}$'))) &&
@@ -557,6 +572,9 @@ service cloud.firestore {
       return data.keys().hasAll(['userId', 'amount', 'upiId', 'status', 'createdAt', 'updatedAt']) &&
         isNonEmptyString(data.userId, 128) &&
         data.amount is number && data.amount >= 50 && data.amount <= 10000 &&
+        (!('taxRate' in data) || (data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 0.1)) &&
+        (!('taxAmount' in data) || (data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= data.amount)) &&
+        (!('netPayout' in data) || (data.netPayout is number && data.netPayout >= 0 && data.netPayout <= data.amount)) &&
         isValidUpi(data.upiId) &&
         data.status in ['PENDING', 'PAID', 'APPROVED', 'REJECTED'] &&
         isServerTimestamp(data.createdAt) &&
