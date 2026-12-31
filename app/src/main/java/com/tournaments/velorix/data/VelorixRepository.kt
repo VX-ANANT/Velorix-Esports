@@ -937,7 +937,7 @@ class VelorixRepository(context: Context) {
     }
 
     suspend fun submitDepositUtr(orderId: String, utrNumber: String): Result<Unit> {
-        try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val cleanOrderId = orderId.trim()
         if (cleanOrderId.isEmpty()) {
             return Result.failure(IllegalArgumentException("Invalid deposit order ID."))
@@ -948,13 +948,55 @@ class VelorixRepository(context: Context) {
         }
         val path = "deposit_orders/$cleanOrderId"
         return try {
-            db.collection("deposit_orders").document(cleanOrderId).update(
+            val orderRef = db.collection("deposit_orders").document(cleanOrderId)
+            val snap = try { orderRef.get().await() } catch (_: Exception) { null }
+            orderRef.update(
                 mapOf(
                     "utrNumber" to cleanUtr,
                     "status" to "UTR_SUBMITTED",
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+
+            // Mirror the 12-digit UTR submission into Support & Request Tickets so both player and Admin
+            // can track it through OPEN (Review) -> IN REVIEW -> RESOLVED (Completed) / Reopened.
+            try {
+                val orderCode = (snap?.getString("orderCode") ?: cleanOrderId.take(10)).take(32)
+                val exactAmt = (snap?.get("exactAmount") as? Number)?.toDouble()
+                val baseAmt = (snap?.get("baseAmount") as? Number)?.toDouble()
+                val amtLabel = exactAmt?.let { VelorixUtils.formatInr(it) } ?: "exact deposit"
+                val vtLabel = baseAmt?.let { VelorixUtils.formatVt(it) } ?: "VT"
+                val ticketRef = db.collection("support_tickets").document("utr_review_$cleanOrderId")
+                val userRef = db.collection("users").document(uid)
+                val ticketCode = VelorixUtils.generateTicketCode()
+                val batch = db.batch()
+                batch.set(
+                    ticketRef,
+                    mapOf(
+                        "userId" to uid,
+                        "ticketCode" to ticketCode,
+                        "category" to "DEPOSIT_DISPUTE",
+                        "subject" to "UTR Review · $orderCode · $cleanUtr".take(120),
+                        "message" to "Marked for review: Player submitted 12-digit UTR $cleanUtr for deposit order $orderCode ($amtLabel, credit $vtLabel).".take(1500),
+                        "status" to "OPEN",
+                        "adminReply" to "",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                batch.update(
+                    userRef,
+                    mapOf(
+                        "lastTicketAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                VelorixSkewGuard.markServerWritePending()
+                batch.commit().await()
+            } catch (_: Exception) {
+                // Non-fatal: the deposit_orders UTR update already succeeded (e.g., if ticket cooldown is active).
+            }
+
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
