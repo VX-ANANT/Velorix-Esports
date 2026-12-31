@@ -43,11 +43,22 @@ object VelorixUtils {
      * Pre-filled P2P-safe UPI URI: omits merchant-only parameters (mc, tr, tid, mode, orgid, sign)
      * while pre-filling the payable amount.
      */
-    fun buildP2pSafeUpiUri(upiId: String, merchantName: String, exactAmount: Double): String {
+    fun buildP2pSafeUpiUri(
+        upiId: String,
+        merchantName: String,
+        exactAmount: Double,
+        orderCode: String = ""
+    ): String {
         val cleanPa = upiId.trim().ifBlank { DEFAULT_UPI_ID }
         val cleanPn = URLEncoder.encode(merchantName.trim().ifBlank { DEFAULT_MERCHANT_NAME }, "UTF-8")
         val amountStr = String.format(Locale.US, "%.2f", exactAmount)
-        return "upi://pay?pa=$cleanPa&pn=$cleanPn&am=$amountStr&cu=INR"
+        val cleanNote = orderCode.trim().take(32)
+        val noteParam = if (cleanNote.isNotEmpty()) {
+            "&tn=${URLEncoder.encode(cleanNote, "UTF-8")}"
+        } else {
+            ""
+        }
+        return "upi://pay?pa=$cleanPa&pn=$cleanPn&am=$amountStr&cu=INR$noteParam"
     }
 
     /**

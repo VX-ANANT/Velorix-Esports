@@ -91,6 +91,22 @@ import kotlin.math.sin
 
 private enum class UpiPayMode { SCAN_QR, OPEN_APP }
 
+private enum class VerifyPhase {
+    IDLE,
+    CHECKING,
+    TIMED_OUT,
+    SUCCESS,
+    FAILED
+}
+
+private const val VERIFY_TIMEOUT_SECONDS = 90
+private const val SESSION_TTL_SECONDS = 600
+
+private fun formatTimerMmSs(totalSeconds: Int): String {
+    val safe = totalSeconds.coerceAtLeast(0)
+    return String.format(Locale.US, "%02d:%02d", safe / 60, safe % 60)
+}
+
 @Composable
 fun UpiPaymentQrDialog(
     order: DepositOrder,
@@ -111,50 +127,78 @@ fun UpiPaymentQrDialog(
     }
     var payMode by remember(order.id) { mutableStateOf(UpiPayMode.SCAN_QR) }
     var universalSafeMode by remember(order.id) { mutableStateOf(true) }
-    var isCheckingStatus by remember(order.id) { mutableStateOf(false) }
+    var verifyPhase by remember(order.id) { mutableStateOf(VerifyPhase.IDLE) }
+    var failureReason by remember(order.id) { mutableStateOf("") }
     var elapsedCheckSec by remember(order.id) { mutableIntStateOf(0) }
-    var sessionSecondsLeft by remember(order.id) { mutableIntStateOf(600) }
+    var sessionSecondsLeft by remember(order.id) { mutableIntStateOf(SESSION_TTL_SECONDS) }
     var showAbortConfirm by remember(order.id) { mutableStateOf(false) }
     var showManualUtr by remember(order.id) { mutableStateOf(false) }
     var utrInput by remember(order.id) { mutableStateOf(order.utrNumber) }
 
-    // 10-minute live session timer
-    LaunchedEffect(order.id) {
-        dismissKeyboard()
-        while (sessionSecondsLeft > 0) {
-            delay(1_000L)
-            sessionSecondsLeft -= 1
-        }
-    }
-
-    // Live polling when user clicks "I Have Paid • Check Status Now"
-    LaunchedEffect(order.id, isCheckingStatus) {
-        if (!isCheckingStatus) return@LaunchedEffect
-        elapsedCheckSec = 0
-        while (isCheckingStatus) {
-            delay(1_000L)
-            elapsedCheckSec += 1
-            if (elapsedCheckSec % 3 == 0) {
-                onCheckStatus(order.id) { status ->
-                    if (status.equals("COMPLETED", true) || status.equals("APPROVED", true) || status.equals("CREDITED", true)) {
-                        isCheckingStatus = false
-                    }
+    val handleStatusResponse: (String) -> Unit = { rawStatus ->
+        val normalized = rawStatus.trim().uppercase(Locale.US)
+        when (normalized) {
+            "COMPLETED", "APPROVED", "CREDITED" -> {
+                verifyPhase = VerifyPhase.SUCCESS
+                failureReason = ""
+            }
+            "REJECTED", "FAILED", "CANCELLED", "EXPIRED" -> {
+                verifyPhase = VerifyPhase.FAILED
+                failureReason = when (normalized) {
+                    "REJECTED" -> "This deposit was rejected by the admin. Submit a valid 12-digit UTR or contact support."
+                    "CANCELLED" -> "This deposit order was cancelled."
+                    "EXPIRED" -> "This deposit session expired before payment confirmation."
+                    else -> "Payment verification failed. Check your UPI app or submit your 12-digit UTR."
                 }
             }
         }
     }
 
-    val activeUri = remember(order.id, order.upiId, order.exactAmount, config.merchantName, universalSafeMode) {
+    // 10-minute live session timer
+    LaunchedEffect(order.id) {
+        dismissKeyboard()
+        while (sessionSecondsLeft > 0 && verifyPhase != VerifyPhase.SUCCESS && verifyPhase != VerifyPhase.FAILED) {
+            delay(1_000L)
+            sessionSecondsLeft -= 1
+        }
+        if (sessionSecondsLeft <= 0 && verifyPhase != VerifyPhase.SUCCESS && verifyPhase != VerifyPhase.FAILED) {
+            verifyPhase = VerifyPhase.FAILED
+            failureReason = "Session expired before confirmation. If you already paid, enter your 12-digit UTR below."
+            showManualUtr = true
+        }
+    }
+
+    // Bounded live polling (max 90s) when user clicks "I Have Paid • Verify Now"
+    LaunchedEffect(order.id, verifyPhase) {
+        if (verifyPhase != VerifyPhase.CHECKING) return@LaunchedEffect
+        elapsedCheckSec = 0
+        while (verifyPhase == VerifyPhase.CHECKING) {
+            delay(1_000L)
+            elapsedCheckSec += 1
+            if (elapsedCheckSec >= VERIFY_TIMEOUT_SECONDS) {
+                verifyPhase = VerifyPhase.TIMED_OUT
+                showManualUtr = true
+                onToast("Not confirmed yet. You can retry or enter your 12-digit UTR.")
+                break
+            }
+            if (elapsedCheckSec % 3 == 0) {
+                onCheckStatus(order.id, handleStatusResponse)
+            }
+        }
+    }
+
+    val isCheckingStatus = verifyPhase == VerifyPhase.CHECKING
+    val activeUri = remember(order.id, order.upiId, order.exactAmount, order.orderCode, config.merchantName, universalSafeMode) {
         if (universalSafeMode) {
             VelorixUtils.buildUniversalSafeUpiUri(order.upiId, config.merchantName)
         } else {
-            VelorixUtils.buildP2pSafeUpiUri(order.upiId, config.merchantName, order.exactAmount)
+            VelorixUtils.buildP2pSafeUpiUri(order.upiId, config.merchantName, order.exactAmount, order.orderCode)
         }
     }
     val qrBitmap = remember(activeUri) { VelorixUtils.generateQrBitmap(activeUri, 540) }
     val amountCompact = VelorixUtils.formatInrCompact(order.exactAmount)
     val amountFull = VelorixUtils.formatInr(order.exactAmount)
-    val sessionClock = String.format(Locale.US, "%02d:%02d", sessionSecondsLeft / 60, sessionSecondsLeft % 60)
+    val sessionClock = formatTimerMmSs(sessionSecondsLeft)
 
     VelorixBitChordModalOverlay(
         visible = true,
@@ -314,7 +358,7 @@ fun UpiPaymentQrDialog(
                         onClick = {
                             dismissKeyboard()
                             payMode = UpiPayMode.SCAN_QR
-                            isCheckingStatus = false
+                            if (verifyPhase != VerifyPhase.SUCCESS) verifyPhase = VerifyPhase.IDLE
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -325,7 +369,7 @@ fun UpiPaymentQrDialog(
                         onClick = {
                             dismissKeyboard()
                             payMode = UpiPayMode.OPEN_APP
-                            isCheckingStatus = false
+                            if (verifyPhase != VerifyPhase.SUCCESS) verifyPhase = VerifyPhase.IDLE
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -334,13 +378,28 @@ fun UpiPaymentQrDialog(
 
             Spacer(Modifier.height(16.dp))
 
-            if (isCheckingStatus) {
-                // Live Payment Processing Verification Tracker (matches screenshot media_7)
+            if (verifyPhase != VerifyPhase.IDLE) {
                 PaymentProcessingTrackerCard(
                     order = order,
                     amountFull = amountFull,
+                    verifyPhase = verifyPhase,
+                    failureReason = failureReason,
                     elapsedSec = elapsedCheckSec,
-                    sessionClock = sessionClock
+                    sessionClock = sessionClock,
+                    onCopyRef = {
+                        VelorixUtils.copyToClipboard(context, "Velorix Ref", order.orderCode)
+                        onToast("Reference copied: ${order.orderCode}")
+                    },
+                    onRetryCheck = {
+                        if (sessionSecondsLeft > 0) {
+                            verifyPhase = VerifyPhase.CHECKING
+                            onCheckStatus(order.id, handleStatusResponse)
+                        } else {
+                            showManualUtr = true
+                        }
+                    },
+                    onOpenUtrFallback = { showManualUtr = true },
+                    onDone = onDismiss
                 )
             } else if (payMode == UpiPayMode.SCAN_QR) {
                 // Universal UPI QR Card (matches screenshots media_4 & media_6)
@@ -415,43 +474,84 @@ fun UpiPaymentQrDialog(
                         Spacer(Modifier.height(14.dp))
 
                         Text(
-                            text = "Scan & enter $amountCompact in GPay, PhonePe, Paytm, Amazon Pay or FamPay",
+                            text = "Pay exact $amountCompact • Add ${order.orderCode} in payment note for instant match",
                             color = VelorixTextSecondary,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             textAlign = TextAlign.Center
                         )
 
                         Spacer(Modifier.height(12.dp))
 
-                        // Merchant VPA Copy Pill
-                        Surface(
-                            color = velorixModalTile(),
-                            shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 12.dp),
-                            border = BorderStroke(1.dp, velorixModalHairline()),
-                            modifier = Modifier
-                                .clickable {
-                                    VelorixUtils.copyToClipboard(context, "Velorix UPI ID", order.upiId)
-                                    onToast("UPI ID copied: ${order.upiId}")
-                                }
-                                .testTag("copy_upi_vpa_button")
+                        // Merchant VPA + Order Ref Copy Pills
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Surface(
+                                color = velorixModalTile(),
+                                shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 12.dp),
+                                border = BorderStroke(1.dp, velorixModalHairline()),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        VelorixUtils.copyToClipboard(context, "Velorix UPI ID", order.upiId)
+                                        onToast("UPI ID copied: ${order.upiId}")
+                                    }
+                                    .testTag("copy_upi_vpa_button")
                             ) {
-                                Text(
-                                    text = order.upiId,
-                                    color = velorixModalInk(),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_untitledui_copy),
-                                    contentDescription = "Copy UPI",
-                                    tint = VelorixMint,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = order.upiId,
+                                        color = velorixModalInk(),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_untitledui_copy),
+                                        contentDescription = "Copy UPI",
+                                        tint = VelorixMint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                color = VelorixMint.copy(alpha = 0.08f),
+                                shape = qrCardContainer.shape(padding = 16.dp, desiredRadius = 12.dp),
+                                border = BorderStroke(1.dp, VelorixMint.copy(alpha = 0.35f)),
+                                modifier = Modifier
+                                    .clickable {
+                                        VelorixUtils.copyToClipboard(context, "Velorix Ref", order.orderCode)
+                                        onToast("Ref note copied: ${order.orderCode}")
+                                    }
+                                    .testTag("copy_order_ref_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = order.orderCode,
+                                        color = VelorixMint,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_untitledui_copy),
+                                        contentDescription = "Copy Ref",
+                                        tint = VelorixMint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -660,26 +760,27 @@ fun UpiPaymentQrDialog(
 
             Spacer(Modifier.height(16.dp))
 
-            // Session Expiration Countdown
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = VelorixTextSecondary,
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    text = "Session Expires in $sessionClock",
-                    color = VelorixTextSecondary,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (verifyPhase == VerifyPhase.IDLE) {
+                // Session Expiration Countdown
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = VelorixTextSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "Session Expires in $sessionClock",
+                        color = VelorixTextSecondary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
             }
-
-            Spacer(Modifier.height(14.dp))
 
             // Auto-Verify Notice Card
             Surface(
@@ -708,29 +809,41 @@ fun UpiPaymentQrDialog(
                         )
                     }
                     Text(
-                        text = "No UTR or reference number required. Once you complete the payment in your UPI app or scan the QR, your wallet is credited automatically.",
+                        text = "Tip: Adding ${order.orderCode} in your UPI payment note helps match your deposit instantly when multiple players pay at once. A 12-digit UTR fallback is always available below.",
                         color = velorixModalMuted(),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.5.sp
                     )
                 }
             }
 
             Spacer(Modifier.height(14.dp))
 
-            // Primary Pure White "I Have Paid • Check Status Now" Button
+            // Primary CTA Button
             Button(
                 onClick = {
-                    isCheckingStatus = true
-                    onCheckStatus(order.id) { status ->
-                        if (status.equals("COMPLETED", true) || status.equals("APPROVED", true) || status.equals("CREDITED", true)) {
-                            isCheckingStatus = false
+                    when (verifyPhase) {
+                        VerifyPhase.SUCCESS -> onDismiss()
+                        VerifyPhase.FAILED -> onDismiss()
+                        VerifyPhase.CHECKING -> Unit
+                        VerifyPhase.IDLE, VerifyPhase.TIMED_OUT -> {
+                            verifyPhase = VerifyPhase.CHECKING
+                            onCheckStatus(order.id, handleStatusResponse)
                         }
                     }
                 },
+                enabled = !isCheckingStatus,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = velorixModalCtaBg(),
-                    contentColor = velorixModalCtaInk()
+                    containerColor = when (verifyPhase) {
+                        VerifyPhase.SUCCESS -> VelorixMint
+                        else -> velorixModalCtaBg()
+                    },
+                    contentColor = when (verifyPhase) {
+                        VerifyPhase.SUCCESS -> Color.Black
+                        else -> velorixModalCtaInk()
+                    },
+                    disabledContainerColor = velorixModalCtaBg().copy(alpha = 0.55f),
+                    disabledContentColor = velorixModalCtaInk().copy(alpha = 0.7f)
                 ),
                 shape = VelorixModalContainer.shape(padding = VelorixModalContentPadding, desiredRadius = 14.dp),
                 modifier = Modifier
@@ -742,19 +855,27 @@ fun UpiPaymentQrDialog(
                     modifier = Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(velorixModalCtaInk()),
+                        .background(
+                            if (verifyPhase == VerifyPhase.SUCCESS) Color.Black else velorixModalCtaInk()
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = velorixModalCtaBg(),
+                        tint = if (verifyPhase == VerifyPhase.SUCCESS) VelorixMint else velorixModalCtaBg(),
                         modifier = Modifier.size(12.dp)
                     )
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isCheckingStatus) "Checking Live Status..." else "I Have Paid • Check Status Now",
+                    text = when (verifyPhase) {
+                        VerifyPhase.CHECKING -> "Verifying (${formatTimerMmSs(elapsedCheckSec)} / ${formatTimerMmSs(VERIFY_TIMEOUT_SECONDS)})..."
+                        VerifyPhase.TIMED_OUT -> "Check Status Again"
+                        VerifyPhase.SUCCESS -> "Done • Return to Wallet"
+                        VerifyPhase.FAILED -> "Close Order"
+                        VerifyPhase.IDLE -> "I Have Paid • Verify Now"
+                    },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -904,7 +1025,11 @@ fun UpiPaymentQrDialog(
             }
 
             Text(
-                text = "If you cancel, the locked session (${order.orderCode}) will be closed and no funds will be added.",
+                text = if (verifyPhase == VerifyPhase.CHECKING || verifyPhase == VerifyPhase.TIMED_OUT) {
+                    "If you already paid $amountFull, do NOT cancel — close or enter your 12-digit UTR so we can match ${order.orderCode} safely."
+                } else {
+                    "If you cancel, the locked session (${order.orderCode}) will be closed and no funds will be added."
+                },
                 color = VelorixTextSecondary,
                 fontSize = 13.5.sp,
                 lineHeight = 20.sp
@@ -1020,204 +1145,375 @@ private fun DottedAutoVerifySpinner() {
 private fun PaymentProcessingTrackerCard(
     order: DepositOrder,
     amountFull: String,
+    verifyPhase: VerifyPhase,
+    failureReason: String,
     elapsedSec: Int,
-    sessionClock: String
+    sessionClock: String,
+    onCopyRef: () -> Unit,
+    onRetryCheck: () -> Unit,
+    onOpenUtrFallback: () -> Unit,
+    onDone: () -> Unit
 ) {
-    val infinite = rememberInfiniteTransition(label = "processing_pulse")
-    val sweep by infinite.animateFloat(
-        initialValue = 0.16f,
-        targetValue = 0.62f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
-        label = "progress_sweep"
-    )
-    val elapsedLabel = String.format(Locale.US, "00:%02ds", elapsedSec % 60)
+    val accent = when (verifyPhase) {
+        VerifyPhase.CHECKING, VerifyPhase.SUCCESS -> VelorixMint
+        VerifyPhase.TIMED_OUT -> Color(0xFFFBBF24)
+        VerifyPhase.FAILED -> VelorixCoral
+        VerifyPhase.IDLE -> VelorixMint
+    }
+    val remainingSec = (VERIFY_TIMEOUT_SECONDS - elapsedSec).coerceAtLeast(0)
+    val realProgress = when (verifyPhase) {
+        VerifyPhase.SUCCESS -> 1f
+        VerifyPhase.TIMED_OUT, VerifyPhase.FAILED -> 1f
+        VerifyPhase.CHECKING -> (elapsedSec.toFloat() / VERIFY_TIMEOUT_SECONDS.toFloat()).coerceIn(0.04f, 1f)
+        VerifyPhase.IDLE -> 0f
+    }
+    val badgeLabel = when (verifyPhase) {
+        VerifyPhase.CHECKING -> "VERIFYING PAYMENT"
+        VerifyPhase.TIMED_OUT -> "NOT CONFIRMED YET"
+        VerifyPhase.SUCCESS -> "PAYMENT VERIFIED"
+        VerifyPhase.FAILED -> "VERIFICATION STOPPED"
+        VerifyPhase.IDLE -> "WAITING"
+    }
+    val timerChipLabel = when (verifyPhase) {
+        VerifyPhase.CHECKING -> "${formatTimerMmSs(remainingSec)} left"
+        VerifyPhase.TIMED_OUT -> "Timed out"
+        VerifyPhase.SUCCESS -> "Credited"
+        VerifyPhase.FAILED -> "Closed"
+        VerifyPhase.IDLE -> sessionClock
+    }
 
-    val trackerRadius = VelorixModalContainer.radius(padding = VelorixModalContentPadding, desiredRadius = 22.dp)
-    val trackerContainer = ConcentricContainer(outerRadius = trackerRadius, borderWidth = 1.dp)
-    Surface(
-        color = velorixModalTile(),
-        shape = RoundedCornerShape(trackerRadius),
-        border = BorderStroke(1.dp, velorixModalBorder()),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        // Top status eyebrow row (flat, no nested outer box)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                )
+                Text(
+                    text = badgeLabel,
+                    color = accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
+            }
+            Text(
+                text = timerChipLabel,
+                color = VelorixTextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        // Open Radar Verification Hero (replaces static 3 shapes)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            VerificationRadarBadge(phase = verifyPhase, accent = accent)
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = when (verifyPhase) {
+                    VerifyPhase.CHECKING -> "Verifying $amountFull Transfer"
+                    VerifyPhase.TIMED_OUT -> "Still Waiting for Confirmation"
+                    VerifyPhase.SUCCESS -> "+${VelorixUtils.formatVt(order.baseAmount)} Credited!"
+                    VerifyPhase.FAILED -> "Could Not Confirm Payment"
+                    VerifyPhase.IDLE -> "Waiting for Payment"
+                },
+                color = velorixModalInk(),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                text = when (verifyPhase) {
+                    VerifyPhase.CHECKING -> "Matching exact amount $amountFull and ref ${order.orderCode} with incoming UPI notifications..."
+                    VerifyPhase.TIMED_OUT -> "No matching notification arrived within 90s. If money was deducted, enter your 12-digit UTR below so your wallet is credited safely."
+                    VerifyPhase.SUCCESS -> "Your deposit order ${order.orderCode} is verified and added to your VeloRix Wallet."
+                    VerifyPhase.FAILED -> failureReason.ifBlank { "This session is no longer active." }
+                    VerifyPhase.IDLE -> "Complete payment in your UPI app."
+                },
+                color = VelorixTextSecondary,
+                fontSize = 12.5.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
+
+        // Real Progress Bar (tracks actual 90s timeout)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = VelorixEmerald.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(99.dp),
-                    border = BorderStroke(1.dp, VelorixMint.copy(alpha = 0.55f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(VelorixMint)
-                        )
-                        Text(
-                            text = "PAYMENT PROCESSING",
-                            color = VelorixMint,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
-                        )
-                    }
-                }
-
-                Surface(
-                    color = velorixModalTile(),
-                    shape = RoundedCornerShape(99.dp),
-                    border = BorderStroke(1.dp, velorixModalHairline())
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = VelorixMint,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(elapsedLabel, color = velorixModalInk(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                Text(
+                    text = "Ref ${order.orderCode}",
+                    color = velorixModalInk(),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onCopyRef)
+                )
+                Text(
+                    text = if (verifyPhase == VerifyPhase.CHECKING) {
+                        "Checked ${formatTimerMmSs(elapsedSec)} / ${formatTimerMmSs(VERIFY_TIMEOUT_SECONDS)}"
+                    } else {
+                        "Session $sessionClock"
+                    },
+                    color = VelorixTextSecondary,
+                    fontSize = 11.5.sp
+                )
             }
-
-            // Geometric Animated Verification Banner
-            Surface(
-                color = velorixModalTile(),
-                shape = trackerContainer.shape(padding = 16.dp, desiredRadius = 18.dp),
-                border = BorderStroke(1.dp, velorixModalHairline()),
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(velorixModalHairline())
             ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    val trackerInk = velorixModalInk()
-                    Canvas(modifier = Modifier.size(width = 172.dp, height = 50.dp)) {
-                        val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        // Circle arc
-                        drawArc(
-                            color = trackerInk,
-                            startAngle = -55f,
-                            sweepAngle = 290f,
-                            useCenter = false,
-                            topLeft = Offset(8.dp.toPx(), 6.dp.toPx()),
-                            size = Size(38.dp.toPx(), 38.dp.toPx()),
-                            style = stroke
-                        )
-                        drawCircle(VelorixMint, radius = 3.2.dp.toPx(), center = Offset(27.dp.toPx(), 44.dp.toPx()))
-                        // Triangle
-                        val tri = Path().apply {
-                            moveTo(86.dp.toPx(), 8.dp.toPx())
-                            lineTo(104.dp.toPx(), 42.dp.toPx())
-                            lineTo(68.dp.toPx(), 42.dp.toPx())
-                        }
-                        drawPath(tri, color = trackerInk, style = stroke)
-                        drawCircle(VelorixMint, radius = 3.2.dp.toPx(), center = Offset(86.dp.toPx(), 36.dp.toPx()))
-                        // Open Square
-                        val sq = Path().apply {
-                            moveTo(160.dp.toPx(), 10.dp.toPx())
-                            lineTo(126.dp.toPx(), 10.dp.toPx())
-                            lineTo(126.dp.toPx(), 42.dp.toPx())
-                            lineTo(160.dp.toPx(), 42.dp.toPx())
-                        }
-                        drawPath(sq, color = trackerInk, style = stroke)
-                        drawCircle(VelorixMint, radius = 3.2.dp.toPx(), center = Offset(160.dp.toPx(), 26.dp.toPx()))
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "Matching $amountFull Transfer...",
-                        color = velorixModalInk(),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Checking Reference ${order.orderCode} across UPI Notification Bridge & Bank Ledger...",
-                        color = VelorixTextSecondary,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-
-            // Progress Bar
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Verifying $amountFull • Ref ${order.orderCode}",
-                        color = velorixModalInk(),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("Session $sessionClock", color = VelorixTextSecondary, fontSize = 12.sp)
-                }
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
+                        .fillMaxWidth(realProgress)
+                        .height(4.dp)
                         .clip(CircleShape)
-                        .background(velorixModalHairline())
+                        .background(accent)
+                )
+            }
+        }
+
+        // Quick recovery actions when timed out
+        if (verifyPhase == VerifyPhase.TIMED_OUT) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = accent.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clickable(onClick = onOpenUtrFallback)
+                        .testTag("timeout_enter_utr_button")
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(sweep)
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(VelorixMint)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Enter 12-Digit UTR", color = accent, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Surface(
+                    color = velorixModalTile(),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, velorixModalBorder()),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clickable(onClick = onRetryCheck)
+                        .testTag("timeout_retry_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Retry Check", color = velorixModalInk(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
-
-            // 3-Step Verification Checklist
+        } else if (verifyPhase == VerifyPhase.SUCCESS) {
             Surface(
-                color = velorixModalTile(),
-                shape = trackerContainer.shape(padding = 16.dp, desiredRadius = 16.dp),
-                modifier = Modifier.fillMaxWidth()
+                color = VelorixMint,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clickable(onClick = onDone)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    VerificationStepRow(
-                        stepNum = 1,
-                        title = "UPI Intent & Order Locked",
-                        subtitle = "Ref ${order.orderCode} • $amountFull",
-                        state = 2
-                    )
-                    VerificationStepRow(
-                        stepNum = 2,
-                        title = "Bank & NPCI Webhook Verification",
-                        subtitle = "Matching live bank transfer...",
-                        state = 1
-                    )
-                    VerificationStepRow(
-                        stepNum = 3,
-                        title = "Instant VeloRix Wallet Credit",
-                        subtitle = "+${VelorixUtils.formatVt(order.baseAmount)} auto-credited on confirmation",
-                        state = 0
+                Box(contentAlignment = Alignment.Center) {
+                    Text("Done", color = Color.Black, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Hairline divider
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(0.5.dp)
+                .background(velorixModalHairline())
+        )
+
+        // Clean flat 3-Step Verification Checklist (zero nested card!)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            VerificationStepRow(
+                stepNum = 1,
+                title = "Order & Exact Amount Locked",
+                subtitle = "${order.orderCode} • $amountFull",
+                state = 2
+            )
+            VerificationStepRow(
+                stepNum = 2,
+                title = "UPI Notification Match",
+                subtitle = when (verifyPhase) {
+                    VerifyPhase.SUCCESS -> "Notification verified & matched"
+                    VerifyPhase.TIMED_OUT -> "No match yet — use UTR or retry"
+                    VerifyPhase.FAILED -> "Verification stopped"
+                    else -> "Checking incoming UPI alert..."
+                },
+                state = when (verifyPhase) {
+                    VerifyPhase.SUCCESS -> 2
+                    VerifyPhase.CHECKING -> 1
+                    else -> 0
+                }
+            )
+            VerificationStepRow(
+                stepNum = 3,
+                title = "VeloRix Wallet Credit",
+                subtitle = if (verifyPhase == VerifyPhase.SUCCESS) {
+                    "+${VelorixUtils.formatVt(order.baseAmount)} added to wallet"
+                } else {
+                    "+${VelorixUtils.formatVt(order.baseAmount)} credited on confirmation"
+                },
+                state = if (verifyPhase == VerifyPhase.SUCCESS) 2 else 0
+            )
+        }
+    }
+}
+
+@Composable
+private fun VerificationRadarBadge(
+    phase: VerifyPhase,
+    accent: Color
+) {
+    val infinite = rememberInfiniteTransition(label = "verify_radar")
+    val ring1 by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
+        label = "radar_ring_1"
+    )
+    val ring2 by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+            initialStartOffset = androidx.compose.animation.core.StartOffset(900)
+        ),
+        label = "radar_ring_2"
+    )
+    val sweepAngle by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
+        label = "radar_sweep"
+    )
+
+    Box(
+        modifier = Modifier.size(104.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(104.dp)) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val maxR = size.minDimension / 2f
+            val coreR = 28.dp.toPx()
+
+            if (phase == VerifyPhase.CHECKING) {
+                listOf(ring1, ring2).forEach { progress ->
+                    val radius = coreR + (maxR - coreR) * progress
+                    val alpha = (1f - progress) * 0.42f
+                    drawCircle(
+                        color = accent.copy(alpha = alpha),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
                     )
                 }
+                // Rotating glowing arc around core
+                drawArc(
+                    color = accent.copy(alpha = 0.2f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - coreR - 6.dp.toPx(), center.y - coreR - 6.dp.toPx()),
+                    size = Size((coreR + 6.dp.toPx()) * 2f, (coreR + 6.dp.toPx()) * 2f),
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                )
+                drawArc(
+                    color = accent,
+                    startAngle = sweepAngle,
+                    sweepAngle = 92f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - coreR - 6.dp.toPx(), center.y - coreR - 6.dp.toPx()),
+                    size = Size((coreR + 6.dp.toPx()) * 2f, (coreR + 6.dp.toPx()) * 2f),
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                )
+            } else {
+                // Static clean halo for SUCCESS / TIMED_OUT / FAILED
+                drawCircle(
+                    color = accent.copy(alpha = 0.16f),
+                    radius = coreR + 12.dp.toPx(),
+                    center = center
+                )
+                drawCircle(
+                    color = accent.copy(alpha = 0.45f),
+                    radius = coreR + 6.dp.toPx(),
+                    center = center,
+                    style = Stroke(width = 2.dp.toPx())
+                )
+            }
+        }
+
+        // Crisp central core badge
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(if (phase == VerifyPhase.SUCCESS) accent else accent.copy(alpha = 0.14f))
+                .border(1.5.dp, accent.copy(alpha = if (phase == VerifyPhase.SUCCESS) 1f else 0.55f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            when (phase) {
+                VerifyPhase.SUCCESS -> Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "Verified",
+                    tint = Color.Black,
+                    modifier = Modifier.size(28.dp)
+                )
+                VerifyPhase.TIMED_OUT, VerifyPhase.FAILED -> Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(26.dp)
+                )
+                else -> Text(
+                    text = "₹",
+                    color = accent,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
     }
