@@ -333,15 +333,17 @@ fun TournamentArenaCard(
         Modifier
     }
 
+    val heroPressSource = remember { MutableInteractionSource() }
     com.tournaments.velorix.ui.components.ios.IosRefinedCardSurface(
         shape = shape,
         ambientTint = tokens.accentTint,
         borderWidth = 0.7.dp,
         modifier = modifier
             .fillMaxWidth()
+            .velorixPressSpringScale(heroPressSource, pressedScale = 0.975f)
             .then(containerSharedModifier)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = heroPressSource, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)
             .testTag("tournament_card_${tournament.id}")
     ) {
         Column(
@@ -1145,10 +1147,12 @@ fun CompactTournamentRow(
     }
     val artShape = remember { ContinuousCornerShape(13.dp) }
 
+    val rowPressSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .velorixPressSpringScale(rowPressSource, pressedScale = 0.982f)
+            .clickable(interactionSource = rowPressSource, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)
             .testTag("tournament_card_${tournament.id}")
     ) {
         Row(

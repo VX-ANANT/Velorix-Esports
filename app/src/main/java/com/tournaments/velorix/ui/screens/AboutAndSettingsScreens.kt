@@ -3,11 +3,15 @@ package com.tournaments.velorix.ui.screens
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import com.tournaments.velorix.ui.components.PredictiveBackContainer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import com.tournaments.velorix.ui.components.velorixPressSpringScale
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -498,7 +502,6 @@ fun AboutVelorixScreen(
     onToast: (String) -> Unit,
     systemConfig: SystemAppConfig = SystemAppConfig()
 ) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
     val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
@@ -515,6 +518,7 @@ fun AboutVelorixScreen(
     val aboutMetrics = rememberVelorixDisplayMetrics()
     val aboutStatusBarTop = velorixStatusBarTopPadding()
 
+    PredictiveBackContainer(onBack = onBack) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -785,6 +789,7 @@ fun AboutVelorixScreen(
             }
         }
     }
+    }
 }
 
 /**
@@ -805,7 +810,6 @@ fun AppSettingsAndInfoScreen(
     onToast: (String) -> Unit,
     systemConfig: SystemAppConfig = SystemAppConfig()
 ) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val activeUpiId = systemConfig.upiId.ifBlank { DEFAULT_UPI_ID }
     val activeGithubUrl = systemConfig.githubUrl.ifBlank { DEFAULT_GITHUB_URL }
@@ -859,6 +863,7 @@ fun AppSettingsAndInfoScreen(
         ConcentricContainer(outerRadius = innerLegalRowRadius, borderWidth = 1.dp).shape(padding = 12.dp, desiredRadius = 10.dp)
     }
 
+    PredictiveBackContainer(onBack = onBack) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1547,6 +1552,7 @@ fun AppSettingsAndInfoScreen(
             }
         )
     }
+    }
 }
 
 @Composable
@@ -1606,10 +1612,17 @@ private fun AboutVectorRow(
     subtitle: String,
     onClick: (() -> Unit)? = null
 ) {
+    val rowPressSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .velorixPressSpringScale(rowPressSource, pressedScale = 0.982f)
+                        .clickable(interactionSource = rowPressSource, indication = LocalIndication.current, onClick = onClick)
+                } else Modifier
+            )
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1648,13 +1661,15 @@ private fun SettingsOutlineLinkCard(
     containerColor: Color,
     onClick: () -> Unit
 ) {
+    val cardPressSource = remember { MutableInteractionSource() }
     Surface(
         color = containerColor,
         shape = concentricShape(outerRadius = 22.dp, padding = 16.dp, borderWidth = 1.dp, desiredRadius = 16.dp),
         border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .velorixPressSpringScale(cardPressSource, pressedScale = 0.978f)
+            .clickable(interactionSource = cardPressSource, indication = LocalIndication.current, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1680,13 +1695,15 @@ private fun SettingsActionTile(
     onClick: () -> Unit
 ) {
     val isDark = LocalVelorixDarkTheme.current
+    val tilePressSource = remember { MutableInteractionSource() }
     Surface(
         color = if (isDark) Color(0xFF13161E) else Color(0xFFF8FAFC),
         shape = concentricShape(outerRadius = 22.dp, padding = 14.dp, borderWidth = 1.dp, desiredRadius = 16.dp),
         border = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE4E7EC)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .velorixPressSpringScale(tilePressSource, pressedScale = 0.976f)
+            .clickable(interactionSource = tilePressSource, indication = LocalIndication.current, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),

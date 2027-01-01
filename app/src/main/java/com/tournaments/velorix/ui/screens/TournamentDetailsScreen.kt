@@ -4,6 +4,7 @@ package com.tournaments.velorix.ui.screens
 
 import android.content.Context
 import android.os.Build
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -14,12 +15,16 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import com.tournaments.velorix.ui.components.velorixCardResize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlin.math.pow
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -259,7 +264,11 @@ fun TournamentDetailsScreen(
     var preferredJoinSlot by remember { mutableIntStateOf(1) }
     var previewParticipant by remember { mutableStateOf<TournamentParticipant?>(null) }
     var isVaultExpanded by remember { mutableStateOf(false) }
-    var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+    val predictiveBackProgress = remember { Animatable(0f) }
+    var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    var predictiveBackStartY by remember { mutableFloatStateOf(0f) }
+    var predictiveBackTouchYOffsetPx by remember { mutableFloatStateOf(0f) }
+    var predictiveBackStarted by remember { mutableStateOf(false) }
     var revealInnerChrome by remember(tournament.id) { mutableStateOf(true) }
     var alertArmed by remember(tournament.id) {
         mutableStateOf(prefs.getBoolean("match_alert_${tournament.id}", false))
@@ -499,14 +508,33 @@ fun TournamentDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val scale = 1f - (0.08f * predictiveBackProgress)
+                val raw = predictiveBackProgress.value
+                if (raw <= 0.001f) {
+                    scaleX = 1f
+                    scaleY = 1f
+                    translationX = 0f
+                    translationY = 0f
+                    shadowElevation = 0f
+                    clip = false
+                    return@graphicsLayer
+                }
+                val eased = 1f - (1f - raw).pow(2.2f)
+                val isLeftEdge = predictiveBackEdge == BackEventCompat.EDGE_LEFT
+                val scale = 1f - (0.10f * eased)
                 scaleX = scale
                 scaleY = scale
-                val cornerPx = (24.dp.toPx() * predictiveBackProgress)
-                if (cornerPx > 0.5f) {
-                    clip = true
-                    shape = RoundedCornerShape(cornerPx)
-                }
+                transformOrigin = TransformOrigin(
+                    pivotFractionX = if (isLeftEdge) 0.92f else 0.08f,
+                    pivotFractionY = 0.5f
+                )
+                val maxShiftX = 36.dp.toPx()
+                translationX = (if (isLeftEdge) maxShiftX else -maxShiftX) * eased
+                val maxShiftY = 16.dp.toPx()
+                translationY = (predictiveBackTouchYOffsetPx * 0.06f * eased).coerceIn(-maxShiftY, maxShiftY)
+                val cornerPx = 28.dp.toPx() * eased
+                clip = true
+                shape = RoundedCornerShape(cornerPx)
+                shadowElevation = 12.dp.toPx() * eased
             }
             .then(containerSharedModifier)
             .background(

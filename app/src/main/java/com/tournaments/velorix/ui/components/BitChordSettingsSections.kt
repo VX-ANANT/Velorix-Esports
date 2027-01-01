@@ -277,7 +277,6 @@ fun PerformanceSettingsScreen(
     onBack: () -> Unit,
     onToast: (String) -> Unit
 ) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val view = LocalView.current
     val activity = context as? Activity
@@ -312,6 +311,7 @@ fun PerformanceSettingsScreen(
     val listState = rememberLazyListState()
     val statusTop = velorixStatusBarTopPadding()
 
+    PredictiveBackContainer(onBack = onBack) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -512,5 +512,6 @@ fun PerformanceSettingsScreen(
                 .statusBarsPadding()
                 .padding(start = 16.dp, top = 8.dp)
         )
+    }
     }
 }
