@@ -1,6 +1,7 @@
 package com.tournaments.velorix.ui.screens
 
 import androidx.activity.compose.BackHandler
+import com.tournaments.velorix.ui.components.PredictiveBackContainer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -89,7 +90,6 @@ fun TournamentHistoryScreen(
     onSelectTournament: (Tournament) -> Unit,
     onSyncHistory: () -> Unit
 ) {
-    BackHandler(onBack = onBack)
 
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -180,6 +180,7 @@ fun TournamentHistoryScreen(
     val metrics = rememberVelorixDisplayMetrics()
     val statusBarTop = velorixStatusBarTopPadding()
 
+    PredictiveBackContainer(onBack = onBack) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -572,6 +573,7 @@ fun TournamentHistoryScreen(
                 )
             }
         }
+    }
     }
 }
 

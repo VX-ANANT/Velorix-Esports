@@ -838,12 +838,15 @@ private fun EnrolledMatchCampaignCard(
                     }
                     if (artworkModel != null) {
                         var loadFailed by remember(artworkModel) { mutableStateOf(false) }
+                        val cacheKey = remember(artworkModel) { artworkModel.toString() }
                         AsyncImage(
                             model = remember(artworkModel, loadFailed) {
                                 ImageRequest.Builder(thumbContext)
                                     .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                                    .memoryCacheKey(if (loadFailed) null else cacheKey)
+                                    .diskCacheKey(if (loadFailed) null else cacheKey)
                                     .allowHardware(true)
-                                    .crossfade(true)
+                                    .crossfade(160)
                                     .build()
                             },
                             contentDescription = tournament.title,

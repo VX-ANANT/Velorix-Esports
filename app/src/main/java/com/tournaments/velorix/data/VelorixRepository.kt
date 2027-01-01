@@ -875,6 +875,9 @@ class VelorixRepository(context: Context) {
         lastDepositAt: Timestamp? = null
     ): Result<DepositOrder> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        if (!baseAmount.isFinite()) {
+            return Result.failure(IllegalArgumentException("Invalid deposit amount."))
+        }
         val cleanBase = round2(baseAmount)
         if (cleanBase < 10.0 || cleanBase > 50000.0) {
             return Result.failure(IllegalArgumentException("Deposit must be between 10 VT and 50,000 VT."))
@@ -887,8 +890,15 @@ class VelorixRepository(context: Context) {
         val processingFee = DEPOSIT_PROCESSING_FEE_INR
         val totalBeforePaise = computeDepositTotalBeforePaise(cleanBase)
         val exactAmount = VelorixUtils.generateUniqueExactAmount(totalBeforePaise)
+        if (!exactAmount.isFinite() || exactAmount < cleanBase + processingFee || exactAmount >= cleanBase + processingFee + 1.0) {
+            return Result.failure(IllegalStateException("Could not compute a valid payable amount. Please retry."))
+        }
         val orderCode = VelorixUtils.generateOrderCode()
-        val upiId = config.upiId.ifBlank { DEFAULT_UPI_ID }
+        if (!orderCode.matches(Regex("^VRX-[0-9]{5,10}$"))) {
+            return Result.failure(IllegalStateException("Could not generate a valid order code. Please retry."))
+        }
+        val candidateUpi = config.upiId.trim().ifBlank { DEFAULT_UPI_ID }
+        val upiId = if (candidateUpi.matches(UPI_REGEX)) candidateUpi else DEFAULT_UPI_ID
         return try {
             val batch = db.batch()
             batch.set(

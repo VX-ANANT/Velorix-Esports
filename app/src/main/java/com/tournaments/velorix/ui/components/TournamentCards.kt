@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -14,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -330,15 +333,17 @@ fun TournamentArenaCard(
         Modifier
     }
 
+    val heroPressSource = remember { MutableInteractionSource() }
     com.tournaments.velorix.ui.components.ios.IosRefinedCardSurface(
         shape = shape,
         ambientTint = tokens.accentTint,
         borderWidth = 0.7.dp,
         modifier = modifier
             .fillMaxWidth()
+            .velorixPressSpringScale(heroPressSource, pressedScale = 0.975f)
             .then(containerSharedModifier)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = heroPressSource, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)
             .testTag("tournament_card_${tournament.id}")
     ) {
         Column(
@@ -367,6 +372,7 @@ fun TournamentArenaCard(
                 ) {
                     if (artworkModel != null) {
                         var loadFailed by remember(artworkModel) { mutableStateOf(false) }
+                        val cacheKey = remember(artworkModel) { artworkModel.toString() }
                         CoverPlaceholder(
                             cornerRadius = 0.dp,
                             modifier = Modifier.fillMaxSize()
@@ -375,8 +381,10 @@ fun TournamentArenaCard(
                             model = remember(artworkModel, loadFailed) {
                                 ImageRequest.Builder(context)
                                     .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                                    .memoryCacheKey(if (loadFailed) null else cacheKey)
+                                    .diskCacheKey(if (loadFailed) null else cacheKey)
                                     .allowHardware(true)
-                                    .crossfade(true)
+                                    .crossfade(160)
                                     .build()
                             },
                             contentDescription = tournament.title,
@@ -924,25 +932,54 @@ fun FeaturedTournamentPeekCard(
     }
     val feeLabel = if (tournament.entryFee <= 0.0) "Free" else VelorixUtils.formatVt(tournament.entryFee)
     val cardShape = remember { ContinuousCornerShape(22.dp) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "featured_card_press_scale"
+    )
 
     Box(
         modifier = modifier
             .width(268.dp)
             .height(172.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(cardShape)
             .background(Color(0xFF1C1C1E))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .testTag("featured_tournament_card_${tournament.id}")
     ) {
         if (artworkModel != null) {
+            var loadFailed by remember(artworkModel) { mutableStateOf(false) }
+            val cacheKey = remember(artworkModel) { artworkModel.toString() }
+            CoverPlaceholder(
+                cornerRadius = 0.dp,
+                modifier = Modifier.fillMaxSize()
+            )
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(artworkModel)
-                    .crossfade(220)
-                    .allowHardware(true)
-                    .build(),
+                model = remember(artworkModel, loadFailed) {
+                    ImageRequest.Builder(context)
+                        .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                        .memoryCacheKey(if (loadFailed) null else cacheKey)
+                        .diskCacheKey(if (loadFailed) null else cacheKey)
+                        .crossfade(180)
+                        .allowHardware(true)
+                        .build()
+                },
                 contentDescription = tournament.title,
                 contentScale = ContentScale.Crop,
+                onError = { if (!loadFailed) loadFailed = true },
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -951,7 +988,7 @@ fun FeaturedTournamentPeekCard(
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF1C2B4A), Color(0xFF0B111E))
+                            colors = listOf(Color(0xFF1C1C1E), Color(0xFF0D0D0F))
                         )
                     )
             )
@@ -1110,10 +1147,12 @@ fun CompactTournamentRow(
     }
     val artShape = remember { ContinuousCornerShape(13.dp) }
 
+    val rowPressSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .velorixPressSpringScale(rowPressSource, pressedScale = 0.982f)
+            .clickable(interactionSource = rowPressSource, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)
             .testTag("tournament_card_${tournament.id}")
     ) {
         Row(
@@ -1132,14 +1171,25 @@ fun CompactTournamentRow(
                 contentAlignment = Alignment.Center
             ) {
                 if (artworkModel != null) {
+                    var loadFailed by remember(artworkModel) { mutableStateOf(false) }
+                    val cacheKey = remember(artworkModel) { artworkModel.toString() }
+                    CoverPlaceholder(
+                        cornerRadius = 0.dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
                     AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(artworkModel)
-                            .crossfade(180)
-                            .allowHardware(true)
-                            .build(),
+                        model = remember(artworkModel, loadFailed) {
+                            ImageRequest.Builder(context)
+                                .data(if (loadFailed) R.drawable.img_mobile_hero_community else artworkModel)
+                                .memoryCacheKey(if (loadFailed) null else cacheKey)
+                                .diskCacheKey(if (loadFailed) null else cacheKey)
+                                .crossfade(160)
+                                .allowHardware(true)
+                                .build()
+                        },
                         contentDescription = tournament.title,
                         contentScale = ContentScale.Crop,
+                        onError = { if (!loadFailed) loadFailed = true },
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {

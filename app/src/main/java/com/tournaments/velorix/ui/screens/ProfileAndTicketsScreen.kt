@@ -1165,11 +1165,11 @@ fun ProfileAndTicketsScreen(
                                     }
                                 }
 
-                                // Redeem Code & Gift Vouchers (cyan-teal tinted card)
+                                // Redeem Code & Gift Vouchers (clean monochrome row)
                                 Surface(
-                                    color = if (isDark) Color(0xFF0A2025) else Color(0xFFECFEFF),
+                                    color = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7),
                                     shape = innerTileShape,
-                                    border = BorderStroke(1.dp, VelorixCyan.copy(alpha = if (isDark) 0.35f else 0.45f)),
+                                    border = BorderStroke(0.5.dp, if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { showVoucherModal = true }
@@ -1183,18 +1183,23 @@ fun ProfileAndTicketsScreen(
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .clip(innerNestedBadgeShape)
-                                                .background(VelorixCyan.copy(alpha = 0.16f)),
+                                                .background(if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = VelorixCyan, modifier = Modifier.size(18.dp))
+                                            Icon(
+                                                Icons.Default.CardGiftcard,
+                                                contentDescription = null,
+                                                tint = if (isDark) Color.White else Color.Black,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "Redeem Code & Gift Vouchers",
-                                                color = if (isDark) Color(0xFF67E8F9) else Color(0xFF0E7490),
+                                                color = if (isDark) Color.White else Color.Black,
                                                 fontSize = 14.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                             Text(
                                                 text = "Claim promo rewards from Google Play, UPI & Social Media",
@@ -1204,7 +1209,7 @@ fun ProfileAndTicketsScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixCyan)
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = textMuted)
                                     }
                                 }
                             }
@@ -1290,9 +1295,9 @@ fun ProfileAndTicketsScreen(
                                     fontSize = 12.sp
                                 )
                                 Surface(
-                                    color = Color(0xFF1A1407),
+                                    color = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7),
                                     shape = innerTileShape,
-                                    border = BorderStroke(1.dp, VelorixGold.copy(alpha = 0.45f)),
+                                    border = BorderStroke(0.5.dp, if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { showDiagnosticsModal = true }
@@ -1306,28 +1311,41 @@ fun ProfileAndTicketsScreen(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(innerTesterIconShape)
-                                                .background(VelorixGold.copy(alpha = 0.16f)),
+                                                .background(if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.Tune, contentDescription = null, tint = VelorixGold, modifier = Modifier.size(19.dp))
+                                            Icon(
+                                                Icons.Default.Tune,
+                                                contentDescription = null,
+                                                tint = if (isDark) Color.White else Color.Black,
+                                                modifier = Modifier.size(19.dp)
+                                            )
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Text("System Situation Tester", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                                Surface(color = VelorixGold, shape = innerTesterTagShape) {
+                                                Text(
+                                                    "System Situation Tester",
+                                                    color = if (isDark) Color.White else Color.Black,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                Surface(
+                                                    color = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f),
+                                                    shape = innerTesterTagShape
+                                                ) {
                                                     Text(
                                                         text = "LIVE UI",
-                                                        color = Color.Black,
+                                                        color = if (isDark) Color.White else Color.Black,
                                                         fontSize = 9.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
                                             }
-                                            Text("Test Ban, Maintenance & Studio Audio", color = VelorixTextSecondary, fontSize = 11.5.sp)
+                                            Text("Test Ban, Maintenance & Studio Audio", color = textMuted, fontSize = 11.5.sp)
                                         }
-                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VelorixGold)
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = textMuted)
                                     }
                                 }
                             }
