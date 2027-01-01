@@ -145,11 +145,11 @@ fun OnboardingScreen(
                 }
             }
 
-            // Welcome Token Gift Strip
+            // Welcome Token Gift Strip (clean monochrome HIG)
             Surface(
-                color = VelorixGold.copy(alpha = 0.14f),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, VelorixGold.copy(alpha = 0.42f)),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -159,14 +159,14 @@ fun OnboardingScreen(
                     Icon(
                         painter = painterResource(R.drawable.ic_untitledui_trophy),
                         contentDescription = "Welcome Bonus",
-                        tint = VelorixGold,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "+10 Welcome Combat Tokens unlocked on completion",
                         style = MaterialTheme.typography.labelLarge,
-                        color = VelorixGold
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -194,7 +194,7 @@ fun OnboardingScreen(
                         fontFamily = OrbitronFont,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VelorixCyan
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     OutlinedTextField(

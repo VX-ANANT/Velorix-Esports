@@ -241,20 +241,42 @@ class MainActivity : ComponentActivity() {
 
     private fun extractRouteFromIntent(intent: Intent?): String? {
         if (intent == null) return null
+        val allowedSimpleRoutes = setOf(
+            "HOME", "MATCHES", "TOURNAMENTS", "WALLET", "PROFILE", "SUPPORT", "TICKETS", "NOTIFICATIONS"
+        )
+        val safeIdRegex = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+        fun sanitizeRoute(raw: String?): String? {
+            if (raw.isNullOrBlank()) return null
+            val clean = raw.trim().filterNot { it.isISOControl() }.take(100)
+            val upper = clean.uppercase()
+            if (upper in allowedSimpleRoutes) return upper
+            if (upper.startsWith("TOURNAMENT:")) {
+                val id = clean.substringAfter(':').trim()
+                return if (safeIdRegex.matches(id)) "TOURNAMENT:$id" else null
+            }
+            if (upper.startsWith("RESULT:")) {
+                val id = clean.substringAfter(':').trim()
+                return if (safeIdRegex.matches(id)) "RESULT:$id" else null
+            }
+            return null
+        }
+
         val fromExtra = intent.getStringExtra("velorix_route")
             ?: intent.getStringExtra("actionRoute")
-        if (!fromExtra.isNullOrBlank()) return fromExtra.trim()
+        sanitizeRoute(fromExtra)?.let { return it }
+
         val data = intent.data ?: return null
         if (data.scheme.equals("velorixtournaments", ignoreCase = true)) {
-            val host = data.host.orEmpty()
-            val path = data.lastPathSegment.orEmpty()
-            if (host.equals("tournament", ignoreCase = true) && path.isNotBlank()) {
+            val host = data.host.orEmpty().trim()
+            val path = data.lastPathSegment.orEmpty().trim()
+            if (host.equals("tournament", ignoreCase = true) && safeIdRegex.matches(path)) {
                 return "TOURNAMENT:$path"
             }
-            if (host.equals("result", ignoreCase = true) && path.isNotBlank()) {
+            if (host.equals("result", ignoreCase = true) && safeIdRegex.matches(path)) {
                 return "RESULT:$path"
             }
-            if (host.isNotBlank()) return host.uppercase()
+            return sanitizeRoute(host)
         }
         return null
     }
