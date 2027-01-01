@@ -341,14 +341,33 @@ fun TournamentDetailsScreen(
     }
 
     PredictiveBackHandler(enabled = !hasActiveOverlay) { progressFlow ->
+        predictiveBackStarted = false
         try {
             progressFlow.collect { backEvent ->
-                if (!reduceMotion) predictiveBackProgress = backEvent.progress
+                if (!reduceMotion) {
+                    if (!predictiveBackStarted) {
+                        predictiveBackStarted = true
+                        predictiveBackEdge = backEvent.swipeEdge
+                        predictiveBackStartY = backEvent.touchY
+                    }
+                    predictiveBackTouchYOffsetPx = backEvent.touchY - predictiveBackStartY
+                    predictiveBackProgress.snapTo(backEvent.progress.coerceIn(0f, 1f))
+                }
             }
-            predictiveBackProgress = 0f
+            predictiveBackProgress.snapTo(0f)
+            predictiveBackTouchYOffsetPx = 0f
+            predictiveBackStarted = false
             onBack()
         } catch (_: CancellationException) {
-            predictiveBackProgress = 0f
+            predictiveBackProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            predictiveBackTouchYOffsetPx = 0f
+            predictiveBackStarted = false
         }
     }
 
