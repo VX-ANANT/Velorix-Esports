@@ -883,7 +883,7 @@ fun DeveloperInfoBitChordModal(
                         modifier = Modifier.padding(top = 16.dp)
                     )
 
-                    // 3. Version Badge Pill (V1-8.8-Dev)
+                    // 3. Version Badge Pill (V1-0.0-Dev)
                     Surface(
                         color = velorixModalTile(),
                         shape = VelorixModalContainer.shape(padding = 20.dp, desiredRadius = 8.dp),
@@ -891,7 +891,7 @@ fun DeveloperInfoBitChordModal(
                         modifier = Modifier.padding(top = 10.dp)
                     ) {
                         Text(
-                            text = "V1-8.8-Dev",
+                            text = "V1-0.0-Dev",
                             fontFamily = InterFont,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
